@@ -2,7 +2,7 @@
 import hmac, json, os, threading, mimetypes, logging, time
 from http.cookies import SimpleCookie, CookieError
 from .storage import Store, Conflict
-from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen
+from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -20,6 +20,7 @@ DAILY_LIMIT=max(1,int(os.getenv("MAY_DAILY_LIMIT","100")))
 STORE=None
 AUTH_LOCK=threading.Lock()
 AUTH_ATTEMPTS={}
+EXEC_SLOTS=threading.BoundedSemaphore(1)
 IMAGE_SLOTS=threading.BoundedSemaphore(1)
 SLOTS=threading.BoundedSemaphore(4)
 FILE_SLOTS=threading.BoundedSemaphore(1)
@@ -75,6 +76,8 @@ class Handler(BaseHTTPRequestHandler):
             if not user:return self.json(401,{"error":"请先登录"})
             if path=="/api/config":
                 return self.json(200,{"available":bool(DEFAULT_MODEL and (DEFAULT_MODEL.get("key") or DEFAULT_MODEL.get("allow_no_key"))),"vision":bool(DEFAULT_MODEL and DEFAULT_MODEL.get("vision") is True),"search":bool(search_ready() or research.search.TAVILY_KEY)})
+            if path=="/api/sandbox":
+                return self.json(200,{"available":sandbox.ready()})
             if path=="/api/capabilities":
                 return self.json(200,{"imageGeneration":bool(imagegen.config()),"webRead":bool(research.search.TAVILY_KEY)})
             if path=="/api/memory":
@@ -147,6 +150,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200,{"id":imagegen.generate(STORE,user["id"],prompt,row)})
             except (ModelError,ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
             finally:IMAGE_SLOTS.release()
+        if path=="/api/execute":
+            if not EXEC_SLOTS.acquire(blocking=False):return self.json(429,{"error":"已有计算任务正在运行"})
+            try:return self.json(200,sandbox.run(self.payload(128*1024).get("code")))
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+            finally:EXEC_SLOTS.release()
         if path=="/api/export":
             if not FILE_SLOTS.acquire(blocking=False):return self.json(429,{"error":"文件处理中"})
             try:

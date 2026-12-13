@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from "react";
 import {RichText} from "./richtext";
-import DOMPurify from "dompurify";
+import {HtmlPreview} from "./preview";
 import {ArrowLeft,Plus,Save,Download,Trash2,Copy,Send,FileText} from "lucide-react";
 type Language="markdown"|"text"|"python"|"javascript"|"typescript"|"html"|"css"|"json"|"sql"|"shell";
 export type WorkSeed={title:string;body:string;language:Language};
@@ -20,10 +20,13 @@ export function Workspace({seed,api,close,useInChat}:Props){
  const [error,setError]=useState("");
  const [status,setStatus]=useState("");
  const [exportKind,setExportKind]=useState("docx");
+ const [sandboxAvailable,setSandboxAvailable]=useState(false);
+ const [execution,setExecution]=useState<{output:string;exitCode:number|null;timedOut:boolean;truncated:boolean}|null>(null);
  const inFlight=useRef(false);
  const dirty=JSON.stringify(item)!==saved;
  async function refresh(){try{setItems((await api("artifacts")).items)}catch(e){setError(e instanceof Error?e.message:"读取工作区失败")}}
- useEffect(()=>{void refresh()},[]);
+ useEffect(()=>{void refresh();api("sandbox").then(r=>setSandboxAvailable(r.available===true)).catch(()=>setSandboxAvailable(false))},[]);
+ useEffect(()=>{setExecution(null)},[item?.body,item?.id]);
  useEffect(()=>{
   const unload=(e:BeforeUnloadEvent)=>{if(dirty){e.preventDefault();e.returnValue=""}};
   window.addEventListener("beforeunload",unload);return()=>window.removeEventListener("beforeunload",unload)
@@ -60,16 +63,19 @@ export function Workspace({seed,api,close,useInChat}:Props){
    const url=URL.createObjectURL(await response.blob());const a=document.createElement("a");a.href=url;a.download=(item.title.replace(/[\\/:*?"<>|]/g,"_")||"may")+"."+exportKind;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus("已导出");
   }catch(e){setError(e instanceof Error?e.message:"导出失败")}finally{inFlight.current=false;setWorking(false)}
  }
- function htmlPreview(body:string){
-  const safe=DOMPurify.sanitize(body,{FORBID_TAGS:["script","iframe","object","embed","link","meta","base","form","svg","math"],FORBID_ATTR:["src","srcset","href","action","formaction","ping","poster","background"],ALLOW_DATA_ATTR:false});
-  return "<!doctype html><html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src 'none'; form-action 'none'; base-uri 'none'\"></head><body>"+safe+'</body></html>';
+ async function execute(){
+  if(!item||item.language!=="python"||!sandboxAvailable||inFlight.current||!item.body.trim())return;
+  inFlight.current=true;setWorking(true);setError("");setExecution(null);
+  try{setExecution(await api("execute",{code:item.body}))}catch(e){setError(e instanceof Error?e.message:"执行失败")}
+  finally{inFlight.current=false;setWorking(false)}
  }
  return <section className="workspace-screen" aria-label="工作区"><header><button className="icon" aria-label="返回" onClick={back} disabled={working}><ArrowLeft size={22}/></button><b>{item?"文档":"工作区"}</b>{item?<button className="icon" aria-label="保存文档" disabled={working||!dirty||!item.title.trim()} onClick={()=>void save()}><Save size={20}/></button>:<button className="icon" aria-label="新建文档" onClick={create}><Plus size={23}/></button>}</header>
  <div className="workspace-content">{error&&<p className="error" role="alert">{error}</p>}
  {!item?<><div className="workspace-heading"><h2>我的成果</h2><button className="text-link" onClick={()=>void refresh()}>刷新</button></div>{!items.length?<p className="muted">将对话中的文档和代码保存到这里，或新建一份文档。</p>:items.map(x=><button className="workspace-row" key={x.id} disabled={working} onClick={()=>void open(x.id)}><FileText size={21}/><span><b>{x.title}</b><small>{x.language} · {x.updated?new Date(x.updated).toLocaleDateString():""}</small></span></button>)}</>:<>
  <input className="workspace-title" aria-label="文档标题" value={item.title} maxLength={150} disabled={working} onChange={e=>setItem({...item,title:e.target.value})}/>
  <div className="workspace-toolbar"><select aria-label="文档类型" value={item.language} disabled={working} onChange={e=>setItem({...item,language:e.target.value as Language})}>{languages.map(x=><option key={x}>{x}</option>)}</select><div className="workspace-tabs"><button className={mode==="edit"?"current":""} onClick={()=>setMode("edit")}>编辑</button><button className={mode==="preview"?"current":""} onClick={()=>setMode("preview")}>预览</button></div><span className="muted">{dirty?"未保存":status||"已保存"}</span></div>
- {mode==="edit"?<textarea className="workspace-editor" aria-label="文档内容" value={item.body} maxLength={100000} disabled={working} onChange={e=>setItem({...item,body:e.target.value})} spellCheck={item.language==="markdown"||item.language==="text"}/>:<div className="workspace-preview markdown">{item.language==="markdown"?<RichText text={item.body}/>:item.language==="html"?<iframe title="HTML 静态预览" className="html-preview" sandbox="" referrerPolicy="no-referrer" srcDoc={htmlPreview(item.body)}/>:<RichText text={codeMarkdown(item.language,item.body)}/>}</div>}
- <div className="workspace-footer"><button className="icon" aria-label="复制" onClick={()=>void copy()}><Copy size={19}/></button><button className="icon" aria-label="下载" onClick={download}><Download size={19}/></button><button className="icon" aria-label="删除" disabled={working||!item.id} onClick={()=>void remove()}><Trash2 size={19}/></button><span className="spacer"/><button className="outline" disabled={working||!item.body.trim()} onClick={()=>{if(dirty&&!confirm("文档修改尚未保存，仍要将内容放入聊天？"))return;useInChat("关于文档「"+item.title+"」：\n"+item.body)}}><Send size={15}/>用于对话</button><button className="auth-submit" disabled={working||!dirty||!item.title.trim()} onClick={()=>void save()}>保存</button></div><div className="workspace-export"><select aria-label="导出格式" value={exportKind} onChange={e=>setExportKind(e.target.value)}><option value="docx">Word</option><option value="pdf">PDF</option><option value="xlsx">Excel（CSV 内容）</option></select><button className="outline" disabled={working||!item.body.trim()} onClick={()=>void exportFile()}>导出文件</button></div><p className="muted">HTML 预览禁用脚本和外部网络；其他代码仅显示源码。Excel 将 CSV 文本转换为工作表。</p>
+ {mode==="edit"?<textarea className="workspace-editor" aria-label="文档内容" value={item.body} maxLength={100000} disabled={working} onChange={e=>setItem({...item,body:e.target.value})} spellCheck={item.language==="markdown"||item.language==="text"}/>:<div className="workspace-preview markdown">{item.language==="markdown"?<RichText text={item.body}/>:item.language==="html"?<HtmlPreview body={item.body}/>:<RichText text={codeMarkdown(item.language,item.body)}/>}</div>}
+ {item.language==="python"&&<div className="execution-panel"><div className="workspace-heading"><span>Python 计算</span>{sandboxAvailable?<button className="outline" disabled={working||!item.body.trim()||item.body.length>24000} onClick={()=>void execute()}>{working?"处理中":"运行代码"}</button>:<small className="muted">计算环境未启用</small>}</div>{execution&&<><p className="muted">{execution.timedOut?"超时":execution.truncated?"输出已截断":"退出状态 "+execution.exitCode}</p><pre>{execution.output||"（无输出）"}</pre><button className="text-link" onClick={()=>useInChat("Python 实际运行结果：\n"+execution.output)}>将结果用于对话</button></>}</div>}
+ <div className="workspace-footer"><button className="icon" aria-label="复制" onClick={()=>void copy()}><Copy size={19}/></button><button className="icon" aria-label="下载" onClick={download}><Download size={19}/></button><button className="icon" aria-label="删除" disabled={working||!item.id} onClick={()=>void remove()}><Trash2 size={19}/></button><span className="spacer"/><button className="outline" disabled={working||!item.body.trim()} onClick={()=>{if(dirty&&!confirm("文档修改尚未保存，仍要将内容放入聊天？"))return;useInChat("关于文档「"+item.title+"」：\n"+item.body)}}><Send size={15}/>用于对话</button><button className="auth-submit" disabled={working||!dirty||!item.title.trim()} onClick={()=>void save()}>保存</button></div><div className="workspace-export"><select aria-label="导出格式" value={exportKind} onChange={e=>setExportKind(e.target.value)}><option value="docx">Word</option><option value="pdf">PDF</option><option value="xlsx">Excel（CSV 内容）</option></select><button className="outline" disabled={working||!item.body.trim()} onClick={()=>void exportFile()}>导出文件</button></div><p className="muted">HTML 预览仅执行 May 内置交互；Python 仅在独立计算环境启用时手动运行。Excel 将 CSV 文本转换为工作表。</p>
  </>}</div></section>
 }
