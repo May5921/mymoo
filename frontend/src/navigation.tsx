@@ -1,6 +1,9 @@
-import {MessageCircle,FolderOpen,LibraryBig,NotebookPen} from "lucide-react";
-export type Destination="chat"|"records"|"workspace"|"library";
-const items=[{id:"chat",label:"对话",Icon:MessageCircle},{id:"records",label:"Memo",Icon:NotebookPen},{id:"workspace",label:"工作区",Icon:FolderOpen},{id:"library",label:"资料库",Icon:LibraryBig}] as const;
+import {MayMark} from "./brand";
+export type Destination="records"|"chat"|"mio";
+// Original marks: self-reader/memo.svg and MIO/frontend/index.html.
+export function MemoMark({size=25}:{size?:number}){return <svg width={size} height={size} viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M21 27 H79 M21 50 H64 M21 73 H48" stroke="currentColor" strokeWidth="8" strokeLinecap="round"/><circle cx="79" cy="73" r="6" fill="currentColor"/></svg>}
+export function MioMark({size=23}:{size?:number}){return <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true"><path d="M51 16 A24 24 0 1 0 53 44" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round"/><circle cx="54" cy="27" r="4.5" fill="currentColor"/></svg>}
+const items=[{id:"records",label:"Memo"},{id:"chat",label:"May"},{id:"mio",label:"MIO"}] as const;
 export function PrimaryNav({active,onChange}:{active:Destination;onChange:(id:Destination)=>void}){
- return <nav className="primary-nav" aria-label="主导航">{items.map(({id,label,Icon})=><button key={id} type="button" aria-current={active===id?"page":undefined} className={active===id?"current":""} onClick={()=>{if(active!==id)onChange(id)}}><Icon size={21} strokeWidth={1.8}/><span>{label}</span></button>)}</nav>
+ return <nav className="primary-nav" aria-label="主导航">{items.map(({id,label})=><button key={id} type="button" aria-current={active===id?"page":undefined} className={(active===id?"current ":"")+(id==="chat"?"primary-may":"")} onClick={()=>{if(active!==id)onChange(id)}}>{id==="records"?<MemoMark/>:id==="chat"?<MayMark size={29} motion={active===id?"draw":"static"}/>:<MioMark/>}<span>{label}</span></button>)}</nav>
 }

@@ -2,7 +2,7 @@
 import hmac, json, os, threading, mimetypes, logging, time
 from http.cookies import SimpleCookie, CookieError
 from .storage import Store, Conflict
-from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records
+from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -82,6 +82,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200,{"imageGeneration":bool(imagegen.config()),"webRead":bool(research.search.TAVILY_KEY)})
             if path=="/api/memory":
                 return self.json(200,memory.view(STORE,user["id"]))
+            if path.startswith("/api/mio/"):
+                try:
+                    _,_,_,stream_name,page=path.split("/")
+                    return self.json(200,mio.feed(stream_name,int(page)))
+                except mio.Unavailable as exc:return self.json(503,{"error":str(exc)})
+                except (ValueError,TypeError):return self.json(400,{"error":"无效信息流请求"})
             if path=="/api/records":
                 return self.json(200,{"items":records.listing(STORE,user["id"])})
             if path=="/api/artifacts":

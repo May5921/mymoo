@@ -156,8 +156,11 @@ test("primary destinations preserve draft and reuse a historical attachment",asy
  await page.reload();
  const input=page.getByRole("textbox",{name:"消息",exact:true});await input.fill("保留草稿");
  const nav=()=>page.getByRole("navigation",{name:"主导航"}).filter({visible:true}).last();
- await nav().getByRole("button",{name:"工作区",exact:true}).click();await expect(page.getByRole("region",{name:"工作区"})).toBeVisible();
- await nav().getByRole("button",{name:"资料库",exact:true}).click();await expect(page.getByRole("region",{name:"资料库"})).toBeVisible();
+ const menu=page.getByRole("button",{name:"历史对话",exact:true});if(await menu.isVisible())await menu.click();
+ await page.getByRole("button",{name:"工作区",exact:true}).click();await expect(page.getByRole("region",{name:"工作区"})).toBeVisible();
+ await page.getByRole("region",{name:"工作区"}).getByRole("button",{name:"返回",exact:true}).click();
+ if(await menu.isVisible())await menu.click();
+ await page.getByRole("button",{name:"资料库",exact:true}).click();await expect(page.getByRole("region",{name:"资料库"})).toBeVisible();
  await page.getByRole("textbox",{name:"搜索资料"}).fill("资料.txt");
  await page.getByRole("button",{name:"添加到当前对话 资料.txt",exact:true}).click();
  await expect(input).toHaveValue("保留草稿");await expect(page.locator(".document-tray")).toContainText("资料.txt");
@@ -170,4 +173,13 @@ test("records supports note creation, completion and calendar selection",async({
  await expect(page.getByText("还没有匹配的笔记")).toBeVisible();await page.getByRole("button",{name:"新建笔记"}).click();await page.getByRole("textbox",{name:"笔记正文"}).fill("测试笔记");await page.getByRole("textbox",{name:"标题"}).fill("笔记标题");await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.getByText("笔记标题",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"待办",exact:true}).click();await page.getByRole("button",{name:"新建待办"}).click();await page.getByRole("textbox",{name:"标题"}).fill("测试任务");await page.getByRole("button",{name:"保存",exact:true}).click();await page.getByRole("button",{name:"完成待办 测试任务"}).click();await expect(page.getByText("已完成",{exact:false}).last()).toBeVisible();
  await page.getByRole("button",{name:"日程",exact:true}).click();await page.getByRole("button",{name:"新建日程"}).click();await page.getByRole("textbox",{name:"标题"}).fill("测试日程");await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.getByText("测试日程",{exact:true})).toBeVisible();
+});
+
+
+test("three original brand destinations and MIO to May and Memo",async({page})=>{
+ await page.route("**/api/mio/**",route=>route.fulfill({json:{total:1,items:[{id:"one",title:"测试资讯",summary:"测试摘要",sourceUrl:"https://example.org/article",source:"测试来源",publishedAt:"2026-12-14",category:"科技",cover:""}]}}));
+ const nav=page.getByRole("navigation",{name:"主导航"}).last();
+ await expect(nav.getByRole("button")).toHaveText(["Memo","May","MIO"]);await expect(nav.getByRole("button",{name:"May",exact:true})).toHaveAttribute("aria-current","page");
+ await nav.getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:/测试资讯/}).click();await page.getByRole("button",{name:"问 May"}).click();await expect(page.getByRole("textbox",{name:"消息",exact:true})).toHaveValue(/测试资讯/);
+ await nav.getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:/测试资讯/}).click();await page.getByRole("button",{name:"保存到 Memo"}).click();await expect(page.getByRole("textbox",{name:"标题"})).toHaveValue("测试资讯");
 });
