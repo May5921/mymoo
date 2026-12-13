@@ -98,3 +98,32 @@ test("personal space navigation production screenshots",async({page},testInfo)=>
  await expect(page.getByRole("status",{name:""}).filter({hasText:"正在读取个人资产"})).toHaveCount(0);
  await page.screenshot({path:testInfo.outputPath("personal-files.png"),animations:"disabled"});
 });
+
+
+test("integrated navigation has no divider, labels or disclaimer",async({page},testInfo)=>{
+ await page.goto("http://may.test:4182/may-ai/");
+ await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+ await page.setViewportSize({width:390,height:844});
+ const nav=page.getByRole("navigation",{name:"主导航"}).last();
+ await expect(nav.getByRole("button")).toHaveCount(3);
+ for(const [i,name] of ["Memo","May","MIO"].entries())await expect(nav.getByRole("button").nth(i)).toHaveAccessibleName(name);
+ const active=nav.getByRole("button",{name:"May",exact:true});
+ await expect(active).toHaveAttribute("aria-current","page");
+ await expect(nav).toHaveCSS("background-color","rgba(0, 0, 0, 0)");
+ await expect(nav).toHaveCSS("border-top-width","0px");
+ await expect(page.locator(".app>main>header")).toHaveCSS("border-bottom-width","0px");
+ await expect(active.locator(".primary-nav-indicator")).toHaveCSS("background-color","rgb(235, 237, 239)");
+ await expect(active.locator(".primary-nav-indicator")).toHaveCSS("height","48px");
+ await expect(nav.getByRole("button").first()).toHaveText("");
+ await expect(page.getByText("AI 可能出错，请核实重要信息。",{exact:true})).toHaveCount(0);
+ expect(await active.evaluate(n=>getComputedStyle(n,":after").content)).toBe("none");
+ await page.screenshot({path:testInfo.outputPath("integrated-nav-may.png"),animations:"disabled"});
+ await nav.getByRole("button",{name:"Memo",exact:true}).click();
+ const memo=page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true});
+ await expect(memo).toHaveAttribute("aria-current","page");
+ await expect(memo.locator(".primary-nav-indicator")).toHaveCSS("background-color","rgb(235, 237, 239)");
+ await page.screenshot({path:testInfo.outputPath("integrated-nav-memo.png"),animations:"disabled"});
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ await expect(page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true})).toHaveAttribute("aria-current","page");
+ await page.screenshot({path:testInfo.outputPath("integrated-nav-mio.png"),animations:"disabled"});
+});

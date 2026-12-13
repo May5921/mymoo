@@ -180,13 +180,14 @@ test("records supports note creation, completion and calendar selection",async({
 test("three original brand destinations and MIO to May and Memo",async({page})=>{
  await page.route("**/api/mio/**",route=>route.fulfill({json:{total:1,items:[{id:"one",title:"测试资讯",summary:"测试摘要",sourceUrl:"https://example.org/article",source:"测试来源",publishedAt:"2026-12-14",category:"科技",cover:""}]}}));
  const nav=page.getByRole("navigation",{name:"主导航"}).last();
- await expect(nav.getByRole("button")).toHaveText(["Memo","May","MIO"]);await expect(nav.getByRole("button",{name:"May",exact:true})).toHaveAttribute("aria-current","page");
+ await expect(nav.getByRole("button")).toHaveCount(3);for(const [i,name] of ["Memo","May","MIO"].entries())await expect(nav.getByRole("button").nth(i)).toHaveAccessibleName(name);await expect(nav.getByRole("button",{name:"May",exact:true})).toHaveAttribute("aria-current","page");
  await nav.getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:/测试资讯/}).click();await page.getByRole("button",{name:"问 May"}).click();await expect(page.getByRole("textbox",{name:"消息",exact:true})).toHaveValue(/测试资讯/);
  await nav.getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:/测试资讯/}).click();await page.getByRole("button",{name:"保存到 Memo"}).click();await expect(page.getByRole("textbox",{name:"标题"})).toHaveValue("测试资讯");
 });
 
 
 test("personal space lists server assets without requiring a source conversation",async({page})=>{
+ await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
  const id="a".repeat(64);
  await page.route("**/api/assets",route=>route.fulfill({json:{files:[{id,name:"独立资料.txt",size:10,chars:5,truncated:false}],images:[{id:"b".repeat(64)}],exports:[{id:"c".repeat(64),name:"报告.pdf",size:20,updated:1}]}}));
  await page.route("**/api/files/"+id,route=>route.fulfill({json:{text:"文本内容",truncated:false}}));
