@@ -30,46 +30,57 @@ def default_model(rows, selected=""):
 def public_models(rows):
     return [{"id":k,"name":v.get("name",v["model"]),"vision":v.get("vision") is True} for k,v in rows.items()]
 
+def content_text(value):
+    if isinstance(value,str):return value
+    if isinstance(value,list):
+        return "".join(x.get("text","") for x in value if isinstance(x,dict) and x.get("type") in ("text","output_text") and isinstance(x.get("text"),str))
+    return ""
+
 def read_response(response):
-    """Emit actual deltas, not simulated streaming of complete JSON."""
+    """Normalize OpenAI-compatible response text; keep reasoning fields out of the UI."""
     first=response.readline(2097153)
-    if len(first)>2097152: raise ModelError("响应过长")
+    while first and not first.strip(b"\xef\xbb\xbf \t\r\n"):
+        first=response.readline(2097153)
+    if len(first)>2097152:raise ModelError("响应过长")
     prefix=first.lstrip(b"\xef\xbb\xbf \t\r\n")
     ctype=response.headers.get("Content-Type","").lower()
     if not prefix.startswith(b"{") and ("text/event-stream" in ctype or prefix.startswith((b"data:",b"event:",b":",b"id:"))):
         from itertools import chain
         yield {"type":"transport","mode":"sse"}
-        finished=False
-        total=0
+        finished=False;total=0
         for line in chain((first,),response):
-            if len(line)>2097152: raise ModelError("响应过长")
+            if len(line)>2097152:raise ModelError("响应过长")
             line=line.lstrip(b"\xef\xbb\xbf \t\r\n")
-            if not line.startswith(b"data:"): continue
+            if not line.startswith(b"data:"):continue
             data=line[5:].strip()
-            if data==b"[DONE]":
-                finished=True
-                break
-            try: event=json.loads(data)
-            except ValueError: continue
-            if not isinstance(event,dict): continue
-            if event.get("error"): raise ModelError("模型返回错误")
+            if data==b"[DONE]":finished=True;break
+            if not data:continue
+            try:event=json.loads(data)
+            except ValueError:raise ModelError("模型流式数据格式异常") from None
+            if not isinstance(event,dict):raise ModelError("模型事件格式异常")
+            if event.get("error"):raise ModelError("模型返回错误")
             choices=event.get("choices") or []
-            if not choices: continue
-            choice=choices[0]
-            if choice.get("finish_reason"): finished=True
-            chunk=(choice.get("delta") or {}).get("content")
-            if isinstance(chunk,str) and chunk:
+            if not choices:continue
+            if not isinstance(choices,list) or not isinstance(choices[0],dict):raise ModelError("模型响应格式异常")
+            choice=choices[0];delta=choice.get("delta") or {}
+            if not isinstance(delta,dict):raise ModelError("模型增量格式异常")
+            if choice.get("finish_reason"):finished=True
+            chunk=content_text(delta.get("content"))
+            if chunk:
                 total+=len(chunk)
-                if total>200000: raise ModelError("回复过长")
+                if total>200000:raise ModelError("回复过长")
                 yield {"type":"delta","text":chunk}
-        if not finished: raise ModelError("模型连接提前结束")
+        if not finished:raise ModelError("模型连接提前结束")
     else:
         yield {"type":"transport","mode":"json"}
-        body=first+response.read(2097153-len(first))
-        if len(body)>2097152: raise ModelError("响应过长")
-        try: chunk=json.loads(body)["choices"][0]["message"]["content"]
-        except (ValueError,KeyError,IndexError,TypeError): raise ModelError("模型响应格式异常")
-        if not isinstance(chunk,str) or len(chunk)>200000: raise ModelError("模型响应格式异常")
+        body=prefix+response.read(2097153-len(first))
+        if len(body)>2097152:raise ModelError("响应过长")
+        try:
+            obj=json.loads(body)
+            if obj.get("error"):raise ModelError("模型返回错误")
+            chunk=content_text(obj["choices"][0]["message"]["content"])
+        except (ValueError,KeyError,IndexError,TypeError,AttributeError):raise ModelError("模型响应格式异常") from None
+        if not chunk or len(chunk)>200000:raise ModelError("模型没有返回有效正文")
         yield {"type":"delta","text":chunk}
 
 def stream(row,messages):

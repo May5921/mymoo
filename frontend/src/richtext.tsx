@@ -1,5 +1,6 @@
 import {owns} from "./compat";
-import {memo,useState,useRef,useEffect,type ReactNode} from "react";
+import {mathDelimiters} from "./format";
+import {Component,memo,useState,useRef,useEffect,type ReactNode} from "react";
 import Markdown,{type Components} from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -45,7 +46,7 @@ function citationPlugin({ids}:{ids:string[]}){
   walk(tree);
  }
 }
-export const RichText=memo(function RichText({text,onOpenCode,sources,onCitation}:{text:string;onOpenCode?:(seed:WorkSeed)=>void;sources?:Citation[];onCitation?:(source:Citation)=>void}){
+const RichTextBody=memo(function RichTextBody({text,onOpenCode,sources,onCitation}:{text:string;onOpenCode?:(seed:WorkSeed)=>void;sources?:Citation[];onCitation?:(source:Citation)=>void}){
  const components:Components={
   a:({node,...props})=>{const source=props.href?.startsWith("#may-citation-")?sources?.find(s=>s.id===props.href?.slice(14)):undefined;return source&&onCitation?<button type="button" className="inline-citation" aria-label={"查看来源 "+source.id} onClick={()=>onCitation(source)}>{source.id}</button>:<a {...props} target="_blank" rel="noopener noreferrer"/>},
   img:({src,alt})=><span className="remote-image">{alt||"外部图片"} {typeof src==="string"&&/^https?:\/\//i.test(src)&&<a href={src} target="_blank" rel="noopener noreferrer">打开图片</a>}</span>,
@@ -58,5 +59,15 @@ export const RichText=memo(function RichText({text,onOpenCode,sources,onCitation
    return <CodeFrame source={nodeText(code).replace(/\n$/,"")} language={lang} onOpenCode={onOpenCode}>{children}</CodeFrame>
   }
  };
- return <Markdown remarkPlugins={[remarkGfm,remarkMath,[citationPlugin,{ids:sources?.map(s=>s.id)||[]}]]} rehypePlugins={[[rehypeKatex,{trust:false,strict:"ignore",maxExpand:500,maxSize:20}],[rehypeHighlight,{detect:false}]]} skipHtml components={components}>{text}</Markdown>
+ return <Markdown remarkPlugins={[remarkGfm,remarkMath,[citationPlugin,{ids:sources?.map(s=>s.id)||[]}]]} rehypePlugins={[[rehypeKatex,{trust:false,strict:"ignore",maxExpand:500,maxSize:20}],[rehypeHighlight,{detect:false}]]} skipHtml components={components}>{mathDelimiters(text)}</Markdown>
+});
+
+class RenderBoundary extends Component<{text:string;children:ReactNode},{failed:boolean}>{
+ state={failed:false};
+ static getDerivedStateFromError(){return {failed:true}}
+ componentDidUpdate(previous:Readonly<{text:string;children:ReactNode}>){if(previous.text!==this.props.text&&this.state.failed)this.setState({failed:false})}
+ render(){return this.state.failed?<div className="plain-reply">{this.props.text}</div>:this.props.children}
+}
+export const RichText=memo(function RichText(props:Parameters<typeof RichTextBody>[0]){
+ return <RenderBoundary text={props.text}><RichTextBody {...props}/></RenderBoundary>
 });

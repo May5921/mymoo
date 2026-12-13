@@ -92,3 +92,27 @@ test("failed entry bundle keeps visible startup shell",async({page})=>{
  await page.reload();
  await expect(page.getByText("前端资源加载失败",{exact:false})).toBeVisible();
 });
+
+test("input preserves indentation, line breaks and IME confirmation",async({page})=>{
+ const input=page.getByRole("textbox",{name:"消息",exact:true});
+ let sent:any;
+ await page.route("**/api/chat",async route=>{sent=route.request().postDataJSON();await route.fulfill({contentType:"application/x-ndjson",body:JSON.stringify({type:"delta",text:"收到"})+"\n"+JSON.stringify({type:"done"})+"\n"})});
+ const raw="  第一行\n    第二行\n";
+ await input.fill(raw);
+ await input.dispatchEvent("compositionstart");
+ await input.press("Enter");
+ expect(sent).toBeUndefined();
+ await input.dispatchEvent("compositionend");
+ await input.fill(raw);
+ await page.getByRole("button",{name:"发送",exact:true}).click();
+ await expect(page.locator(".user-bubble")).toBeVisible();
+ expect(await page.locator(".user-bubble").textContent()).toBe(raw);
+ expect(sent.messages.at(-1).content).toBe(raw);
+});
+test("common LaTeX formats render and code stays literal",async({page})=>{
+ await page.route("**/api/chat",route=>route.fulfill({contentType:"application/x-ndjson",body:JSON.stringify({type:"delta",text:"行内 \\(x^2\\)\n\n\\[\\frac{1}{2}\\]\n\n\x60\x60\x60text\n\\(literal\\)\n\x60\x60\x60"})+"\n"+JSON.stringify({type:"done"})+"\n"}));
+ await page.getByRole("textbox",{name:"消息",exact:true}).fill("公式");
+ await page.getByRole("button",{name:"发送",exact:true}).click();
+ await expect(page.locator(".katex")).toHaveCount(2);
+ await expect(page.locator(".code-frame pre")).toContainText("\\(literal\\)");
+});

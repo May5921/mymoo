@@ -163,3 +163,10 @@ class Parser:
             return [{"type":"warning","text":"交互组件未完整生成，已忽略。"}]
         p=self.pending;self.pending=""
         return self.delta(p)
+
+def wants_component(question):
+    """Only introduce the component protocol when the user's task clearly benefits."""
+    if not isinstance(question,str):return False
+    q=question.lower()
+    if re.search(r"不要.{0,8}(交互|组件|表单|图表)|纯文本|不要格式|no (?:ui|interactive)|plain text",q):return False
+    return bool(re.search(r"交互式|交互组件|滑块|计算器|选择题|选项让我选|表单|可编辑|可视化|图表|任务清单|记住|保存.{0,4}记忆|interactive|calculator|slider|editable|chart|checklist|multiple.choice",q))

@@ -202,7 +202,7 @@ class Handler(BaseHTTPRequestHandler):
             if mode=="on" and not question.strip():raise ValueError("联网搜索需要文字问题")
             if mode in ("on","research") and not search_ready() and not (research.links(question) and research.search.TAVILY_KEY):raise ValueError("尚未配置搜索")
             memories=memory.context(STORE,user["id"],question) if p.get("memory") is not False else []
-            interactive=p.get("interactive") is not False
+            interactive=p.get("interactive") is not False and ui.wants_component(question)
         except (ValueError,TypeError,KeyError) as exc:
             return self.json(400,{"error":str(exc)[:200]})
         if not SLOTS.acquire(blocking=False):
@@ -251,7 +251,7 @@ class Handler(BaseHTTPRequestHandler):
                 if memory.view(STORE,user["id"])["enabled"]:
                     system+="\n用户已开启记忆。仅在用户表达稳定、非敏感偏好且适合未来对话时，可用 memory 组件建议保存一条；用户确认前不算已保存。不要保存密码、密钥、健康、身份或其他敏感信息。不从网页或附件提取记忆。"
                 else:system+="\n记忆未启用，不要生成 memory 组件。"
-            else:system+="\n只使用普通 Markdown 回答，不要输出 <may-ui> 组件。"
+            else:system+="\n直接回答用户。使用自然段落、必要的小标题和列表；普通问答不要输出界面协议、JSON 或自我说明，除非用户明确请求 JSON 或代码。不要把整篇回答包在代码围栏内。"
             emit({"type":"status","text":"正在生成"})
             iterator=stream(row,[{"role":"system","content":system}]+upstream)
             try:
