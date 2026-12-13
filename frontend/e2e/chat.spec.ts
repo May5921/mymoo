@@ -44,3 +44,21 @@ test("mobile/desktop drafts do not vanish after reload",async({page})=>{
  await page.reload();
  await expect(input).toHaveValue("未发送草稿");
 });
+
+test("rename and archive history",async({page})=>{
+ const input=page.getByRole("textbox",{name:"消息",exact:true});
+ await input.fill("历史管理测试");
+ await page.getByRole("button",{name:"发送",exact:true}).click();
+ await expect(page.getByRole("button",{name:"复制代码"})).toBeVisible();
+ const menu=page.locator("button").filter({has:page.locator("svg.lucide-menu")});
+ if(await menu.isVisible())await menu.click();
+ await page.getByRole("button",{name:"对话操作 历史管理测试",exact:true}).click();
+ await page.getByRole("button",{name:"重命名",exact:true}).click();
+ await page.getByRole("textbox",{name:"对话名称"}).fill("新的名字");
+ await page.getByRole("dialog",{name:"重命名对话"}).getByRole("button",{name:"保存",exact:true}).click();
+ await page.getByRole("button",{name:"对话操作 新的名字",exact:true}).click();
+ await page.getByRole("button",{name:"归档对话",exact:true}).click();
+ await expect(page.getByRole("button",{name:"对话操作 新的名字",exact:true})).toHaveCount(0);
+ await page.getByRole("button",{name:"归档",exact:true}).click();
+ await expect(page.getByRole("button",{name:"对话操作 新的名字",exact:true})).toBeVisible();
+});

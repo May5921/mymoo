@@ -6,7 +6,7 @@ from .context import terms
 MAX_FILE=4*1024*1024
 MAX_TEXT=80000
 MAX_TOTAL=8*1024*1024
-ALLOWED={".txt",".md",".markdown",".csv",".json",".log",".pdf"}
+ALLOWED={".txt",".md",".markdown",".csv",".json",".log",".pdf",".docx",".xlsx"}
 
 def metadata(row):
     return {"id":row[0],"name":row[1],"size":row[2],"chars":len(row[3]),"truncated":bool(row[4])}
@@ -14,15 +14,16 @@ def metadata(row):
 def extract(name,data):
     suffix=PurePath(name).suffix.lower()
     if suffix not in ALLOWED:raise ValueError("不支持此文件类型")
-    if suffix==".pdf":
-        if not data.startswith(b"%PDF-"):raise ValueError("无效 PDF")
+    if suffix in (".pdf",".docx",".xlsx"):
+        if suffix==".pdf" and not data.startswith(b"%PDF-"):raise ValueError("无效 PDF")
+        if suffix!=".pdf" and not data.startswith(b"PK\x03\x04"):raise ValueError("无效 Office 文件")
         try:
-            result=subprocess.run([sys.executable,"-m","backend.pdf_extract"],input=data,capture_output=True,timeout=20)
-            if result.returncode!=0:raise ValueError("PDF 无法读取或超过处理限制")
+            result=subprocess.run([sys.executable,"-m","backend.pdf_extract"] if suffix==".pdf" else [sys.executable,"-m","backend.office_extract",suffix],input=data,capture_output=True,timeout=20)
+            if result.returncode!=0:raise ValueError("文档无法读取或超过处理限制")
             value=json.loads(result.stdout)
             if "error" in value:raise ValueError(value["error"])
             return value["text"],value["truncated"]
-        except subprocess.TimeoutExpired:raise ValueError("PDF 提取超时") from None
+        except subprocess.TimeoutExpired:raise ValueError("文档提取超时") from None
     try:text=data.decode("utf-8-sig")
     except UnicodeError:
         try:text=data.decode("gb18030")

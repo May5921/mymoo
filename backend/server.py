@@ -198,7 +198,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(400,{"error":str(exc)[:200]})
         if not SLOTS.acquire(blocking=False):
             return self.json(429,{"error":"并发已满，请稍后再试"})
-        if not STORE.charge(user["id"],DAILY_LIMIT):
+        try:
+            charged=STORE.charge(user["id"],DAILY_LIMIT)
+        except Exception:
+            SLOTS.release()
+            logging.exception("Quota check failed")
+            return self.json(500,{"error":"额度检查失败"})
+        if not charged:
             SLOTS.release()
             return self.json(429,{"error":"今日模型调用次数已达上限"})
         iterator=None
