@@ -19,3 +19,5 @@ jobs:
         working-directory: frontend
       - run: npm run test:e2e
         working-directory: frontend
+      - run: npm run test:production
+        working-directory: frontend
