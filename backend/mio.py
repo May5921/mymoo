@@ -125,7 +125,12 @@ def personalized(store,uid,kind,page,row=None,refresh=False,charge=None):
     state=preferences(store,uid)
     votes=state["votes"]
     def visible(items):
-        return [{**x,"key":item_key(x),"vote":votes.get(item_key(x),"")} for x in items if item_key(x) and votes.get(item_key(x))!="hide"]
+        result=[{**x,"key":item_key(x),"vote":votes.get(item_key(x),"")} for x in items if item_key(x) and votes.get(item_key(x))!="hide"]
+        if result:
+            with store.db() as c:
+                c.executemany("INSERT INTO mio_articles VALUES(?,?,?,?) ON CONFLICT(uid,id) DO UPDATE SET body=excluded.body,updated=excluded.updated",[(uid,x["key"],json.dumps(x,ensure_ascii=False),int(time.time()*1000)) for x in result])
+                c.execute("DELETE FROM mio_articles WHERE uid=? AND id NOT IN (SELECT id FROM mio_articles WHERE uid=? ORDER BY updated DESC LIMIT 1000)",(uid,uid))
+        return result
     if not state["brief"]:
         data=feed(kind,page)
         return {**data,"items":visible(data["items"]),"selection":"source"}
@@ -155,3 +160,8 @@ def personalized(store,uid,kind,page,row=None,refresh=False,charge=None):
         if cached:return {**cached,"items":visible(cached["items"]),"total":len(visible(cached["items"])),"stale":True}
         raise
     finally:DIGEST_LOCK.release()
+
+def get_article(store,uid,mid):
+    with store.db() as c:
+        hit=c.execute("SELECT body FROM mio_articles WHERE uid=? AND id=?",(uid,mid)).fetchone()
+        return json.loads(hit[0]) if hit else None

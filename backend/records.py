@@ -71,3 +71,8 @@ def delete(store,uid,p):
     if not isinstance(mid,str) or type(rev) is not int:raise ValueError("无效记录版本")
     with store.db() as c:
         if not c.execute("DELETE FROM personal_records WHERE uid=? AND id=? AND rev=?",(uid,mid,rev)).rowcount:raise Conflict("记录已更改或不存在")
+
+def get(store,uid,mid):
+    with store.db() as c:
+        hit=c.execute(SELECT+" WHERE uid=? AND id=?",(uid,mid)).fetchone()
+        return row(hit) if hit else None

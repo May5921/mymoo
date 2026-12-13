@@ -113,6 +113,10 @@ def validate_messages(value):
         if not isinstance(ids,list) or len(ids)>4 or any(not isinstance(x,str) or not re.fullmatch(r"[a-f0-9]{64}",x) for x in ids) or (ids and item["role"]!="user"):raise ValueError("无效图片")
         row={"role":item["role"],"content":item["content"]}
         if ids:row["images"]=ids
+        if "refs" in item:
+            from .tools import validate_refs
+            if item["role"]!="user":raise ValueError("无效引用角色")
+            row["refs"]=validate_refs(item["refs"])
         fs=item.get("files",[])
         if not isinstance(fs,list) or len(fs)>4 or any(not isinstance(x,str) or not re.fullmatch(r"[a-f0-9]{64}",x) for x in fs) or (fs and item["role"]!="user"):raise ValueError("无效文件")
         if fs:row["files"]=fs

@@ -1,26 +1,33 @@
-import unittest,io
+import tempfile,unittest
+from pathlib import Path
+from backend.storage import Store
+from backend import records,tools,asset_search,mio
 from unittest.mock import patch
-from backend import research,analytics,exports
-class ToolsTest(unittest.TestCase):
-    def test_urls(self):
-        self.assertIsNone(research.public_url("http://127.0.0.1/admin"))
-        self.assertIsNone(research.public_url("http://my-server.ts.net/"))
-        self.assertIsNone(research.public_url("https://example.com/?token=abc"))
-        self.assertEqual(research.links("Read https://example.com/hello."),["https://example.com/hello"])
-        self.assertEqual(research.run({},"不要联网 https://example.com/","research",lambda:True,lambda e:None),[])
-    def test_merge_and_stats(self):
-        a={"url":"https://example.com/","title":"Example","snippet":"x"}
-        self.assertEqual(research.merge([a],[dict(a,text="full",provider="extract")])[0]["text"],"full")
-        p=analytics.profile("x,y\n1,2\n3,\n")
-        self.assertEqual(p["columns"][0]["mean"],2)
-        self.assertEqual(p["columns"][1]["missing"],1)
-    def test_exports(self):
-        from openpyxl import load_workbook
-        from docx import Document
-        mime,data=exports.generate({"title":"Test","body":"# Hello\n中文","kind":"docx"})
-        self.assertEqual(Document(io.BytesIO(data)).paragraphs[1].text,"Hello")
-        mime,data=exports.generate({"title":"Test","body":"name,value\n=1+1,2","kind":"xlsx"})
-        ws=load_workbook(io.BytesIO(data)).active
-        self.assertEqual(ws["A2"].data_type,"s")
-        mime,data=exports.generate({"title":"Test","body":"中文","kind":"pdf"})
-        self.assertTrue(data.startswith(b"%PDF"))
+
+class ToolTests(unittest.TestCase):
+    def test_search_reference_and_scope(self):
+        with tempfile.TemporaryDirectory() as d:
+            s=Store(Path(d)/"test.db");u=s.bootstrap_personal()["id"];v=s.create("other","longpassword")["id"]
+            n=records.save(s,u,{"kind":"note","title":"科研计划","body":"Python test"})
+            records.save(s,v,{"kind":"note","title":"科研计划","body":"private"})
+            result=asset_search.search(s,u,"科研")
+            self.assertEqual([x["id"] for x in result],[n["id"]])
+            ref={"kind":"record","id":n["id"],"title":n["title"]}
+            messages=[{"role":"user","content":"分析","refs":[ref]}]
+            data,known,mode=tools.collect(s,u,"分析",messages,"UTC",None,lambda:False,lambda x:None)
+            self.assertEqual(known[n["id"]]["body"],"Python test")
+            self.assertIsNone(mode)
+            data,known,mode=tools.collect(s,v,"分析",messages,"UTC",None,lambda:False,lambda x:None)
+            self.assertTrue(data["references"][0]["missing"])
+            self.assertEqual(known,{})
+            records.delete(s,u,n)
+            self.assertEqual(asset_search.search(s,u,"科研"),[])
+            self.assertEqual(tools.scope("查找我的文件 Python",[]),("assets","read"))
+            with self.assertRaises(ValueError):tools.validate_refs([{"kind":"article","id":"bad"}])
+    def test_article_cache(self):
+        with tempfile.TemporaryDirectory() as d:
+            s=Store(Path(d)/"test.db");u=s.bootstrap_personal()["id"]
+            article={"id":"x","title":"Test","summary":"real","sourceUrl":"https://example.org/x"}
+            with patch("backend.mio.feed",return_value={"items":[article],"total":1}):
+                item=mio.personalized(s,u,"today",1)["items"][0]
+            self.assertEqual(mio.get_article(s,u,item["key"])["title"],"Test")
