@@ -1,3 +1,4 @@
+import {owns} from "./compat";
 import {memo,useState,useRef,useEffect,type ReactNode} from "react";
 import Markdown,{type Components} from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -15,7 +16,7 @@ function CodeFrame({source,language,children,onOpenCode}:{source:string;language
  const [copied,setCopied]=useState(false),[error,setError]=useState("");
  const timer=useRef<number|undefined>(undefined);
  useEffect(()=>()=>window.clearTimeout(timer.current),[]);
- const lang=Object.hasOwn(known,language.toLowerCase())?known[language.toLowerCase()]:"text";
+ const lang=owns(known,language.toLowerCase())?known[language.toLowerCase()]:"text";
  async function copy(){
   try{await navigator.clipboard.writeText(source);setCopied(true);setError("");window.clearTimeout(timer.current);timer.current=window.setTimeout(()=>setCopied(false),1600)}
   catch{setError("复制失败，请手动选择代码")}

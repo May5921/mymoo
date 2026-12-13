@@ -1,4 +1,4 @@
-# Muse 部署交接（v0.13）
+# Muse 部署交接（v0.13.1）
 
 Muse 仅负责部署与验收，不负责实现产品功能。使用新服务器，不覆盖 Memo。
 
@@ -88,3 +88,11 @@ Muse 仅负责部署与验收，不负责实现产品功能。使用新服务器
 ## v0.13 可选计算环境
 
 默认 MAY_SANDBOX_ENABLED=0。仅在可信私有服务器的非 root 服务账户、rootless Podman、cgroup v2、实际资源限制均验证后，预先准备可信 Python 镜像，使用 podman image inspect 获取 sha256 镜像 ID 填入 MAY_SANDBOX_IMAGE，再开启。不要使用 rootful Podman、Docker socket、宿主卷挂载或传入密钥。运行测试：print(2+3)、超时、输出上限、网络不可用、宿主文件不可见、内存/进程限制、容器清理。任何失败都保持关闭；CI 只验证命令约束和默认关闭，不证明真实容器隔离。交互 HTML 测试折叠、滑块、脚本清除和外部资源阻止。Muse 不擅自开启未验证的计算环境。
+
+## 白屏热修上线（v0.13.1）
+
+先核对实际页面对应的版本与服务目录，不删除数据库或浏览器草稿。不覆盖 Memo。
+1. 更新到此热修提交，重新 npm install / npm run build，确认 frontend/dist/index.html 与 dist/assets 内新资源匹配。先完整构建再切换/重启服务；不要混用旧 index 和新 assets。
+2. curl 本机服务的 /、/api/auth、/api/threads、/api/config，确认状态码及 JSON 格式；只报告状态和字段，不输出实际历史、API key。检查 index 引用的 JS 资源为 HTTP 200 且 Content-Type 为 JavaScript，不得由 Nginx 的 SPA fallback 返回 HTML。
+3. 如有反代，确认域名根路径和 /assets/、/api/ 全部指向同一版服务。禁止对个人模式开放公网。HTTP 下应能进入聊天，但剪贴板、麦克风等浏览器特性仍可能要求 HTTPS。
+4. 手机真实访问地址验收：打开、刷新、发送一条消息、恢复历史。若仍失败，获取第一条浏览器控制台错误、Network 中失败请求的路径/状态/MIME（不含用户内容/密钥）。不要用 mock 测试代替线上验收。

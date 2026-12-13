@@ -62,3 +62,32 @@ test("rename and archive history",async({page})=>{
  await page.getByRole("button",{name:"归档",exact:true}).click();
  await expect(page.getByRole("button",{name:"对话操作 新的名字",exact:true})).toBeVisible();
 });
+
+test("opens without secure-context randomUUID or modern Object.hasOwn",async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(Crypto.prototype,"randomUUID",{value:undefined,configurable:true});
+  Object.defineProperty(Object,"hasOwn",{value:undefined,configurable:true});
+ });
+ await page.reload();
+ const input=page.getByRole("textbox",{name:"消息",exact:true});
+ await expect(input).toBeVisible();
+ await input.fill("HTTP 兼容测试");
+ await page.getByRole("button",{name:"发送",exact:true}).click();
+ await expect(page.getByRole("button",{name:"复制代码"})).toBeVisible();
+});
+test("unavailable API shows diagnostic instead of white screen",async({page})=>{
+ await page.route("**/api/auth",route=>route.fulfill({status:502,contentType:"text/html",body:"Bad Gateway"}));
+ await page.reload();
+ await expect(page.getByText("服务接口返回的不是 JSON",{exact:false})).toBeVisible();
+ await expect(page.getByRole("button",{name:"重试",exact:true})).toBeVisible();
+});
+test("malformed history is not silently overwritten",async({page})=>{
+ await page.route("**/api/threads",route=>route.fulfill({json:{revision:0,threads:null}}));
+ await page.reload();
+ await expect(page.getByText("历史接口格式异常",{exact:false})).toBeVisible();
+});
+test("failed entry bundle keeps visible startup shell",async({page})=>{
+ await page.route("**/src/main.tsx*",route=>route.abort());
+ await page.reload();
+ await expect(page.getByText("前端资源加载失败",{exact:false})).toBeVisible();
+});

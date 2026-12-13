@@ -1,3 +1,4 @@
+import {owns} from "./compat";
 import {useState} from "react";
 import {Copy,Check,BarChart3,FileText,FolderOpen} from "lucide-react";
 type Option={id:string;label:string};
@@ -62,7 +63,7 @@ function ChartView({item}:{item:Chart}){
 function evaluate(expr:Expr,values:Record<string,number>,depth=0):number{
  if(depth>8)return NaN;
  if(typeof expr==="number")return expr;
- if("ref" in expr)return Object.hasOwn(values,expr.ref)?values[expr.ref]:NaN;
+ if("ref" in expr)return owns(values,expr.ref)?values[expr.ref]:NaN;
  const a=evaluate(expr.args[0],values,depth+1),b=evaluate(expr.args[1],values,depth+1);
  let n:number;
  switch(expr.op){case "add":n=a+b;break;case "sub":n=a-b;break;case "mul":n=a*b;break;case "div":n=b===0?NaN:a/b;break;case "pow":n=Math.pow(a,b);break;case "min":n=Math.min(a,b);break;case "max":n=Math.max(a,b);break;default:n=NaN}

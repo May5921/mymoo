@@ -101,7 +101,8 @@ class Handler(BaseHTTPRequestHandler):
         file=(ROOT/(path.lstrip("/") or "index.html")).resolve()
         if not file.is_relative_to(ROOT.resolve()) or not file.is_file():
             return self.json(404,{"error":"页面不存在，请先构建前端"})
-        self.send_data(200,file.read_bytes(),mimetypes.guess_type(file)[0] or "application/octet-stream")
+        mime={".js":"application/javascript; charset=utf-8",".mjs":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".html":"text/html; charset=utf-8",".svg":"image/svg+xml"}.get(file.suffix.lower(),mimetypes.guess_type(file)[0] or "application/octet-stream")
+        self.send_data(200,file.read_bytes(),mime)
     def do_POST(self):
         if self.headers.get("X-May-Request")!="1" or not self.headers.get("Content-Type","").startswith("application/json"):
             return self.json(403,{"error":"无效请求来源"})

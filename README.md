@@ -100,3 +100,9 @@ May 是内置 AI 助手，不开放用户切换模型或添加 API。服务器�
 
 - 可选 Python 计算：使用 rootless Podman 的本地固定镜像 ID、断网、只读根文件系统、非 root 容器用户、CPU/内存/进程数/时长限制与有界输出。默认关闭，无本机 exec 回退，不自动执行模型代码。仅用户在工作区手动运行；结果可加入聊天。当前仅返回 stdout/stderr，暂无计算文件挂载或图表生成。容器隔离不是绝对安全边界，真实主机验收前不可开启。
 - HTML 预览增加受控交互模式，原生控件、data-may-toggle 与 data-may-output；DOMPurify 清理，sandbox iframe 无同源权限，CSP 限制资源，只执行 May 固定事件处理脚本。任意模型 JavaScript 不运行，非完整网页应用沙箱。
+
+## v0.13.1 白屏热修
+
+- 非安全上下文或老 WebView 缺少 crypto.randomUUID / Object.hasOwn 时不再在初始化崩溃；对话 ID 使用 getRandomValues 兼容路径（不是认证令牌）。Vite 输出目标 ES2020。
+- 静态启动壳、模块加载失败提示、React 错误边界及启动 API 超时/格式验证，避免无提示白屏；异常历史不清空。静态 JS/CSS 显式 MIME 类型。
+- 新增缺失浏览器 API、反代返回 HTML、错误历史及模块加载失败回归测试。实际部署地址仍需验证。

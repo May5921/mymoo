@@ -1,5 +1,6 @@
 import React, {useState,useEffect,useRef,useCallback} from "react";
 import {createRoot} from "react-dom/client";
+import {newId,owns} from "./compat";
 import {RichText} from "./richtext";
 import {Menu,SquarePen,ArrowUp,Square,Globe,Copy,RotateCcw,Trash2,X,Settings,MessageCircle,Plus,GitBranch,Pencil,Search,Image,ArrowDown,FileText,MoreHorizontal,ArrowLeft,ChevronRight,Quote,FolderOpen,ChevronLeft,Volume2,Mic,Pin,ImagePlus,Archive} from "lucide-react";
 import "./style.css";
@@ -17,18 +18,24 @@ type Message={steps?:string[];id:string;role:"user"|"assistant";content:string;s
 type Thread={id:string;title:string;messages:Message[];updated:number;parent?:string;pinned?:boolean;archived?:boolean};
 type Config={available:boolean;vision:boolean;search:boolean};
 const key="may:threads:v1";
-const uid=()=>crypto.randomUUID();
+const uid=newId;
 const empty=():Thread=>({id:uid(),title:"新对话",messages:[],updated:Date.now()});
 function load():Thread[]{
   try { const v=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(v)?v.filter(x=>x&&typeof x.id==="string"&&Array.isArray(x.messages)):[]; } catch{return []}
 }
 type User={id:string;username:string};
 type Snapshot={revision:number;threads:Thread[]};
-async function api(path:string,payload?:unknown){
- const response=await fetch("/api/"+path,payload===undefined?{cache:"no-store"}:{method:"POST",headers:{"Content-Type":"application/json","X-May-Request":"1"},body:JSON.stringify(payload)});
- const result=await response.json();
- if(!response.ok)throw Object.assign(Error(result.error||"请求失败"),{status:response.status});
- return result;
+async function api(path:string,payload?:unknown,timeoutMs=0){
+ const controller=timeoutMs?new AbortController():undefined;
+ const timer=controller?window.setTimeout(()=>controller.abort(),timeoutMs):undefined;
+ try{
+  const response=await fetch("/api/"+path,payload===undefined?{cache:"no-store",signal:controller?.signal}:{method:"POST",headers:{"Content-Type":"application/json","X-May-Request":"1"},body:JSON.stringify(payload),signal:controller?.signal});
+  let result:any;
+  try{result=await response.json()}catch{throw Error("服务接口返回的不是 JSON（HTTP "+response.status+"）：请检查反向代理和后端")}
+  if(!response.ok)throw Object.assign(Error(typeof result?.error==="string"?result.error:"请求失败"),{status:response.status});
+  return result;
+ }catch(e){if(controller?.signal.aborted)throw Error("连接 May 服务超时，请检查服务器");throw e}
+ finally{if(timer!==undefined)window.clearTimeout(timer)}
 }
 function Root(){
  const [user,setUser]=useState<User|null>(null);
@@ -43,12 +50,13 @@ function Root(){
  const [password,setPassword]=useState("");
  const [invite,setInvite]=useState("");
  async function open(u:User){
-  const data=await api("threads") as Snapshot;
+  const data=await api("threads",undefined,15000) as Snapshot;
+  if(!u||typeof u.id!=="string"||typeof u.username!=="string"||!data||typeof data.revision!=="number"||!Array.isArray(data.threads)||data.threads.some(t=>!t||typeof t.id!=="string"||typeof t.title!=="string"||!Array.isArray(t.messages)||t.messages.some(m=>!m||typeof m.id!=="string"||typeof m.content!=="string"||!["user","assistant"].includes(m.role))))throw Error("历史接口格式异常，未修改任何原有记录");
   setUser(u);setSnapshot(data);
  }
  async function connect(){
   setLoading(true);setError("");
-  try{const a=await api("auth");setSingleUser(a.singleUser===true);setRegistration(a.registration);if(a.user)await open(a.user);else if(a.singleUser)throw Error("个人服务未初始化")}
+  try{const a=await api("auth",undefined,15000);if(!a||typeof a.singleUser!=="boolean")throw Error("服务版本不匹配，请更新后端及前端");setSingleUser(a.singleUser===true);setRegistration(a.registration);if(a.user)await open(a.user);else if(a.singleUser)throw Error("个人服务未初始化")}
   catch(e){setError(e instanceof Error?e.message:"无法连接服务")}
   finally{setLoading(false)}
  }
@@ -124,9 +132,9 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const [settings,setSettings]=useState(false);
  const [settingsPage,setSettingsPage]=useState<"home"|"reply"|"memory"|"account"|"data">("home");
  const [running,setRunning]=useState<Record<string,string>>({});
- const busy=Object.hasOwn(running,active),status=running[active]||"";
+ const busy=owns(running,active),status=running[active]||"";
  const anyBusy=Object.keys(running).length>0;
- latest.current=JSON.stringify(threads.filter(t=>t.messages.length).map(t=>Object.hasOwn(running,t.id)?{...t,messages:t.messages.map((m,i)=>i===t.messages.length-1&&m.role==="assistant"?{...m,stopped:true}:m)}:t));
+ latest.current=JSON.stringify(threads.filter(t=>t.messages.length).map(t=>owns(running,t.id)?{...t,messages:t.messages.map((m,i)=>i===t.messages.length-1&&m.role==="assistant"?{...m,stopped:true}:m)}:t));
  const [notice,setNotice]=useState("");
  const [configError,setConfigError]=useState("");
  const [ready,setReady]=useState(false);
@@ -240,7 +248,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  async function generate(tid:string,history:Message[],newThread?:Thread,previous?:Message){
   if(!canGenerate(tid))return;
   const mid=uid(),ctrl=new AbortController();jobs.current.set(tid,ctrl);
-  const setStatus=(text:string)=>setRunning(p=>Object.hasOwn(p,tid)?{...p,[tid]:text}:p);
+  const setStatus=(text:string)=>setRunning(p=>owns(p,tid)?{...p,[tid]:text}:p);
   setRunning(p=>({...p,[tid]:"正在连接"}));setNotice("");stick.current=true;
   const old=previous?allVersions(previous).slice(-4):[];
   const variant=old.length?{versions:old,version:old.length}:{};
@@ -320,7 +328,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  }
  function retry(index:number){
   if(busy||!thread||!canGenerate(thread.id))return;
-  const h=messages.slice(0,index);if(h.at(-1)?.role!=="user")return;
+  const h=messages.slice(0,index);if(h[h.length-1]?.role!=="user")return;
   if(index===messages.length-1)generate(thread.id,h,undefined,messages[index]);
   else {
    if(threads.filter(t=>t.messages.length).length>=200)return;
@@ -350,7 +358,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
    <div className="sidehead"><div className="product-brand"><MayMark size={27}/><b>May</b></div><button className="icon mobile-only" aria-label="关闭" onClick={()=>setDrawer(false)}><X size={21}/></button></div>
    <button className="new" onClick={fresh} disabled={uploading||listening}><SquarePen size={19}/>新对话</button>
    <div className="section-label history-heading"><span>{showArchived?"已归档":"历史对话"}</span><button className="text-link" type="button" onClick={()=>setShowArchived(v=>!v)}>{showArchived?"返回历史":"归档"}</button></div><label className="history-search"><Search size={16}/><input value={historyQuery} onChange={e=>setHistoryQuery(e.target.value)} placeholder="搜索对话" aria-label="搜索对话"/></label>
-   <div className="history">{[...threads].filter(t=>(t.messages.length||drafts[t.id])&&!!t.archived===showArchived&&(!historyQuery.trim()||(t.title+" "+t.messages.map(m=>m.content).join(" ")).toLowerCase().includes(historyQuery.trim().toLowerCase()))).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||b.updated-a.updated).map(t=><div key={t.id} className={"history-row "+(t.id===active?"selected":"")}><button className="history-title" disabled={uploading||listening} onClick={()=>{setActive(t.id);setDrawer(false);setNotice("")}}><MessageCircle size={16}/><span>{t.title}</span>{Object.hasOwn(running,t.id)&&<span className="running-dot" aria-label="正在生成"/>}</button>{t.pinned&&<Pin size={13} className="pinned-indicator"/>}<button className="icon history-more" aria-label={"对话操作 "+t.title} onClick={()=>setHistoryAction(t.id)}><MoreHorizontal size={19}/></button></div>)}</div>
+   <div className="history">{[...threads].filter(t=>(t.messages.length||drafts[t.id])&&!!t.archived===showArchived&&(!historyQuery.trim()||(t.title+" "+t.messages.map(m=>m.content).join(" ")).toLowerCase().includes(historyQuery.trim().toLowerCase()))).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||b.updated-a.updated).map(t=><div key={t.id} className={"history-row "+(t.id===active?"selected":"")}><button className="history-title" disabled={uploading||listening} onClick={()=>{setActive(t.id);setDrawer(false);setNotice("")}}><MessageCircle size={16}/><span>{t.title}</span>{owns(running,t.id)&&<span className="running-dot" aria-label="正在生成"/>}</button>{t.pinned&&<Pin size={13} className="pinned-indicator"/>}<button className="icon history-more" aria-label={"对话操作 "+t.title} onClick={()=>setHistoryAction(t.id)}><MoreHorizontal size={19}/></button></div>)}</div>
    <button className="side-settings" onClick={()=>{setWorkspace({});setDrawer(false)}}><FolderOpen size={19}/>工作区</button><button className="side-settings" onClick={()=>{setSettingsPage("home");setSettings(true);setDrawer(false)}}><Settings size={19}/>设置</button>
   </aside>
   <main>
@@ -362,7 +370,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
       {!!m.sources?.length&&<details className="sources"><summary>来源 · {m.sources.length}</summary>{m.sources.map(s=><a key={s.id} href={/^https?:\/\//i.test(s.url)?s.url:"#"} target="_blank" rel="noopener noreferrer">[{s.id}] {s.title}<small>{s.provider} {s.date}</small></a>)}</details>}
       {!!m.steps?.length&&<details className="response-info tool-steps"><summary>处理过程</summary>{m.steps.map((step,j)=><p key={j}>{step}</p>)}</details>}{(m.contextInfo||m.memoryCount||m.warning||m.fileInfo)&&<details className="response-info"><summary>本次使用的上下文</summary>{m.fileInfo&&<p>{m.fileInfo}</p>}{m.contextInfo&&<p>{m.contextInfo}</p>}{!!m.memoryCount&&<p>引用了 {m.memoryCount} 条已保存记忆</p>}{m.warning&&<p role="status">{m.warning}</p>}</details>}{m.error&&<div className="error" role="alert">{m.error}</div>}{m.stopped&&<small className="muted">已停止生成</small>}
       {!(busy&&i===messages.length-1)&&<div className="actions"><button className="icon" aria-label="复制回复" disabled={!m.content} onClick={()=>copy(m.content)}><Copy size={17}/></button><button className="icon" aria-label="更多回复操作" disabled={busy||uploading} onClick={()=>setMore(i)}><MoreHorizontal size={19}/></button>{!m.imageTask&&<button className="icon" aria-label="重新生成" disabled={busy} onClick={()=>retry(i)}><RotateCcw size={17}/></button>}{!!m.versions?.length&&<span className="version-switch"><button className="icon" aria-label="上一版" disabled={busy||m.version===0} onClick={()=>switchVersion(m,-1)}><ChevronLeft size={16}/></button><small>{(m.version??0)+1}/{m.versions.length+1}</small><button className="icon" aria-label="下一版" disabled={busy||m.version===m.versions.length} onClick={()=>switchVersion(m,1)}><ChevronRight size={16}/></button></span>}</div>}</>}
-     </article>)}{busy&&status&&messages.at(-1)?.content&&<p className="thinking">{status}</p>}</div>}
+     </article>)}{busy&&status&&messages[messages.length-1]?.content&&<p className="thinking">{status}</p>}</div>}
    </div>
    <div className="composer-wrap">{showBottom&&<div className="jump-wrap"><button className="jump-bottom" type="button" aria-label="跳到最新消息" onClick={toBottom}><ArrowDown size={19}/></button></div>}{syncError&&<div className="sync-warning" role="alert">{syncError} <button type="button" onClick={retrySync}>重试</button><button type="button" onClick={()=>{if(confirm("未同步记录将丢失，请先在设置中导出。确认重新加载？"))window.location.reload()}}>重新加载</button></div>}{notice&&<div role="status" className="notice">{notice}</div>}<form className="composer" onSubmit={e=>{e.preventDefault();send()}}>{!!attachments.length&&<div className="attachment-tray">{attachments.map(id=><div key={id}><img src={"/api/images/"+id} alt="待发送图片"/><button type="button" aria-label="移除图片" onClick={()=>setAttachments(p=>p.filter(x=>x!==id))}><X size={14}/></button></div>)}</div>}<div className="document-tray">{files.map(f=><FileCard key={f.id} file={f} open={()=>void openFile(f)} remove={()=>setFiles(p=>p.filter(x=>x.id!==f.id))}/>)}</div><input ref={documentInput} type="file" accept=".txt,.md,.markdown,.csv,.json,.log,.pdf,.docx,.xlsx" multiple hidden onChange={e=>void uploadDocuments(e.target.files)}/><input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={e=>void uploadFiles(e.target.files)}/>{addOpen&&<div className="may-add-menu feed-reveal" role="group" aria-label="添加内容与工具"><button className="may-menu-row" type="button" disabled={busy||uploading||!currentModel?.vision||attachments.length>=4} onClick={()=>{setAddOpen(false);fileInput.current?.click()}}><Image size={20}/><span>上传图片<small>{currentModel?.vision?"选择图片进行对话":"当前服务不支持图片"}</small></span></button><button className="may-menu-row" type="button" disabled={busy||uploading||files.length>=4} onClick={()=>{setAddOpen(false);documentInput.current?.click()}}><FileText size={20}/><span>上传文件<small>PDF、Word、Excel、文本</small></span></button>{imageAvailable&&<button className="may-menu-row" type="button" disabled={busy||uploading} onClick={()=>{setImageMode(v=>!v);setAddOpen(false)}}><ImagePlus size={20}/><span>生成图片<small>描述想要生成的图片</small></span></button>}<label className="may-menu-row"><Globe size={20}/><span>联网模式<small>{config.search?"选择本次回答是否联网":"服务器未配置搜索"}</small></span><select aria-label="联网模式" value={search} disabled={!config.search||busy} onChange={e=>{setSearch(e.target.value as "off"|"auto"|"on"|"research");setAddOpen(false)}}><option value="off">关闭</option><option value="auto">自动</option><option value="on">强制</option><option value="research">深入研究</option></select></label></div>}{imageMode&&<div className="active-tools"><button className="active-tool" type="button" onClick={()=>setImageMode(false)}><ImagePlus size={14}/>生成图片<X size={13}/></button></div>}{search!=="off"&&<div className="active-tools"><button className="active-tool" type="button" aria-label="关闭联网" disabled={busy} onClick={()=>setSearch("off")}><Globe size={14}/>{search==="research"?"深入研究":search==="auto"?"自动联网":"强制联网"}<X size={13}/></button></div>}<div className="compose-line"><button type="button" className="icon may-add" aria-label="添加内容或工具" aria-expanded={addOpen} disabled={busy||uploading} onClick={()=>setAddOpen(v=>!v)}><Plus size={24}/></button><div className="composebox" onDragOver={e=>{e.preventDefault()}} onDrop={e=>{e.preventDefault();if(e.dataTransfer.files.length){if(Array.from(e.dataTransfer.files).every(f=>f.type.startsWith("image/")))void uploadFiles(e.dataTransfer.files);else void uploadDocuments(e.dataTransfer.files)}}}><textarea ref={textarea} rows={1} value={input} onChange={e=>setInput(e.target.value)} placeholder={imageMode?"描述要生成的图片":"给 May 发消息"} aria-label="消息" onPaste={e=>{if(e.clipboardData.files.length&&Array.from(e.clipboardData.files).every(f=>f.type.startsWith("image/"))){e.preventDefault();void uploadFiles(e.clipboardData.files)}}} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&!window.matchMedia("(max-width: 700px)").matches){e.preventDefault();send()}}}/>{!busy&&!input.trim()&&<button className="icon voice-input" type="button" aria-label={listening?"停止语音输入":"语音输入"} onClick={voice}><Mic size={19}/></button>}{busy?<button className="send" type="button" aria-label="停止生成" onClick={()=>jobs.current.get(active)?.abort()}><Square size={16} fill="currentColor"/></button>:<button className="send" type="submit" aria-label="发送" disabled={imageMode?(!input.trim()||!imageAvailable||uploading):(!input.trim()&&!attachments.length&&!files.length)||!model||uploading}><ArrowUp size={22}/></button>}</div></div></form><p className="footnote">AI 可能出错，请核实重要信息。</p></div>
   </main>
@@ -375,9 +383,18 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   {preview&&<div className="modal-backdrop" onClick={()=>setPreview(null)}><section className="modal file-preview" role="dialog" aria-modal="true" aria-label="文件文本预览" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>{preview.name}</h2><button className="icon" aria-label="关闭" onClick={()=>setPreview(null)}><X size={20}/></button></div><p className="muted">提取的文字{preview.truncated?"（已截断）":""}</p><pre>{preview.text}</pre></section></div>}
   {workspace&&<Workspace seed={workspace.seed} api={api} close={()=>setWorkspace(null)} useInChat={body=>{setInput(p=>p+(p?"\n\n":"")+body);setWorkspace(null);requestAnimationFrame(()=>textarea.current?.focus())}}/>}
   {settings&&<section className="settings-screen" aria-label="设置"><header><button className="icon" aria-label="返回" onClick={()=>settingsPage==="home"?setSettings(false):setSettingsPage("home")}><ArrowLeft size={23}/></button><b>{({home:"设置",reply:"回复方式",memory:"个性化与记忆",account:"账号",data:"数据管理"})[settingsPage]}</b><span className="settings-header-spacer"/></header><div className="settings-content">
-  {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.12.0</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="outline" disabled={busy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}
+  {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.13.1</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="outline" disabled={busy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}
   </div></section>}
 
  </div>
 }
-createRoot(document.getElementById("root")!).render(<Root/>);
+class StartupBoundary extends React.Component<{children:React.ReactNode},{failed:boolean}>{
+ state={failed:false};
+ static getDerivedStateFromError(){return {failed:true}}
+ componentDidCatch(error:Error){console.error("May render failed:",error.name,error.message)}
+ render(){
+  if(this.state.failed)return <main className="auth-page"><section className="auth-form"><MayMark size={42}/><h1>May 暂时无法显示</h1><p role="alert">页面初始化或渲染失败。你的历史记录没有因此被删除。</p><button className="outline" onClick={()=>window.location.reload()}>重新加载</button><p className="muted">若仍失败，请将浏览器控制台首条错误交给部署者。</p></section></main>;
+  return this.props.children;
+ }
+}
+createRoot(document.getElementById("root")!).render(<StartupBoundary><Root/></StartupBoundary>);

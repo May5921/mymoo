@@ -97,3 +97,22 @@ class HTTPTest(unittest.TestCase):
             self.assertEqual(self.request("/api/threads",data)[0],200)
             self.assertEqual(server.STORE.get(owner["id"])["threads"],data["threads"])
             self.assertEqual(server.STORE.get(self.b["id"])["threads"],[])
+
+    def test_static_javascript_mime(self):
+        root=Path(self.temp.name)/"dist";root.mkdir()
+        (root/"index.html").write_text("<html>May</html>")
+        (root/"assets").mkdir()
+        (root/"assets"/"app.js").write_text("console.log('May')")
+        with patch.object(server,"ROOT",root):
+            c=http.client.HTTPConnection("127.0.0.1",self.http.server_port,timeout=10)
+            try:
+                c.request("GET","/assets/app.js")
+                r=c.getresponse()
+                self.assertEqual(r.status,200)
+                self.assertIn("javascript",r.getheader("Content-Type"))
+                self.assertIn(b"May",r.read())
+                c.request("GET","/assets/missing.js")
+                r=c.getresponse()
+                self.assertEqual(r.status,404)
+                r.read()
+            finally:c.close()
