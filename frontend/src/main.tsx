@@ -14,7 +14,7 @@ import {ComponentView, type Component} from "./components";
 import {FileCard, readAttachment, type DocFile} from "./files";
 import {Workspace, type WorkSeed} from "./workspace";
 import {PrimaryNav,type Destination} from "./navigation";
-import {Library} from "./library";
+import {Library,type AssetKind} from "./library";
 import {Mio} from "./mio";
 import {Records,type RecordSeed} from "./records";
 import {loadDrafts, type Draft, type Drafts} from "./drafts";
@@ -26,6 +26,16 @@ type Thread={id:string;title:string;messages:Message[];updated:number;parent?:st
 type Config={available:boolean;vision:boolean;search:boolean};
 const key="may:threads:v1";
 const uid=newId;
+function historyGroups(threads:Thread[]){
+ const now=new Date(),yesterday=new Date(now);yesterday.setDate(now.getDate()-1);
+ const day=(value:number)=>new Date(value).toDateString();
+ const groups=new Map<string,Thread[]>();
+ for(const t of [...threads].sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||b.updated-a.updated)){
+  const d=day(t.updated),label=t.pinned?"置顶":d===now.toDateString()?"今天":d===yesterday.toDateString()?"昨天":"更早";
+  const list=groups.get(label)||[];list.push(t);groups.set(label,list);
+ }
+ return Array.from(groups,([label,items])=>({label,items}));
+}
 const empty=():Thread=>({id:uid(),title:"新对话",messages:[],updated:Date.now()});
 function load():Thread[]{
   try { const v=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(v)?v.filter(x=>x&&typeof x.id==="string"&&Array.isArray(x.messages)):[]; } catch{return []}
@@ -106,11 +116,11 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const setAttachments=(value:string[]|((old:string[])=>string[]))=>changeDraft("attachments",value);
  const setFiles=(value:DocFile[]|((old:DocFile[])=>DocFile[]))=>changeDraft("files",value);
  const [workspace,setWorkspace]=useState<{seed?:WorkSeed}|null>(null);
- const [library,setLibrary]=useState(false);
+ const [library,setLibrary]=useState<AssetKind|null>(null);
  const [mio,setMio]=useState(false);
  const [records,setRecords]=useState<{seed?:RecordSeed}|null>(null);
  function navigate(id:Destination){
-  setDrawer(false);setAddOpen(false);setLibrary(false);setWorkspace(null);setMio(id==="mio");setRecords(id==="records"?{}:null);
+  setDrawer(false);setAddOpen(false);setLibrary(null);setWorkspace(null);setMio(id==="mio");setRecords(id==="records"?{}:null);
  }
  const openCode=useCallback((seed:WorkSeed)=>setWorkspace({seed}),[]);
  const revision=useRef(snapshot.revision);
@@ -176,7 +186,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  }
  useEffect(()=>{void refreshConfig().catch(()=>{})},[]);
  useEffect(()=>{try{localStorage.setItem(draftKey,JSON.stringify(drafts))}catch{setNotice("本机草稿保存失败，刷新前请复制文本")}},[draftKey,drafts]);
- useEffect(()=>{const esc=(e:KeyboardEvent)=>{if(e.key!=="Escape")return;if(workspace||records)return;if(mio){setMio(false);return}if(library){setLibrary(false);return}if(rename)setRename(null);else if(historyAction)setHistoryAction(null);else if(sourceDetail)setSourceDetail(null);else if(preview)setPreview(null);else if(more!==null)setMore(null);else if(edit)setEdit(null);else if(settings){if(settingsPage!=="home")setSettingsPage("home");else setSettings(false)}else if(addOpen)setAddOpen(false);else if(drawer)setDrawer(false)};window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc)},[rename,historyAction,sourceDetail,preview,more,edit,settings,settingsPage,addOpen,drawer,workspace,library,records,mio]);
+ useEffect(()=>{const esc=(e:KeyboardEvent)=>{if(e.key!=="Escape")return;if(workspace||records||library)return;if(mio){setMio(false);return}if(rename)setRename(null);else if(historyAction)setHistoryAction(null);else if(sourceDetail)setSourceDetail(null);else if(preview)setPreview(null);else if(more!==null)setMore(null);else if(edit)setEdit(null);else if(settings){if(settingsPage!=="home")setSettingsPage("home");else setSettings(false)}else if(addOpen)setAddOpen(false);else if(drawer)setDrawer(false)};window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc)},[rename,historyAction,sourceDetail,preview,more,edit,settings,settingsPage,addOpen,drawer,workspace,library,records,mio]);
  const currentModel=config;
  async function uploadFiles(files:FileList|null){
   if(!files||busy||uploading||!currentModel?.vision)return;
@@ -399,9 +409,10 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   <aside className={"sidebar "+(drawer?"open":"")}>
    <div className="sidehead"><div className="product-brand"><MayMark size={27}/><b>May</b></div><button className="icon mobile-only" aria-label="关闭" onClick={()=>setDrawer(false)}><X size={21}/></button></div>
    <button className="new" onClick={fresh} disabled={uploading||listening}><SquarePen size={19}/>新对话</button>
-   <div className="section-label history-heading"><span>{showArchived?"已归档":"历史对话"}</span><button className="text-link" type="button" onClick={()=>setShowArchived(v=>!v)}>{showArchived?"返回历史":"归档"}</button></div><label className="history-search"><Search size={16}/><input value={historyQuery} onChange={e=>setHistoryQuery(e.target.value)} placeholder="搜索对话" aria-label="搜索对话"/></label>
-   <div className="history">{[...threads].filter(t=>(t.messages.length||drafts[t.id])&&!!t.archived===showArchived&&(!historyQuery.trim()||(t.title+" "+t.messages.map(m=>m.content).join(" ")).toLowerCase().includes(historyQuery.trim().toLowerCase()))).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||b.updated-a.updated).map(t=><div key={t.id} className={"history-row "+(t.id===active?"selected":"")}><button className="history-title" disabled={uploading||listening} onClick={()=>{setActive(t.id);setDrawer(false);setNotice("")}}><span>{t.title}</span>{owns(running,t.id)&&<span className="running-dot" aria-label="正在生成"/>}</button>{t.pinned&&<Pin size={13} className="pinned-indicator"/>}<button className="icon history-more" aria-label={"对话操作 "+t.title} onClick={()=>setHistoryAction(t.id)}><MoreHorizontal size={19}/></button></div>)}</div>
-   <button className="side-settings" onClick={()=>{setWorkspace({});setDrawer(false)}}><FolderOpen size={19}/>工作区</button><button className="side-settings" onClick={()=>{setLibrary(true);setDrawer(false)}}><FileText size={19}/>资料库</button>
+   <label className="history-search side-search"><Search size={18}/><input value={historyQuery} onChange={e=>setHistoryQuery(e.target.value)} placeholder="搜索对话" aria-label="搜索对话"/></label>
+   <section className="side-assets" aria-label="个人空间"><div className="section-label">个人空间</div><button className="side-asset" onClick={()=>{setLibrary("file");setDrawer(false)}}><FileText size={20}/>文件</button><button className="side-asset" onClick={()=>{setLibrary("image");setDrawer(false)}}><Image size={20}/>图片</button><button className="side-asset" onClick={()=>{setWorkspace({});setDrawer(false)}}><FolderOpen size={20}/>作品</button></section>
+   <div className="section-label history-heading"><span>{showArchived?"已归档":"历史对话"}</span><button className="text-link" type="button" onClick={()=>setShowArchived(v=>!v)}>{showArchived?"返回历史":"归档"}</button></div>
+   <div className="history">{historyGroups(threads.filter(t=>(t.messages.length||owns(drafts,t.id))&&!!t.archived===showArchived&&(!historyQuery.trim()||(t.title+" "+t.messages.map(m=>m.content).join(" ")).toLowerCase().includes(historyQuery.trim().toLowerCase())))).map(group=><section className="history-group" key={group.label}><div className="history-group-label">{group.label}</div>{group.items.map(t=><div key={t.id} className={"history-row "+(t.id===active?"selected":"")}><button className="history-title" disabled={uploading||listening} onClick={()=>{setActive(t.id);setDrawer(false);setNotice("")}}><span>{t.title}</span>{owns(running,t.id)&&<span className="running-dot" aria-label="正在生成"/>}</button>{t.pinned&&<Pin size={13} className="pinned-indicator"/>}<button className="icon history-more" aria-label={"对话操作 "+t.title} onClick={()=>setHistoryAction(t.id)}><MoreHorizontal size={19}/></button></div>)}</section>)}</div>
    <button className="side-settings" onClick={()=>{setSettingsPage("home");setSettings(true);setDrawer(false)}}><Settings size={19}/>设置</button>
   </aside>
   <main>
@@ -428,9 +439,9 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   {workspace&&<Workspace seed={workspace.seed} api={api} close={()=>setWorkspace(null)} useInChat={body=>{setInput(p=>p+(p?"\n\n":"")+body);setWorkspace(null);requestAnimationFrame(()=>textarea.current?.focus())}}/>}
   {mio&&<Mio api={api} nav={<PrimaryNav active="mio" onChange={navigate}/>} disabled={busy||uploading||listening} ask={body=>{setInput(p=>p+(p?"\n\n":"")+body);setMio(false);requestAnimationFrame(()=>textarea.current?.focus())}} save={item=>{setMio(false);setRecords({seed:{kind:"note",title:item.title.slice(0,160),body:[item.summary,item.sourceUrl].filter(Boolean).join("\n\n")||item.title,origin:"导入"}})}}/>}
   {records&&<Records api={api} seed={records.seed} close={()=>setRecords(null)} nav={<PrimaryNav active="records" onChange={navigate}/>} useInChat={body=>{setInput(p=>p+(p?"\n\n":"")+body);setRecords(null);requestAnimationFrame(()=>textarea.current?.focus())}}/>}
-  {library&&<Library threads={threads} close={()=>setLibrary(false)} nav={null} vision={config.vision} disabled={busy||uploading||listening} openThread={id=>{if(uploading||listening)return;setActive(id);setLibrary(false);setNotice("")}} openFile={f=>{setLibrary(false);void openFile(f)}} addFile={f=>{if(files.length>=4&&!files.some(x=>x.id===f.id)){setNotice("每条消息最多 4 个文件");setLibrary(false);return}setFiles(prev=>prev.some(x=>x.id===f.id)?prev:[...prev,f]);setLibrary(false)}} addImage={id=>{if(attachments.length>=4&&!attachments.includes(id)){setNotice("每条消息最多 4 张图片");setLibrary(false);return}setAttachments(prev=>prev.includes(id)?prev:[...prev,id]);setLibrary(false)}}/>}
+  {library&&<Library key={library} kind={library} api={api} threads={threads} close={()=>setLibrary(null)} vision={config.vision} disabled={busy||uploading||listening} openThread={id=>{if(uploading||listening)return;setActive(id);setLibrary(null);setNotice("")}} addFile={f=>{if(files.length>=4&&!files.some(x=>x.id===f.id)){setNotice("每条消息最多 4 个文件");setLibrary(null);return}setFiles(prev=>prev.some(x=>x.id===f.id)?prev:[...prev,f]);setLibrary(null)}} addImage={id=>{if(attachments.length>=4&&!attachments.includes(id)){setNotice("每条消息最多 4 张图片");setLibrary(null);return}setAttachments(prev=>prev.includes(id)?prev:[...prev,id]);setLibrary(null)}}/>}
   {settings&&<section className="settings-screen" aria-label="设置"><header><button className="icon" aria-label="返回" onClick={()=>settingsPage==="home"?setSettings(false):setSettingsPage("home")}><ArrowLeft size={23}/></button><b>{({home:"设置",reply:"回复方式",memory:"个性化与记忆",account:"账号",data:"数据管理"})[settingsPage]}</b><span className="settings-header-spacer"/></header><div className="settings-content">
-  {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.17.0</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="outline" disabled={busy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}
+  {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.18.0</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="outline" disabled={busy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}
   </div></section>}
 
  </div>
@@ -448,7 +459,7 @@ class StartupBoundary extends React.Component<{children:React.ReactNode},{failed
  static getDerivedStateFromError(){return {failed:true}}
  componentDidCatch(error:Error){finishSplash(true);console.error("May render failed:",error.name,error.message)}
  render(){
-  if(this.state.failed)return <main className="auth-page"><section className="auth-form"><MayMark size={42}/><h1>May 暂时无法显示</h1><p role="alert">页面初始化或渲染失败。你的历史记录没有因此被删除。</p><button className="outline" onClick={()=>this.setState({failed:false})}>重试进入</button><button className="text-link" onClick={()=>window.location.reload()}>重新加载</button><details><summary>诊断信息</summary><p className="muted">May 0.17.0 · 页面渲染异常。请将浏览器控制台首条错误交给部署者。</p></details></section></main>;
+  if(this.state.failed)return <main className="auth-page"><section className="auth-form"><MayMark size={42}/><h1>May 暂时无法显示</h1><p role="alert">页面初始化或渲染失败。你的历史记录没有因此被删除。</p><button className="outline" onClick={()=>this.setState({failed:false})}>重试进入</button><button className="text-link" onClick={()=>window.location.reload()}>重新加载</button><details><summary>诊断信息</summary><p className="muted">May 0.18.0 · 页面渲染异常。请将浏览器控制台首条错误交给部署者。</p></details></section></main>;
   return this.props.children;
  }
 }

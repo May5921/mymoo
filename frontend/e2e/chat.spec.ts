@@ -157,10 +157,11 @@ test("primary destinations preserve draft and reuse a historical attachment",asy
  const input=page.getByRole("textbox",{name:"消息",exact:true});await input.fill("保留草稿");
  const nav=()=>page.getByRole("navigation",{name:"主导航"}).filter({visible:true}).last();
  const menu=page.getByRole("button",{name:"历史对话",exact:true});if(await menu.isVisible())await menu.click();
- await page.getByRole("button",{name:"工作区",exact:true}).click();await expect(page.getByRole("region",{name:"工作区"})).toBeVisible();
- await page.getByRole("region",{name:"工作区"}).getByRole("button",{name:"返回",exact:true}).click();
+ await page.getByRole("button",{name:"作品",exact:true}).click();await expect(page.getByRole("region",{name:"作品"})).toBeVisible();
+ await page.getByRole("region",{name:"作品"}).getByRole("button",{name:"返回",exact:true}).click();
  if(await menu.isVisible())await menu.click();
- await page.getByRole("button",{name:"资料库",exact:true}).click();await expect(page.getByRole("region",{name:"资料库"})).toBeVisible();
+ await page.route("**/api/assets",route=>route.fulfill({json:{files:[file],images:[],exports:[]}}));
+ await page.getByRole("button",{name:"文件",exact:true}).click();await expect(page.getByRole("region",{name:"文件"})).toBeVisible();
  await page.getByRole("textbox",{name:"搜索资料"}).fill("资料.txt");
  await page.getByRole("button",{name:"添加到当前对话 资料.txt",exact:true}).click();
  await expect(input).toHaveValue("保留草稿");await expect(page.locator(".document-tray")).toContainText("资料.txt");
@@ -182,4 +183,18 @@ test("three original brand destinations and MIO to May and Memo",async({page})=>
  await expect(nav.getByRole("button")).toHaveText(["Memo","May","MIO"]);await expect(nav.getByRole("button",{name:"May",exact:true})).toHaveAttribute("aria-current","page");
  await nav.getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:/测试资讯/}).click();await page.getByRole("button",{name:"问 May"}).click();await expect(page.getByRole("textbox",{name:"消息",exact:true})).toHaveValue(/测试资讯/);
  await nav.getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:/测试资讯/}).click();await page.getByRole("button",{name:"保存到 Memo"}).click();await expect(page.getByRole("textbox",{name:"标题"})).toHaveValue("测试资讯");
+});
+
+
+test("personal space lists server assets without requiring a source conversation",async({page})=>{
+ const id="a".repeat(64);
+ await page.route("**/api/assets",route=>route.fulfill({json:{files:[{id,name:"独立资料.txt",size:10,chars:5,truncated:false}],images:[{id:"b".repeat(64)}],exports:[{id:"c".repeat(64),name:"报告.pdf",size:20,updated:1}]}}));
+ await page.route("**/api/files/"+id,route=>route.fulfill({json:{text:"文本内容",truncated:false}}));
+ const menu=page.getByRole("button",{name:"历史对话",exact:true});if(await menu.isVisible())await menu.click();
+ const space=page.getByRole("region",{name:"个人空间"});await expect(space.getByRole("button")).toHaveText(["文件","图片","作品"]);
+ await space.getByRole("button",{name:"文件",exact:true}).click();await page.getByRole("button",{name:/独立资料.txt/}).first().click();
+ await expect(page.getByText("文本内容",{exact:true})).toBeVisible();await page.getByRole("button",{name:"返回列表"}).click();
+ await expect(page.getByRole("link",{name:"下载 报告.pdf"})).toBeVisible();await page.getByRole("button",{name:"返回对话"}).click();
+ if(await menu.isVisible())await menu.click();await space.getByRole("button",{name:"图片",exact:true}).click();
+ await expect(page.getByText("已保存图片",{exact:true})).toBeVisible();await expect(page.getByText("独立资料.txt",{exact:true})).toHaveCount(0);
 });

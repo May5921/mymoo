@@ -86,3 +86,15 @@ test("composer stays stable at wrap boundary and after viewport resize",async({p
  await page.setViewportSize(original);await input.fill("短消息");await expect(line).not.toHaveClass(/expanded/);
  expect(errors).toEqual([]);
 });
+
+
+test("personal space navigation production screenshots",async({page},testInfo)=>{
+ await page.goto("http://may.test:4182/may-ai/");
+ await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+ const menu=page.getByRole("button",{name:"历史对话",exact:true});if(await menu.isVisible())await menu.click();
+ const space=page.getByRole("region",{name:"个人空间"});await expect(space).toBeVisible();
+ await page.screenshot({path:testInfo.outputPath("personal-sidebar.png"),animations:"disabled"});
+ await space.getByRole("button",{name:"文件",exact:true}).click();await expect(page.getByRole("region",{name:"文件"})).toBeVisible();
+ await expect(page.getByRole("status",{name:""}).filter({hasText:"正在读取个人资产"})).toHaveCount(0);
+ await page.screenshot({path:testInfo.outputPath("personal-files.png"),animations:"disabled"});
+});

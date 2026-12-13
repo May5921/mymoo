@@ -2,10 +2,10 @@
 import hmac, json, os, threading, mimetypes, logging, time
 from http.cookies import SimpleCookie, CookieError
 from .storage import Store, Conflict
-from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio
+from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, quote
 from .core import providers, default_model, stream, validate_messages, ModelError
 from .search import search_ready, search_web_queries
 
@@ -30,7 +30,7 @@ class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
         self.connection.settimeout(120)
-    def send_data(self,status,body,ctype="application/json; charset=utf-8",cookie=None):
+    def send_data(self,status,body,ctype="application/json; charset=utf-8",cookie=None,download=None):
         self.send_response(status)
         self.send_header("Content-Type",ctype)
         self.send_header("Content-Length",str(len(body)))
@@ -38,6 +38,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Referrer-Policy","no-referrer")
         if cookie: self.send_header("Set-Cookie",cookie)
+        if download:self.send_header("Content-Disposition","attachment; filename*=UTF-8''"+quote(download,safe=""))
         self.end_headers()
         self.wfile.write(body)
     def json(self,status,value,cookie=None):
@@ -90,6 +91,12 @@ class Handler(BaseHTTPRequestHandler):
                 except (ValueError,TypeError):return self.json(400,{"error":"无效信息流请求"})
             if path=="/api/records":
                 return self.json(200,{"items":records.listing(STORE,user["id"])})
+            if path=="/api/assets":
+                return self.json(200,assets.listing(STORE,user["id"]))
+            if path.startswith("/api/assets/export/"):
+                row=assets.get_export(STORE,user["id"],path.rsplit("/",1)[-1])
+                if not row:return self.json(404,{"error":"文件不存在"})
+                return self.send_data(200,row[2],row[1],download=row[0])
             if path=="/api/artifacts":
                 return self.json(200,{"items":artifacts.listing(STORE,user["id"])})
             if path.startswith("/api/artifacts/"):
@@ -175,7 +182,9 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/api/export":
             if not FILE_SLOTS.acquire(blocking=False):return self.json(429,{"error":"文件处理中"})
             try:
-                mime,data=exports.generate(self.payload(768*1024))
+                p=self.payload(768*1024)
+                mime,data=exports.generate(p)
+                assets.archive(STORE,user["id"],p["title"],p["kind"],mime,data)
                 return self.send_data(200,data,mime)
             except (ValueError,TypeError,UnicodeError) as exc:return self.json(400,{"error":str(exc)[:200]})
             except Exception:

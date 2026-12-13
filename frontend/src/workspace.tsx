@@ -14,6 +14,7 @@ function codeMarkdown(language:Language,body:string){const fence="\x60".repeat(M
 const blank=():Item=>({title:"未命名文档",body:"",language:"markdown"});
 export function Workspace({seed,api,close,useInChat,nav}:Props){
  const [items,setItems]=useState<Meta[]>([]);
+ const [query,setQuery]=useState("");
  const [item,setItem]=useState<Item|null>(seed||null);
  const [saved,setSaved]=useState(seed?"":JSON.stringify(null));
  const [mode,setMode]=useState<"edit"|"preview">("edit");
@@ -70,9 +71,9 @@ export function Workspace({seed,api,close,useInChat,nav}:Props){
   try{setExecution(await api("execute",{code:item.body}))}catch(e){setError(e instanceof Error?e.message:"执行失败")}
   finally{inFlight.current=false;setWorking(false)}
  }
- return <section className="workspace-screen" aria-label="工作区"><header><button className="icon" aria-label="返回" onClick={back} disabled={working}><ArrowLeft size={22}/></button><b>{item?"文档":"工作区"}</b>{item?<button className="icon" aria-label="保存文档" disabled={working||!dirty||!item.title.trim()} onClick={()=>void save()}><Save size={20}/></button>:<button className="icon" aria-label="新建文档" onClick={create}><Plus size={23}/></button>}</header>
+ return <section className="workspace-screen" aria-label="作品"><header><button className="icon" aria-label="返回" onClick={back} disabled={working}><ArrowLeft size={22}/></button><b>{item?"文档":"作品"}</b>{item?<button className="icon" aria-label="保存文档" disabled={working||!dirty||!item.title.trim()} onClick={()=>void save()}><Save size={20}/></button>:<button className="icon" aria-label="新建文档" onClick={create}><Plus size={23}/></button>}</header>
  <div className="workspace-content">{error&&<p className="error" role="alert">{error}</p>}
- {!item?<><div className="workspace-heading"><h2>我的成果</h2><button className="text-link" onClick={()=>void refresh()}>刷新</button></div>{!items.length?<p className="muted">将对话中的文档和代码保存到这里，或新建一份文档。</p>:items.map(x=><button className="workspace-row" key={x.id} disabled={working} onClick={()=>void open(x.id)}><FileText size={21}/><span><b>{x.title}</b><small>{x.language} · {x.updated?new Date(x.updated).toLocaleDateString():""}</small></span></button>)}</>:<>
+ {!item?<><label className="history-search library-search"><input aria-label="搜索作品" placeholder="搜索作品" value={query} onChange={e=>setQuery(e.target.value)}/><button className="text-link" onClick={()=>void refresh()}>刷新</button></label>{!items.length?<p className="muted">将对话中的文档和代码保存到这里，或新建一份文档。</p>:items.filter(x=>(x.title+" "+x.language).toLowerCase().includes(query.trim().toLowerCase())).map(x=><button className="workspace-row" key={x.id} disabled={working} onClick={()=>void open(x.id)}><FileText size={21}/><span><b>{x.title}</b><small>{x.language} · {x.updated?new Date(x.updated).toLocaleDateString():""}</small></span></button>)}</>:<>
  <input className="workspace-title" aria-label="文档标题" value={item.title} maxLength={150} disabled={working} onChange={e=>setItem({...item,title:e.target.value})}/>
  <div className="workspace-toolbar"><select aria-label="文档类型" value={item.language} disabled={working} onChange={e=>setItem({...item,language:e.target.value as Language})}>{languages.map(x=><option key={x}>{x}</option>)}</select><div className="workspace-tabs"><button className={mode==="edit"?"current":""} onClick={()=>setMode("edit")}>编辑</button><button className={mode==="preview"?"current":""} onClick={()=>setMode("preview")}>预览</button></div><span className="muted">{dirty?"未保存":status||"已保存"}</span></div>
  {mode==="edit"?<textarea className="workspace-editor" aria-label="文档内容" value={item.body} maxLength={100000} disabled={working} onChange={e=>setItem({...item,body:e.target.value})} spellCheck={item.language==="markdown"||item.language==="text"}/>:<div className="workspace-preview markdown">{item.language==="markdown"?<RichText text={item.body}/>:item.language==="html"?<HtmlPreview body={item.body}/>:<RichText text={codeMarkdown(item.language,item.body)}/>}</div>}
