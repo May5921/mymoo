@@ -179,6 +179,11 @@ class Handler(BaseHTTPRequestHandler):
             try:return self.json(200,sandbox.run(self.payload(128*1024).get("code")))
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
             finally:EXEC_SLOTS.release()
+        if path=="/api/assets/export/delete":
+            try:
+                assets.delete_export(STORE,user["id"],self.payload(4096).get("id"))
+                return self.json(200,{"ok":True})
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path=="/api/export":
             if not FILE_SLOTS.acquire(blocking=False):return self.json(429,{"error":"文件处理中"})
             try:

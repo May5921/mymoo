@@ -25,3 +25,8 @@ def archive(store,uid,title,kind,mime,body):
 def get_export(store,uid,mid):
     if not isinstance(mid,str) or not re.fullmatch(r"[a-f0-9]{64}",mid):return None
     with store.db() as c:return c.execute("SELECT name,mime,body FROM exported_files WHERE uid=? AND id=?",(uid,mid)).fetchone()
+
+def delete_export(store,uid,mid):
+    if not isinstance(mid,str) or not re.fullmatch(r"[a-f0-9]{64}",mid):raise ValueError("无效文件 ID")
+    with store.db() as c:
+        if not c.execute("DELETE FROM exported_files WHERE uid=? AND id=?",(uid,mid)).rowcount:raise ValueError("文件不存在")

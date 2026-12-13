@@ -22,3 +22,6 @@ class AssetTests(unittest.TestCase):
             self.assertEqual(assets.get_export(s,u,mid)[2],b"pdf")
             self.assertIsNone(assets.get_export(s,v,mid))
             self.assertEqual(assets.listing(s,v),{"files":[],"images":[],"exports":[]})
+            with self.assertRaises(ValueError):assets.delete_export(s,v,mid)
+            assets.delete_export(s,u,mid)
+            self.assertIsNone(assets.get_export(s,u,mid))
