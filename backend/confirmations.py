@@ -65,6 +65,6 @@ def resolve(store,uid,token,decision,row,charge):
         return {"target":"record","id":saved["id"],"label":"已保存到 Memo · "+saved["title"]}
     if kind=="delete":
         records.delete(store,uid,data)
-        return {"target":"record","label":"已删除记录"}
+        return {"target":"record","id":data["id"],"label":"已删除记录"}
     _,receipt=system_tools.execute(store,uid,data,None,row,charge,{},allow_write=True,observed=entry["observed"])
     return receipt
