@@ -58,6 +58,8 @@ class Store:
             CREATE TABLE IF NOT EXISTS history(uid TEXT PRIMARY KEY REFERENCES accounts(id), rev INTEGER NOT NULL, body TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS custom_models(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, name TEXT NOT NULL, endpoint TEXT NOT NULL, model TEXT NOT NULL, secret BLOB NOT NULL, vision INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(uid,id));
             CREATE TABLE IF NOT EXISTS images(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, mime TEXT NOT NULL, body BLOB NOT NULL, PRIMARY KEY(uid,id));
+            CREATE TABLE IF NOT EXISTS memory(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(uid,id));
+            CREATE TABLE IF NOT EXISTS preferences(uid TEXT PRIMARY KEY REFERENCES accounts(id), memory_enabled INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE IF NOT EXISTS quota(uid TEXT NOT NULL REFERENCES accounts(id), day INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(uid,day));
             """)
     @contextmanager

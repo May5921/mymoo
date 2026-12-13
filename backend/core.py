@@ -80,14 +80,14 @@ def stream(row,messages):
         raise ModelError("模型连接失败或超时") from None
 
 def validate_messages(value):
-    if not isinstance(value,list) or not value or len(value)>100: raise ValueError("无效的对话")
+    if not isinstance(value,list) or not value or len(value)>300: raise ValueError("无效的对话")
     result=[]
     size=0
     for item in value:
         if not isinstance(item,dict) or item.get("role") not in ("user","assistant") or not isinstance(item.get("content"),str):
             raise ValueError("无效的消息")
         size+=len(item["content"])
-        if size>120000: raise ValueError("对话过长，请新建对话")
+        if size>600000: raise ValueError("对话超过输入上限，请新建对话")
         ids=item.get("images",[])
         if not isinstance(ids,list) or len(ids)>4 or any(not isinstance(x,str) or not re.fullmatch(r"[a-f0-9]{64}",x) for x in ids) or (ids and item["role"]!="user"):raise ValueError("无效图片")
         row={"role":item["role"],"content":item["content"]}
