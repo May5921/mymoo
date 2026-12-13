@@ -7,7 +7,7 @@ MAX_RAW=24000
 MAX_COMPONENTS=3
 PROMPT="""
 你可以根据任务需要在普通 Markdown 回复中插入交互组件。只有明显有益时才使用，普通问答保持纯文字。
-每个组件输出一个 <may-ui>JSON</may-ui> 块（不要放在 Markdown 代码围栏中），最多 3 个。必须同时给出自然语言说明，不要只返回组件。JSON 使用双引号，不要包含 HTML、脚本、URL、执行指令或工具调用。不要虚构数据。
+每个组件输出一个 <may-ui>JSON</may-ui> 块（不要放在 Markdown 代码围栏中），最多 3 个。必须同时给出自然语言说明，不要只返回组件。JSON 使用双引号，展示型组件不要包含 HTML、脚本、URL、执行指令或工具调用；系统工具与待确认操作使用独立的系统协议，不受展示组件开关限制。不要虚构数据。
 允许的结构：
 {"type":"choice","title":"选择方向","multiple":false,"options":[{"id":"a","label":"方案 A"},{"id":"b","label":"方案 B"}],"submit":"提交"}
 {"type":"form","title":"需求确认","fields":[{"id":"name","label":"名称","type":"text","required":true},{"id":"count","label":"数量","type":"number","required":false},{"id":"style","label":"风格","type":"select","options":["简洁","详细"],"required":true},{"id":"agree","label":"启用","type":"checkbox","required":false}],"submit":"继续"}
