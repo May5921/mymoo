@@ -22,6 +22,7 @@ import {loadDrafts, type Draft, type Drafts} from "./drafts";
 
 type Source={id:string;title:string;url:string;snippet:string;date?:string;provider?:string};
 type ReplyVersion={steps?:string[];content:string;sources?:Source[];error?:string;stopped?:boolean;components?:Component[];contextInfo?:string;memoryCount?:number;warning?:string;fileInfo?:string};
+type PendingConfirmation={token:string;label:string;preview:string;tid:string;mid:string};
 type ContextRef={kind:"record"|"article";id:string;title:string};
 type Message={systemActions?:{target:"mio"|"record";label:string;id?:string}[];memoSaved?:{id:string;title:string;revision:number;created?:boolean};sentAt?:number;refs?:ContextRef[];steps?:string[];id:string;role:"user"|"assistant";content:string;sources?:Source[];model?:string;error?:string;stopped?:boolean;images?:string[];contextInfo?:string;memoryCount?:number;warning?:string;components?:Component[];files?:DocFile[];fileInfo?:string;versions?:ReplyVersion[];version?:number;generatedImages?:string[];imageTask?:boolean};
 type Thread={id:string;title:string;messages:Message[];updated:number;parent?:string;pinned?:boolean;archived?:boolean};
@@ -125,6 +126,15 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const [assetSearch,setAssetSearch]=useState(false);
  const [assetTarget,setAssetTarget]=useState<string|undefined>();
  const [recordChange,setRecordChange]=useState(0);
+ const [confirmations,setConfirmations]=useState<PendingConfirmation[]>([]);
+ const [confirming,setConfirming]=useState(false);
+ const confirmationLock=useRef(false);
+ async function resolveConfirmation(item:PendingConfirmation,decision:"confirm"|"cancel"){
+  if(confirmationLock.current)return;confirmationLock.current=true;setConfirming(true);
+  try{const result=await api("confirmations/resolve",{token:item.token,decision});if(decision==="confirm"){if(result?.target==="record"||result?.target==="mio"){patch(item.tid,item.mid,m=>({...m,systemActions:[...(m.systemActions||[]),result].slice(0,6)}));setRecordChange(n=>n+1);setMioChange(n=>n+1)}setNotice(result?.label||"操作已完成")}else setNotice("已取消操作，未修改数据")}
+  catch(e){setNotice(e instanceof Error?e.message:"操作失败，请重新发起")}
+  finally{setConfirmations(p=>p.filter(x=>x.token!==item.token));confirmationLock.current=false;setConfirming(false)}
+ }
  async function openHit(hit:AssetHit){
   if(hit.kind==="chat"){if(!threads.some(t=>t.id===hit.id))throw Error("对话已不存在");setActive(hit.id)}
   else if(hit.kind==="record"){const x=await api("records");const record=x.items.find((v:any)=>v.id===hit.id);if(!record)throw Error("记录已不存在");setRecords({seed:record,existing:true})}
@@ -334,6 +344,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
    if(!(response.headers.get("content-type")||"").includes("application/x-ndjson"))throw Error("聊天接口响应格式异常，请检查反向代理及后端版本");
    const reader=response.body.getReader(),decoder=new TextDecoder();
    let buffer="",done=false,reply="",painted="",frame:number|undefined,componentsReceived=0;
+   const proposed:PendingConfirmation[]=[];
    function flush(){if(frame!==undefined){window.clearTimeout(frame);frame=undefined}if(painted!==reply){painted=reply;const content=reply;patch(tid,mid,m=>({...m,content}));setStatus("")}}
    function schedule(){if(frame===undefined)frame=window.setTimeout(flush,40)}
    function receive(line:string){
@@ -344,6 +355,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
     else if(e.type==="status"){setStatus(e.text);if(typeof e.text==="string")patch(tid,mid,m=>({...m,steps:[...new Set([...(m.steps||[]),e.text.slice(0,150)])].slice(0,16)}))}
     else if(e.type==="sources")patch(tid,mid,m=>({...m,sources:e.items}));
     else if(e.type==="component"&&e.item&&typeof e.item==="object"){componentsReceived++;patch(tid,mid,m=>({...m,components:[...(m.components||[]),e.item]}))}
+    else if(e.type==="confirmation_required"&&typeof e.item?.token==="string"&&typeof e.item?.label==="string"&&typeof e.item?.preview==="string"){componentsReceived++;proposed.push({...e.item,tid,mid})}
     else if(e.type==="system_action"&&e.item&&typeof e.item.label==="string"&&(e.item.target==="mio"||e.item.target==="record")){componentsReceived++;patch(tid,mid,m=>({...m,systemActions:[...(m.systemActions||[]),e.item].slice(0,6)}));setMioChange(n=>n+1);if(e.item.target==="record")setRecordChange(n=>n+1)}
     else if(e.type==="memo_saved"&&e.item&&typeof e.item.id==="string"){componentsReceived++;patch(tid,mid,m=>({...m,memoSaved:e.item}));setRecordChange(n=>n+1)}
     else if(e.type==="context")patch(tid,mid,m=>({...m,contextInfo:"较早 "+e.omitted+" 条消息已压缩，保留 "+e.excerpts+" 段相关摘录"}));
@@ -359,6 +371,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
     if(!done){buffer+=decoder.decode();if(buffer.trim())receive(buffer);}
     if(!done)throw Error("连接提前结束，请重试");
     if(!reply.trim()&&!componentsReceived)throw Error("模型没有返回正文，请重试");
+    if(proposed.length)setConfirmations(p=>[...p,...proposed]);
    }finally{flush();await reader.cancel().catch(()=>{});reader.releaseLock()}
   }catch(e){
    if(ctrl.signal.aborted)patch(tid,mid,m=>({...m,stopped:true}));
@@ -379,6 +392,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  async function saveRecord(item:RecordProposal,operation:string){
   if((await api("records/receipt",{token:operation})).saved)return;
   const seed=await recordSeed(item);
+  if(!confirm((item.action==="create"?"确认新建":"确认修改")+"记录？\n"+seed.title))return;
   await api("records/save",{...seed,operation});setRecordChange(n=>n+1);setNotice("已保存到 Memo");
  }
  function askFromModule(body:string,source:"MIO"|"Memo",ref?:ContextRef){
@@ -392,7 +406,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   const body=[item.summary,item.source?("来源："+item.source):"",item.publishedAt?("发布时间："+item.publishedAt):"",item.sourceUrl].filter(Boolean).join("\n\n")||item.title;
   const saved=await api("records/save",{kind:"note",title:item.title.slice(0,160),body,origin:"导入",operation});setRecordChange(n=>n+1);return saved;
  }
- async function saveMemory(body:string){const state=await api("memory");if(!state.enabled)throw Error("请先在设置中开启跨对话记忆");await api("memory",{action:"save",body})}
+ async function saveMemory(body:string){const state=await api("memory");if(!state.enabled)throw Error("请先在设置中开启跨对话记忆");if(!confirm("确认写入记忆？\n"+body))throw Error("已取消");await api("memory",{action:"save",body})}
  async function generateImage(){
   if(!thread||!imageAvailable||busy||uploading||!input.trim()||jobs.current.size>=2)return;
   if(attachments.length||files.length){setNotice("当前图片生成只支持文字，请移除附件");return}
@@ -473,8 +487,8 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
    <div className="conversation" ref={scroll} onScroll={onScroll}>
     {!messages.length?<div ref={scrollContent} className="welcome feed-reveal" key={active}><MayMark size={42} motion="draw"/><h1>和 May 聊聊</h1>{configError?<p role="alert">{configError}</p>:ready&&!model?<p>服务暂未配置，请联系管理员。</p>:<p>提问、探索、创造。</p>}</div>:<div ref={scrollContent} className="messages">{messages.map((m,i)=><MessageBoundary key={active+":"+m.id+":"+(m.version??0)} message={m} retry={()=>retry(i)} canRetry={m.role==="assistant"&&!busy&&model&&!m.imageTask}><MessageContent render={()=><article data-message-id={m.id} className={"message "+m.role+(busy&&i===messages.length-1?" generating":"")}>
       {m.role==="user"?<div className="user-message">{!!m.images?.length&&<div className="message-images">{m.images.map(id=><a key={id} href={apiUrl("images/"+id)} target="_blank" rel="noopener noreferrer"><img src={apiUrl("images/"+id)} alt="用户上传的图片" loading="lazy"/></a>)}</div>}{!!m.files?.length&&<div className="message-files">{m.files.map(f=><FileCard key={f.id} file={f} open={()=>void openFile(f)}/>)}</div>}{m.refs?.length?<div className="context-links">{m.refs.map(ref=><span key={ref.kind+ref.id}><FileText size={15}/>{ref.kind==="record"?"Memo":"MIO"} · {ref.title}</span>)}</div>:null}{m.content&&<div className="user-bubble" dir="auto">{m.content}</div>}<div className="actions user-actions"><button className="icon user-edit" aria-label="编辑消息并创建分支" disabled={busy||uploading} onClick={()=>setEdit({index:i,text:m.content})}><Pencil size={16}/></button><button className="icon" aria-label="更多消息操作" disabled={busy||uploading} onClick={()=>setMore(i)}><MoreHorizontal size={19}/></button></div></div>:<><div className="assistant-label"><MayMark size={19} motion={busy&&i===messages.length-1&&!m.content?"breathe":"static"}/><b>May</b></div><div className="markdown"><RichText text={m.content} onOpenCode={openCode} sources={m.sources} onCitation={setSourceDetail}/>{!!m.generatedImages?.length&&<div className="generated-images">{m.generatedImages.map(id=><div key={id}><a href={apiUrl("images/"+id)} target="_blank" rel="noopener noreferrer"><img src={apiUrl("images/"+id)} alt="May 生成的图片" loading="lazy"/></a><button className="text-link" onClick={()=>{const link=document.createElement("a");link.href=apiUrl("images/"+id);link.download="may-image.jpg";link.click()}}>保存图片</button>{config.vision&&<button className="text-link" disabled={busy||uploading||attachments.length>=4} onClick={()=>setAttachments(p=>p.includes(id)?p:[...p,id])}>用于对话</button>}</div>)}</div>}{busy&&i===messages.length-1&&!m.content&&<span className="may-wait" role="status"><span>{status||"正在准备回答"}</span></span>}</div>
-      {m.systemActions?.map((a,i)=><div className="memo-saved-inline" key={i}><FileText size={17}/><span>{a.label}</span><button className="text-link" onClick={()=>{if(a.target==="mio")navigate("mio");else if(a.id)void openHit({kind:"record",id:a.id,title:a.label,excerpt:""}).catch(e=>setNotice(e.message))}}>查看</button></div>)}
-      {m.memoSaved&&<div className="memo-saved-inline"><FileText size={17}/><span>{m.memoSaved.created===false?"已在 Memo 中":"已保存到 Memo"} · {m.memoSaved.title}</span><button className="text-link" onClick={()=>void openHit({kind:"record",id:m.memoSaved!.id,title:m.memoSaved!.title,excerpt:""}).catch(e=>setNotice(e.message))}>查看</button>{m.memoSaved.created===false?null:<button className="text-link" disabled={busy} onClick={async()=>{try{await api("records/delete",{id:m.memoSaved!.id,revision:m.memoSaved!.revision});patch(active,m.id,x=>{const {memoSaved,...rest}=x;return rest});setRecordChange(n=>n+1);setNotice("已撤销保存")}catch(e){setNotice(e instanceof Error?e.message:"撤销失败")}}}>撤销</button>}</div>}
+      {m.systemActions?.map((a,i)=><div className="memo-saved-inline" key={i}><FileText size={17}/><span>{a.label}</span><button className="text-link" onClick={()=>{if(a.target==="mio")navigate("mio");else if(a.id)void openHit({kind:"record",id:a.id,title:a.label,excerpt:""}).catch(e=>setNotice(e.message));else navigate("records")}}>查看</button></div>)}
+      {m.memoSaved&&<div className="memo-saved-inline"><FileText size={17}/><span>{m.memoSaved.created===false?"已在 Memo 中":"已保存到 Memo"} · {m.memoSaved.title}</span><button className="text-link" onClick={()=>void openHit({kind:"record",id:m.memoSaved!.id,title:m.memoSaved!.title,excerpt:""}).catch(e=>setNotice(e.message))}>查看</button>{m.memoSaved.created===false?null:<button className="text-link" disabled={busy} onClick={async()=>{try{if(!confirm("确认删除这条笔记？"))return;await api("records/delete",{id:m.memoSaved!.id,revision:m.memoSaved!.revision});patch(active,m.id,x=>{const {memoSaved,...rest}=x;return rest});setRecordChange(n=>n+1);setNotice("已撤销保存")}catch(e){setNotice(e instanceof Error?e.message:"撤销失败")}}}>撤销</button>}</div>}
       {!!m.components?.length&&<div className="gen-components">{m.components.map((item,k)=><ComponentView key={m.id+":"+(m.version??0)+":"+k} item={item} disabled={busy||uploading||(item.type!=="record"&&i!==messages.length-1)||!model} onSubmit={value=>submitComponent(i,value)} onOpenDocument={seed=>setWorkspace({seed})} onSaveMemory={saveMemory} onOpenRecord={v=>openRecord(v,"chat:"+m.id+":"+(m.version??0)+":"+k)} onSaveRecord={v=>saveRecord(v,"chat:"+m.id+":"+(m.version??0)+":"+k)} recordReceiptVersion={recordChange} onRecordReceipt={async()=>!!(await api("records/receipt",{token:"chat:"+m.id+":"+(m.version??0)+":"+k})).saved}/>)}</div>}
       {!!m.sources?.length&&<details className="sources"><summary>来源 · {m.sources.length}</summary>{m.sources.map(s=><a key={s.id} href={/^https?:\/\//i.test(s.url)?s.url:"#"} target="_blank" rel="noopener noreferrer">[{s.id}] {s.title}<small>{s.provider} {s.date}</small></a>)}</details>}
       {!!m.steps?.some(step=>step!=="正在生成")&&<details className="response-info tool-steps"><summary>处理过程</summary>{m.steps.filter(step=>step!=="正在生成").map((step,j)=><p key={j}>{step}</p>)}</details>}{(m.contextInfo||m.memoryCount||m.warning||m.fileInfo)&&<details className="response-info"><summary>本次使用的上下文</summary>{m.fileInfo&&<p>{m.fileInfo}</p>}{m.contextInfo&&<p>{m.contextInfo}</p>}{!!m.memoryCount&&<p>引用了 {m.memoryCount} 条已保存记忆</p>}{m.warning&&<p role="status">{m.warning}</p>}</details>}{m.error&&<div className="reply-error" role="alert"><span>{m.content?"回复未完整生成：":""}{m.error}</span>{!m.imageTask&&<button type="button" className="text-link" disabled={busy||!model} onClick={()=>retry(i)}>重试</button>}</div>}{m.stopped&&<small className="muted">已停止生成</small>}
@@ -500,8 +514,10 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.24.0</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="outline" disabled={busy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}
   </div></section>}
 
+  {confirmations.length>0&&<div className="modal-backdrop" style={{zIndex:1000}}><section className="modal" role="dialog" aria-modal="true" aria-label="确认操作"><div className="modal-head"><h2>{confirmations[0].label}</h2></div><p className="muted">确认后才会修改数据。</p><div style={{maxHeight:"45dvh",overflowY:"auto",whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:14,lineHeight:1.6}}>{formatConfirmationPreview(confirmations[0].preview)}</div><div style={{display:"flex",justifyContent:"flex-end",gap:12,marginTop:20}}><button className="outline" disabled={confirming} onClick={()=>void resolveConfirmation(confirmations[0],"cancel")}>取消</button><button className="auth-submit" style={{width:"auto",margin:0}} disabled={confirming} onClick={()=>void resolveConfirmation(confirmations[0],"confirm")}>{confirming?"处理中…":"确认"}</button></div></section></div>}
  </div>
 }
+function formatConfirmationPreview(raw:string):string{const labels:Record<string,string>={kind:"类型",title:"标题",body:"正文",date:"日期",time:"开始时间",end_time:"结束时间",done:"已完成"};function render(v:any):string{if(v===null||v===undefined||v==="")return "无";if(typeof v==="boolean")return v?"是":"否";if(typeof v==="object")return Object.entries(v).filter(([k,x])=>!(x===""||x===null)).map(([k,x])=>(labels[k]||k)+"："+(typeof x==="object"?"\n":"")+render(x)).join("\n");return ({note:"笔记",task:"待办",event:"日程"} as Record<string,string>)[String(v)]||String(v)}try{return render(JSON.parse(raw))}catch{return raw}}
 // A broken historical attachment or generated component must never unmount the chat shell.
 function MessageContent({render}:{render:()=>React.ReactNode}){return <>{render()}</>}
 class MessageBoundary extends React.Component<{message:Message;retry:()=>void;canRetry:boolean;children:React.ReactNode},{failed:boolean}>{
