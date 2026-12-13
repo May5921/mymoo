@@ -65,3 +65,8 @@ May 是内置 AI 助手，不开放用户切换模型或添加 API。服务器�
 ## 产品范围
 
 仅以 ChatGPT 为产品功能与交互对标；RikkaHub 仅供工程实现研究，不独立增加其功能。继承 MIO/Memo 的品牌资产及 May Design，当前个人免登录、服务端内置模型、仅私有网络访问。详细约束见 design/BRAND.md。
+
+## v0.8
+
+- 聊天与工作区共用 RichText 渲染，使用 react-markdown、remark-math、KaTeX、rehype-highlight（Highlight.js/lowlight），支持美元符号 LaTeX 行内/块级公式、代码语言标记、高亮、复制、下载与代码送入工作区。仅显示源码，不执行。未标注语言代码保持纯文本。外部 Markdown 图片不会自动请求，用户可主动打开链接。KaTeX trust=false，限制宏展开和尺寸，禁用原始 HTML。
+- 增量文本采用 40 毫秒合并刷新，结束、取消、错误时提交最后收到的内容；已完成消息的 Markdown 渲染记忆化。真实流式传输不变，并非模拟打字。尚未对真实长对话测量帧率或性能提升。

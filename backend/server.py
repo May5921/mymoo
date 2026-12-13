@@ -187,7 +187,7 @@ class Handler(BaseHTTPRequestHandler):
             def emit(event):
                 self.wfile.write((json.dumps(event,ensure_ascii=False)+"\n").encode())
                 self.wfile.flush()
-            system=SYSTEM
+            system=SYSTEM+"\n使用 Markdown 排版；数学公式使用 $...$（行内）或独立行 $...$（块级）；代码使用带语言名称的 Markdown 围栏。不要使用 HTML 作为排版。普通文字中的货币金额避免被误认为公式。"
             if omitted:
                 emit({"type":"context","omitted":omitted,"excerpts":len(archive)})
                 system+="\n较早对话已压缩为相关摘录，可能不完整，不要假装记得缺失细节。\n"+json.dumps(archive,ensure_ascii=False)

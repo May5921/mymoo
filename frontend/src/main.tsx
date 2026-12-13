@@ -1,7 +1,6 @@
-import React, {useState,useEffect,useRef} from "react";
+import React, {useState,useEffect,useRef,useCallback} from "react";
 import {createRoot} from "react-dom/client";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import {RichText} from "./richtext";
 import {Menu,SquarePen,ArrowUp,Square,Globe,Copy,RotateCcw,Trash2,X,Settings,MessageCircle,Plus,GitBranch,Pencil,Search,Image,ArrowDown,FileText,MoreHorizontal,ArrowLeft,ChevronRight,Quote,FolderOpen} from "lucide-react";
 import "./style.css";
 import {MayMark} from "./brand";
@@ -90,6 +89,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const setAttachments=(value:string[]|((old:string[])=>string[]))=>changeDraft("attachments",value);
  const setFiles=(value:DocFile[]|((old:DocFile[])=>DocFile[]))=>changeDraft("files",value);
  const [workspace,setWorkspace]=useState<{seed?:WorkSeed}|null>(null);
+ const openCode=useCallback((seed:WorkSeed)=>setWorkspace({seed}),[]);
  const revision=useRef(snapshot.revision);
  const saved=useRef(JSON.stringify(snapshot.threads.filter(t=>t.messages.length)));
  const saving=useRef(false);
@@ -225,11 +225,13 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
    if(!response.ok){const j=await response.json().catch(()=>({}));throw Error(j.error||"请求失败 "+response.status)}
    if(!response.body)throw Error("浏览器不支持流式响应");
    const reader=response.body.getReader(),decoder=new TextDecoder();
-   let buffer="",done=false,reply="";
+   let buffer="",done=false,reply="",painted="",frame:number|undefined;
+   function flush(){if(frame!==undefined){window.clearTimeout(frame);frame=undefined}if(painted!==reply){painted=reply;const content=reply;patch(tid,mid,m=>({...m,content}));setStatus("")}}
+   function schedule(){if(frame===undefined)frame=window.setTimeout(flush,40)}
    function receive(line:string){
     if(!line.trim())return;
     const e=JSON.parse(line);
-    if(e.type==="delta"&&typeof e.text==="string"){reply+=e.text;patch(tid,mid,m=>({...m,content:reply}));setStatus("")}
+    if(e.type==="delta"&&typeof e.text==="string"){reply+=e.text;schedule()}
     else if(e.type==="status")setStatus(e.text);
     else if(e.type==="sources")patch(tid,mid,m=>({...m,sources:e.items}));
     else if(e.type==="component")patch(tid,mid,m=>({...m,components:[...(m.components||[]),e.item]}));
@@ -246,7 +248,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
     buffer+=decoder.decode();if(buffer.trim())receive(buffer);
     if(!done)throw Error("连接提前结束，请重试");
     if(!reply.trim())throw Error("模型没有返回文本，请重试");
-   }finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+   }finally{flush();await reader.cancel().catch(()=>{});reader.releaseLock()}
   }catch(e){
    if(ctrl.signal.aborted)patch(tid,mid,m=>({...m,stopped:true}));
    else patch(tid,mid,m=>({...m,error:e instanceof Error?e.message:"请求失败"}));
@@ -295,7 +297,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
    <header><button className="icon mobile-only" aria-label="历史对话" onClick={()=>setDrawer(true)}><Menu size={24}/></button><div className="product-brand"><MayMark key={active} size={27} motion="draw"/><b>May</b></div><button className="icon" aria-label="新对话" onClick={fresh} disabled={busy}><SquarePen size={23}/></button></header>
    <div className="conversation" ref={scroll} onScroll={e=>{const n=e.currentTarget;stick.current=n.scrollHeight-n.scrollTop-n.clientHeight<100;setShowBottom(!stick.current)}}>
     {!messages.length?<div className="welcome feed-reveal" key={active}><MayMark size={42} motion="draw"/><h1>和 May 聊聊</h1>{configError?<p role="alert">{configError}</p>:ready&&!model?<p>服务暂未配置，请联系管理员。</p>:<p>提问、探索、创造。</p>}</div>:<div className="messages">{messages.map((m,i)=><article key={m.id} className={"message feed-reveal "+m.role}>
-      {m.role==="user"?<div className="user-message">{!!m.images?.length&&<div className="message-images">{m.images.map(id=><a key={id} href={"/api/images/"+id} target="_blank" rel="noopener noreferrer"><img src={"/api/images/"+id} alt="用户上传的图片" loading="lazy"/></a>)}</div>}{!!m.files?.length&&<div className="message-files">{m.files.map(f=><FileCard key={f.id} file={f} open={()=>void openFile(f)}/>)}</div>}{m.content&&<div className="user-bubble">{m.content}</div>}<div className="actions"><button className="icon" aria-label="编辑消息并创建分支" disabled={busy||uploading} onClick={()=>setEdit({index:i,text:m.content})}><Pencil size={16}/></button><button className="icon" aria-label="更多消息操作" disabled={busy||uploading} onClick={()=>setMore(i)}><MoreHorizontal size={19}/></button></div></div>:<><div className="assistant-label"><MayMark size={19}/><b>May</b></div><div className="markdown"><Markdown remarkPlugins={[remarkGfm]} components={{a:({node,...props})=><a {...props} target="_blank" rel="noopener noreferrer"/>}}>{m.content}</Markdown>{busy&&i===messages.length-1&&!m.content&&<span className="may-wait" role="status"><MayMark size={20} motion="breathe"/><span>{status||"正在思考"}</span></span>}</div>
+      {m.role==="user"?<div className="user-message">{!!m.images?.length&&<div className="message-images">{m.images.map(id=><a key={id} href={"/api/images/"+id} target="_blank" rel="noopener noreferrer"><img src={"/api/images/"+id} alt="用户上传的图片" loading="lazy"/></a>)}</div>}{!!m.files?.length&&<div className="message-files">{m.files.map(f=><FileCard key={f.id} file={f} open={()=>void openFile(f)}/>)}</div>}{m.content&&<div className="user-bubble">{m.content}</div>}<div className="actions"><button className="icon" aria-label="编辑消息并创建分支" disabled={busy||uploading} onClick={()=>setEdit({index:i,text:m.content})}><Pencil size={16}/></button><button className="icon" aria-label="更多消息操作" disabled={busy||uploading} onClick={()=>setMore(i)}><MoreHorizontal size={19}/></button></div></div>:<><div className="assistant-label"><MayMark size={19}/><b>May</b></div><div className="markdown"><RichText text={m.content} onOpenCode={openCode}/>{busy&&i===messages.length-1&&!m.content&&<span className="may-wait" role="status"><MayMark size={20} motion="breathe"/><span>{status||"正在思考"}</span></span>}</div>
       {!!m.components?.length&&<div className="gen-components">{m.components.map((item,k)=><ComponentView key={m.id+":"+k} item={item} disabled={busy||uploading||i!==messages.length-1||!model} onSubmit={value=>submitComponent(i,value)} onOpenDocument={seed=>setWorkspace({seed})}/>)}</div>}
       {!!m.sources?.length&&<details className="sources"><summary>来源 · {m.sources.length}</summary>{m.sources.map(s=><a key={s.id} href={/^https?:\/\//i.test(s.url)?s.url:"#"} target="_blank" rel="noopener noreferrer">[{s.id}] {s.title}<small>{s.provider} {s.date}</small></a>)}</details>}
       {(m.contextInfo||m.memoryCount||m.warning||m.fileInfo)&&<details className="response-info"><summary>本次使用的上下文</summary>{m.fileInfo&&<p>{m.fileInfo}</p>}{m.contextInfo&&<p>{m.contextInfo}</p>}{!!m.memoryCount&&<p>引用了 {m.memoryCount} 条已保存记忆</p>}{m.warning&&<p role="status">{m.warning}</p>}</details>}{m.error&&<div className="error" role="alert">{m.error}</div>}{m.stopped&&<small className="muted">已停止生成</small>}
@@ -310,7 +312,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   {preview&&<div className="modal-backdrop" onClick={()=>setPreview(null)}><section className="modal file-preview" role="dialog" aria-modal="true" aria-label="文件文本预览" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>{preview.name}</h2><button className="icon" aria-label="关闭" onClick={()=>setPreview(null)}><X size={20}/></button></div><p className="muted">提取的文字{preview.truncated?"（已截断）":""}</p><pre>{preview.text}</pre></section></div>}
   {workspace&&<Workspace seed={workspace.seed} api={api} close={()=>setWorkspace(null)} useInChat={body=>{setInput(p=>p+(p?"\n\n":"")+body);setWorkspace(null);requestAnimationFrame(()=>textarea.current?.focus())}}/>}
   {settings&&<section className="settings-screen" aria-label="设置"><header><button className="icon" aria-label="返回" onClick={()=>settingsPage==="home"?setSettings(false):setSettingsPage("home")}><ArrowLeft size={23}/></button><b>{({home:"设置",reply:"回复方式",memory:"个性化与记忆",account:"账号",data:"数据管理"})[settingsPage]}</b><span className="settings-header-spacer"/></header><div className="settings-content">
-  {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.7.0</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="outline" disabled={busy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}
+  {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.8.0</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="outline" disabled={busy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}
   </div></section>}
 
  </div>

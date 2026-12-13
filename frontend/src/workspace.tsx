@@ -1,6 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import {RichText} from "./richtext";
 import {ArrowLeft,Plus,Save,Download,Trash2,Copy,Send,FileText} from "lucide-react";
 type Language="markdown"|"text"|"python"|"javascript"|"typescript"|"html"|"css"|"json"|"sql"|"shell";
 export type WorkSeed={title:string;body:string;language:Language};
@@ -9,6 +8,7 @@ type Meta=Omit<Item,"body">&{id:string};
 type Props={seed?:WorkSeed;api:(path:string,payload?:unknown)=>Promise<any>;close:()=>void;useInChat:(body:string)=>void};
 const languages:Language[]=["markdown","text","python","javascript","typescript","html","css","json","sql","shell"];
 const ext:Record<Language,string>={markdown:"md",text:"txt",python:"py",javascript:"js",typescript:"ts",html:"html",css:"css",json:"json",sql:"sql",shell:"sh"};
+function codeMarkdown(language:Language,body:string){const fence="\x60".repeat(Math.max(3,...Array.from(body.matchAll(/\x60+/g),m=>m[0].length+1)));return fence+language+"\n"+body+"\n"+fence}
 const blank=():Item=>({title:"未命名文档",body:"",language:"markdown"});
 export function Workspace({seed,api,close,useInChat}:Props){
  const [items,setItems]=useState<Meta[]>([]);
@@ -55,7 +55,7 @@ export function Workspace({seed,api,close,useInChat}:Props){
  {!item?<><div className="workspace-heading"><h2>我的成果</h2><button className="text-link" onClick={()=>void refresh()}>刷新</button></div>{!items.length?<p className="muted">将对话中的文档和代码保存到这里，或新建一份文档。</p>:items.map(x=><button className="workspace-row" key={x.id} disabled={working} onClick={()=>void open(x.id)}><FileText size={21}/><span><b>{x.title}</b><small>{x.language} · {x.updated?new Date(x.updated).toLocaleDateString():""}</small></span></button>)}</>:<>
  <input className="workspace-title" aria-label="文档标题" value={item.title} maxLength={150} disabled={working} onChange={e=>setItem({...item,title:e.target.value})}/>
  <div className="workspace-toolbar"><select aria-label="文档类型" value={item.language} disabled={working} onChange={e=>setItem({...item,language:e.target.value as Language})}>{languages.map(x=><option key={x}>{x}</option>)}</select><div className="workspace-tabs"><button className={mode==="edit"?"current":""} onClick={()=>setMode("edit")}>编辑</button><button className={mode==="preview"?"current":""} onClick={()=>setMode("preview")}>预览</button></div><span className="muted">{dirty?"未保存":status||"已保存"}</span></div>
- {mode==="edit"?<textarea className="workspace-editor" aria-label="文档内容" value={item.body} maxLength={100000} disabled={working} onChange={e=>setItem({...item,body:e.target.value})} spellCheck={item.language==="markdown"||item.language==="text"}/>:<div className="workspace-preview markdown">{item.language==="markdown"?<Markdown remarkPlugins={[remarkGfm]} components={{img:({alt})=><span>[图片：{alt||"未加载"}]</span>,a:({node,...p})=><a {...p} target="_blank" rel="noopener noreferrer"/>}}>{item.body}</Markdown>:<pre>{item.body}</pre>}</div>}
+ {mode==="edit"?<textarea className="workspace-editor" aria-label="文档内容" value={item.body} maxLength={100000} disabled={working} onChange={e=>setItem({...item,body:e.target.value})} spellCheck={item.language==="markdown"||item.language==="text"}/>:<div className="workspace-preview markdown">{item.language==="markdown"?<RichText text={item.body}/>:<RichText text={codeMarkdown(item.language,item.body)}/>}</div>}
  <div className="workspace-footer"><button className="icon" aria-label="复制" onClick={()=>void copy()}><Copy size={19}/></button><button className="icon" aria-label="下载" onClick={download}><Download size={19}/></button><button className="icon" aria-label="删除" disabled={working||!item.id} onClick={()=>void remove()}><Trash2 size={19}/></button><span className="spacer"/><button className="outline" disabled={working||!item.body.trim()} onClick={()=>{if(dirty&&!confirm("文档修改尚未保存，仍要将内容放入聊天？"))return;useInChat("关于文档「"+item.title+"」：\n"+item.body)}}><Send size={15}/>用于对话</button><button className="auth-submit" disabled={working||!dirty||!item.title.trim()} onClick={()=>void save()}>保存</button></div><p className="muted">代码与 HTML 只显示源码，不执行。修改后请保存。</p>
  </>}</div></section>
 }
