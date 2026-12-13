@@ -21,3 +21,21 @@ test("production bundle loads and restores actual SQLite history over insecure H
  await expect(page.getByText("生产包测试通过",{exact:true}).last()).toBeVisible();
  expect(errors).toEqual([]);
 });
+
+test("production subpath uses its own assets and API; capture real browser views",async({page},testInfo)=>{
+ const bad:string[]=[];page.on("request",r=>{const u=new URL(r.url());if(u.hostname==="may.test"&&u.port==="4182"&&!u.pathname.startsWith("/may-ai/"))bad.push(u.pathname)});
+ await page.goto("http://may.test:4182/may-ai/");
+ const input=page.getByRole("textbox",{name:"消息",exact:true});
+ await expect(input).toBeVisible();
+ await page.getByRole("button",{name:"新对话",exact:true}).last().click();
+ await expect(page.getByText("和 May 聊聊")).toBeVisible();
+ await page.screenshot({path:testInfo.outputPath("home.png"),animations:"disabled"});
+ await input.fill("请用自然的中文回答。\n保留输入格式。");
+ await page.getByRole("button",{name:"发送",exact:true}).click();
+ await expect(page.getByText("生产包测试通过",{exact:true}).last()).toBeVisible();
+ await page.screenshot({path:testInfo.outputPath("chat.png"),animations:"disabled"});
+ await page.getByRole("button",{name:"添加内容或工具"}).click();
+ await expect(page.getByRole("group",{name:"添加内容与工具"})).toBeVisible();
+ await page.screenshot({path:testInfo.outputPath("tools.png"),animations:"disabled"});
+ expect(bad).toEqual([]);
+});

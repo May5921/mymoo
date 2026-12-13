@@ -13,3 +13,30 @@
 .composebox textarea{box-sizing:border-box;min-height:38px;max-height:176px;font-size:16px;line-height:24px;padding:7px 0;white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;tab-size:4;display:block}
 .composebox .send,.composebox .voice-input{align-self:flex-end;margin-bottom:1px}
 .composebox:focus-within{border-color:#a9adb4}
+
+/* Chat surface: one visual hierarchy, no extra decoration. */
+.app>main>header{height:54px;padding:0 16px}.app>main>.conversation{overflow-anchor:none}
+.messages{max-width:760px;padding:24px 24px 28px}.message{margin:0 0 24px}
+.assistant-label{margin-bottom:9px}.assistant-label b{font-size:14px;font-weight:550}
+.markdown{font-size:16px;line-height:1.72}.markdown p{margin:0 0 12px}
+.markdown h1{font-size:22px}.markdown h2{font-size:19px}.markdown h3{font-size:17px}
+.markdown h1,.markdown h2,.markdown h3{margin:20px 0 9px;line-height:1.4}
+.user-message{max-width:86%}.message.user .user-bubble{padding:10px 14px;border-radius:18px 18px 5px 18px;background:#f2f3f5;font-size:15px}
+.message .actions{margin-top:5px;gap:1px}.message .actions .icon{width:33px;height:33px}
+.composer-wrap{max-width:760px;padding:0 18px max(6px,env(safe-area-inset-bottom));position:relative}
+.composer{position:relative;padding:5px 0;gap:6px}.composebox{padding:4px 5px 4px 12px;min-height:46px}
+.composebox textarea{font-size:16px;line-height:24px;min-height:36px;padding:6px 0}
+.may-add{width:42px;height:42px;margin-bottom:2px}.composebox .send{width:36px;height:36px;margin:0}
+.may-add-menu{position:absolute;bottom:calc(100% + 4px);left:0;margin:0;width:min(320px,100%);z-index:3;max-height:min(340px,42vh);overflow:auto;box-shadow:0 6px 20px #00000012}
+.jump-wrap{position:absolute;bottom:calc(100% + 8px);left:0;right:0;pointer-events:none}.jump-bottom{pointer-events:auto}
+.reply-error{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;color:#a32222;font-size:13px}.reply-error .text-link{flex:none}
+.footnote{font-size:10px;margin:2px 0 0}.app>main .welcome{min-height:100px}
+@media(max-width:700px){
+ .app{height:var(--may-visible-height,100dvh);position:relative;top:var(--may-visible-top,0px)}
+ .app>main>header{height:52px;padding:0 9px}
+ .messages{padding:17px 16px 22px}.message{margin-bottom:22px}
+ .markdown{font-size:15.5px;line-height:1.7}.user-message{max-width:90%}
+ .composer-wrap{padding-left:12px;padding-right:12px}
+ .may-add-menu{max-height:min(340px,calc(var(--may-visible-height,100dvh) * .45))}
+ .app .sidebar{top:var(--may-visible-top,0px);height:var(--may-visible-height,100dvh);bottom:auto}
+}

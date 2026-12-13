@@ -1,3 +1,4 @@
+import {apiUrl} from "./api-url";
 import {useEffect,useRef,useState} from "react";
 import {RichText} from "./richtext";
 import {HtmlPreview} from "./preview";
@@ -58,7 +59,7 @@ export function Workspace({seed,api,close,useInChat}:Props){
  async function exportFile(){
   if(!item||working||inFlight.current)return;inFlight.current=true;setWorking(true);setError("");
   try{
-   const response=await fetch("/api/export",{method:"POST",headers:{"Content-Type":"application/json","X-May-Request":"1"},body:JSON.stringify({title:item.title,body:item.body,kind:exportKind})});
+   const response=await fetch(apiUrl("export"),{method:"POST",headers:{"Content-Type":"application/json","X-May-Request":"1"},body:JSON.stringify({title:item.title,body:item.body,kind:exportKind})});
    if(!response.ok){const j=await response.json();throw Error(j.error||"导出失败")}
    const url=URL.createObjectURL(await response.blob());const a=document.createElement("a");a.href=url;a.download=(item.title.replace(/[\\/:*?"<>|]/g,"_")||"may")+"."+exportKind;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus("已导出");
   }catch(e){setError(e instanceof Error?e.message:"导出失败")}finally{inFlight.current=false;setWorking(false)}
