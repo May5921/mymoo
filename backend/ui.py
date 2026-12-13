@@ -153,8 +153,14 @@ class Parser:
             if self.inside:
                 try:
                     if self.oversize or len(self.raw)+len(head)>MAX_RAW or self.count>=MAX_COMPONENTS:raise ValueError("component limit")
-                    obj=validate(json.loads(self.raw+head))
-                    self.count+=1;result.append({"type":"component","item":obj})
+                    raw=json.loads(self.raw+head)
+                    if isinstance(raw,dict) and raw.get("type")=="memo.capture":
+                        from .memo_assistant import validate_capture
+                        obj=validate_capture(raw)
+                        self.count+=1;result.append({"type":"memo_capture","item":obj})
+                    else:
+                        obj=validate(raw)
+                        self.count+=1;result.append({"type":"component","item":obj})
                 except (ValueError,TypeError,OverflowError,RecursionError):
                     result.append({"type":"warning","text":"模型返回了无法显示的交互组件，已忽略。"})
                 self.raw="";self.inside=False;self.oversize=False

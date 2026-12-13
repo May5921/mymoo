@@ -187,7 +187,23 @@ test("real personal search opens saved note and sends structured reference",asyn
 
 test("pasted writing template is saved verbatim and can be opened from chat",async({page})=>{
  await page.goto("http://may.test:4182/may-ai/");const input=page.getByRole("textbox",{name:"消息",exact:true});await expect(input).toBeVisible();
- const body="六级作文模板\nNowadays, [topic] has become increasingly common in daily life. From my perspective, [topic] plays a vital role in our study and life.\nIn conclusion, we should improve our ability. "+Date.now();
+ const body="六级作文模板\nNowadays, [topic] has become increasingly common in daily life. From my perspective, [topic] plays a vital role in our study and life.\nIn conclusion, we should improve our ability. CI_CAPTURE "+Date.now();
  await input.fill(body);await page.getByRole("button",{name:"发送",exact:true}).click();const saved=page.locator(".memo-saved-inline");await expect(saved).toContainText("已保存到 Memo · 六级作文模板");
  await saved.getByRole("button",{name:"查看",exact:true}).click();await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue(body);
+});
+
+test("model can decline capture even for an apparent template and compose a note",async({page})=>{
+ await page.goto("http://may.test:4182/may-ai/");
+ const input=page.getByRole("textbox",{name:"消息",exact:true});await expect(input).toBeVisible();
+ const api="http://127.0.0.1:4181/api/records";
+ const before=(await (await page.request.get(api)).json()).items;
+ const text="六级作文模板\nNowadays, [topic] has become common in our daily life. From my perspective, [topic] plays a vital role. In conclusion, we should improve our ability. CI_CAPTURE 仅分析 "+Date.now();
+ await input.fill(text);await page.getByRole("button",{name:"发送",exact:true}).click();
+ await expect(page.locator(".markdown").last()).toContainText("生产包测试通过");
+ expect((await (await page.request.get(api)).json()).items.length).toBe(before.length);
+ await expect(page.locator(".memo-saved-inline")).toHaveCount(0);
+ await input.fill("CI_COMPOSE "+Date.now());await page.getByRole("button",{name:"发送",exact:true}).click();
+ await expect(page.locator(".memo-saved-inline").last()).toContainText("设计结论");
+ await page.locator(".memo-saved-inline").last().getByRole("button",{name:"查看",exact:true}).click();
+ await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("导航保持开放，选中状态按需突出。");
 });

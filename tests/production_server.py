@@ -17,7 +17,13 @@ class Upstream(BaseHTTPRequestHandler):
         self.send_header("Content-Type","text/event-stream")
         self.end_headers()
         question=data["messages"][-1]["content"]
-        if isinstance(question,str) and "Memo联动验收" in question and "帮我记下" in question:
+        if isinstance(question,str) and "六级作文模板" in question and "CI_CAPTURE" in question and "仅分析" not in question:
+            call={"type":"memo.capture","title":"六级作文模板","source":"current_message"}
+            chunks=["<may-ui>"+json.dumps(call,ensure_ascii=False)+"</may-ui>"]
+        elif isinstance(question,str) and "CI_COMPOSE" in question:
+            call={"type":"memo.capture","title":"设计结论","source":"composed","body":"导航保持开放，选中状态按需突出。"}
+            chunks=["<may-ui>"+json.dumps(call,ensure_ascii=False)+"</may-ui>"]
+        elif isinstance(question,str) and "Memo联动验收" in question and "帮我记下" in question:
             proposal={"type":"record","title":"新建笔记","action":"create","record":{"kind":"note","title":"Memo联动验收笔记","body":"通过对话创建的测试记录"}}
             chunks=["我整理好了，确认后保存。<may-ui>"+json.dumps(proposal,ensure_ascii=False)+"</may-ui>"]
         elif isinstance(question,str) and "排版验收" in question:

@@ -29,11 +29,26 @@ class MemoAssistantTest(unittest.TestCase):
             self.assertTrue(memo.authorize(note,original))
             self.assertEqual(len(records.listing(s,u)),1)
 
-    def test_capture_reusable_material_verbatim(self):
-        text="六级作文模板\nNowadays, [topic] has become increasingly common in our daily lives. From my perspective, [topic] plays a vital role in our study and life.\nIn conclusion, we should take effective measures to improve our ability."
-        p=memo.capture_candidate(text)
-        self.assertEqual(p["title"],"六级作文模板");self.assertEqual(p["body"],text)
-        self.assertEqual(memo.capture_candidate(text)["operation"],p["operation"])
-        self.assertIsNone(memo.capture_candidate(text+"\n帮我优化一下"))
-        self.assertIsNone(memo.capture_candidate(text+"\n不要保存"))
-        self.assertIsNone(memo.capture_candidate("我今天去上课了"*20))
+    def test_model_capture_is_a_validated_action_not_a_classifier(self):
+        from backend.storage import Conflict
+        import json
+        text="Useful material, without a heading.\n[slot]  keep spaces and line breaks."
+        tool={"type":"memo.capture","title":"Reusable material","source":"current_message"}
+        p=ui.Parser()
+        out=p.feed("<may-ui>"+json.dumps(tool)+"</may-ui>")+p.finish()
+        self.assertEqual(out,[{"type":"memo_capture","item":tool}])
+        with self.assertRaises(ValueError):ui.validate_many([tool])
+        with tempfile.TemporaryDirectory() as d:
+            s=Store(Path(d)/"test.db");u=s.bootstrap_personal()["id"]
+            self.assertEqual(records.listing(s,u),[])
+            a,created=memo.execute_capture(s,u,tool,text)
+            self.assertTrue(created);self.assertEqual(a["body"],text)
+            b,created=memo.execute_capture(s,u,tool,text)
+            self.assertFalse(created);self.assertEqual(a["id"],b["id"])
+            self.assertEqual(len(records.listing(s,u)),1)
+            c,created=memo.execute_capture(s,u,{"type":"memo.capture","title":"总结","source":"composed","body":"明确结论"}, "之前讨论的内容")
+            self.assertTrue(created);self.assertEqual(c["body"],"明确结论")
+            with self.assertRaises(ValueError):memo.execute_capture(s,u,dict(tool,body="override"),text)
+            with self.assertRaises(ValueError):memo.execute_capture(s,u,tool,"password: private123")
+            records.delete(s,u,{"id":a["id"],"revision":a["revision"]})
+            with self.assertRaises(Conflict):memo.execute_capture(s,u,tool,text)
