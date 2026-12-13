@@ -140,7 +140,7 @@ test("Memo chat proposal is only persisted after user confirms in real editor",a
  await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("通过对话创建的测试记录");
  expect((await (await page.request.get(url)).json()).items.length).toBe(before.items.length);
  await page.getByRole("button",{name:"保存",exact:true}).click();
- await expect(page.getByText("已保存到 Memo",{exact:true})).toBeVisible();
+ await expect(page.locator(".notice")).toHaveText("已保存到 Memo");
  expect((await (await page.request.get(url)).json()).items.length).toBe(before.items.length+1);
 });
 
@@ -160,8 +160,24 @@ test("all primary pages and personal space subpages render",async({page},testInf
  await nav().getByRole("button",{name:"May",exact:true}).click();
  const menu=page.getByRole("button",{name:"历史对话",exact:true});const sidebar=async()=>{if(await menu.isVisible())await menu.click()};
  await sidebar();await shot("audit-sidebar");await page.getByRole("button",{name:"搜索个人空间",exact:true}).click();await shot("audit-global-search");await page.getByRole("region",{name:"搜索个人空间"}).getByRole("button",{name:"返回",exact:true}).click();
- for(const label of ["文件","图片","作品"]){await sidebar();await page.getByRole("region",{name:"个人空间"}).getByRole("button",{name:label,exact:true}).click();const region=page.getByRole("region",{name:label,exact:true});await expect(region).toBeVisible();await shot("audit-"+label);if(label==="作品"){await region.getByRole("button",{name:"新建文档"}).click();await shot("audit-editor");await region.getByRole("button",{name:"返回",exact:true}).click()}await region.getByRole("button",{name:label==="作品"?"返回":"返回对话",exact:true}).click()}
+ for(const label of ["文件","图片","作品"]){await sidebar();await page.getByRole("region",{name:"个人空间"}).getByRole("button",{name:label,exact:true}).click();const region=page.getByRole("region",{name:label,exact:true});await expect(region).toBeVisible();await shot("audit-"+label);if(label==="作品"){await region.getByRole("button",{name:"新建文档"}).click();await shot("audit-editor");page.once("dialog",d=>d.accept());await region.getByRole("button",{name:"返回",exact:true}).click()}await region.getByRole("button",{name:label==="作品"?"返回":"返回对话",exact:true}).click()}
  await sidebar();await page.getByRole("button",{name:"设置",exact:true}).click();const settings=page.getByRole("region",{name:"设置"});await shot("audit-settings");
  for(const label of ["回复方式","个性化与记忆","数据管理"]){await settings.getByRole("button",{name:new RegExp(label)}).click();await shot("audit-"+label);await settings.getByRole("button",{name:"返回",exact:true}).click()}
  expect(errors).toEqual([]);
+});
+
+
+test("real personal search opens saved note and sends structured reference",async({page},testInfo)=>{
+ const base="http://127.0.0.1:4181/api/";
+ const created=await page.request.post(base+"records/save",{headers:{"X-May-Request":"1"},data:{kind:"note",title:"全局检索验收专用",body:"不复制正文的引用测试"}});
+ expect(created.ok()).toBeTruthy();const record=await created.json();
+ await page.goto("http://may.test:4182/may-ai/");await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+ const menu=page.getByRole("button",{name:"历史对话",exact:true});if(await menu.isVisible())await menu.click();
+ await page.getByRole("button",{name:"搜索个人空间",exact:true}).click();
+ const search=page.getByRole("region",{name:"搜索个人空间"});await search.getByRole("textbox",{name:"搜索全部资料"}).fill("全局检索验收专用");await search.getByRole("button",{name:"搜索",exact:true}).click();
+ await search.getByRole("button",{name:/全局检索验收专用/}).first().click();await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("不复制正文的引用测试");
+ const request=page.waitForRequest(r=>r.url().endsWith("/api/chat")&&r.method()==="POST");await page.getByRole("button",{name:"问 May",exact:true}).click();
+ const data=(await request).postDataJSON();expect(data.messages.at(-1).refs).toEqual([{kind:"record",id:record.id,title:record.title}]);expect(data.messages.at(-1).content).not.toContain("不复制正文的引用测试");
+ await expect(page.getByRole("button",{name:"返回 Memo",exact:true})).toBeVisible();await page.getByRole("button",{name:"返回 Memo",exact:true}).click();await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("不复制正文的引用测试");
+ await page.screenshot({path:testInfo.outputPath("linked-note-return.png"),animations:"disabled"});
 });
