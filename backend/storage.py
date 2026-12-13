@@ -2,6 +2,7 @@
 import hashlib, hmac, json, re, secrets, sqlite3, time
 from pathlib import Path
 from contextlib import contextmanager
+from .ui import validate_many
 
 class Conflict(Exception): pass
 
@@ -36,6 +37,9 @@ def validate_threads(threads):
             mids.add(m["id"])
             for k in ("model","error"):
                 if k in m and (not isinstance(m[k],str) or len(m[k])>300): raise ValueError("无效的消息属性")
+            if "components" in m:
+                if m["role"]!="assistant":raise ValueError("无效交互组件")
+                m["components"]=validate_many(m["components"])
             if "images" in m:
                 if not isinstance(m["images"],list) or len(m["images"])>4 or any(not isinstance(x,str) or not re.fullmatch(r"[a-f0-9]{64}",x) for x in m["images"]):raise ValueError("无效图片")
             if "sources" in m:
