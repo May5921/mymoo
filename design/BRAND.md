@@ -8,9 +8,9 @@
 
 新项目统一使用 Memo 的 5px 笔触和 MIO/Memo 共用路径。不再用字母 M 替代。品牌组件集中在 frontend/src/brand.tsx 和 brand.css。导航/新会话入场一笔画；模型等待呼吸；新消息淡入，不在每个增量 token 上重启动画。尊重 prefers-reduced-motion。
 
-## RikkaHub 交互参考
+## RikkaHub 开源实现参考
 
-审阅 [rikkahub/rikkahub](https://github.com/rikkahub/rikkahub/tree/526cc33d97ae9c514157c20ebac0ade4d3f5e071) 的 ChatInput、ChatPage、ChatDrawer、ChatMessageActions、ChatScrollAnchor、SettingPage、ConversationConfig、ConversationSession。AGPL-3.0；仅参考交互组织，不复制 Kotlin 实现。
+审阅 [rikkahub/rikkahub](https://github.com/rikkahub/rikkahub/tree/526cc33d97ae9c514157c20ebac0ade4d3f5e071) 的 ChatInput、ChatPage、ChatDrawer、ChatMessageActions、ChatScrollAnchor、SettingPage、ConversationConfig、ConversationSession。AGPL-3.0；重点研究工程落地与成熟解决方案，不复制 Kotlin 实现。
 
 - 聊天主线优先；附加工具渐进披露。此次使用 Memo 原有的加号 + 单行输入框结构，附件与联网模式进加号面板。
 - 阅读长回复时保留滚动位置，可主动跳到最新消息（已实现）。
@@ -20,3 +20,10 @@
 ## 当前产品约束
 
 顶部展示原版 May 图标和名称，不显示模型名称、下拉箭头或模型选择器。用户设置不包含供应商及 API Key；服务端统一指定内置模型。RikkaHub 的模型管理交互暂作为后续扩展参考，不纳入当前发布范围。
+
+## 产品参考优先级（当前决策）
+
+1. ChatGPT 是主要产品体验参考：聊天主线、工具入口、文件与消息组织、交互式输出、个性化及可编辑工作区。
+2. MIO / Memo / May Design 决定品牌、图标、动画、视觉原则和产品个性。禁止用通用模板替换原有资产。
+3. RikkaHub 的开源源码用于研究工程实现、状态管理、流式处理、附件、工具调用、消息结构与测试；优先复用兼容许可的成熟依赖，避免重复造轮子。RikkaHub 为 AGPL-3.0，直接复制其实现前须确认许可证义务。May 当前使用独立实现，不声称复用了 RikkaHub 源码。
+4. 交互决策以实际任务为准，不引入用户模型切换、供应商管理或不必要的复杂功能。

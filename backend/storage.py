@@ -40,6 +40,11 @@ def validate_threads(threads):
             if "components" in m:
                 if m["role"]!="assistant":raise ValueError("无效交互组件")
                 m["components"]=validate_many(m["components"])
+            if "files" in m:
+                fs=m["files"]
+                if m["role"]!="user" or not isinstance(fs,list) or len(fs)>4:raise ValueError("无效文件")
+                for f in fs:
+                    if not isinstance(f,dict) or not isinstance(f.get("id"),str) or not re.fullmatch(r"[a-f0-9]{64}",f["id"]) or not isinstance(f.get("name"),str) or len(f["name"])>150:raise ValueError("无效文件")
             if "images" in m:
                 if not isinstance(m["images"],list) or len(m["images"])>4 or any(not isinstance(x,str) or not re.fullmatch(r"[a-f0-9]{64}",x) for x in m["images"]):raise ValueError("无效图片")
             if "sources" in m:
@@ -62,6 +67,7 @@ class Store:
             CREATE TABLE IF NOT EXISTS history(uid TEXT PRIMARY KEY REFERENCES accounts(id), rev INTEGER NOT NULL, body TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS custom_models(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, name TEXT NOT NULL, endpoint TEXT NOT NULL, model TEXT NOT NULL, secret BLOB NOT NULL, vision INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(uid,id));
             CREATE TABLE IF NOT EXISTS images(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, mime TEXT NOT NULL, body BLOB NOT NULL, PRIMARY KEY(uid,id));
+            CREATE TABLE IF NOT EXISTS documents(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, name TEXT NOT NULL, size INTEGER NOT NULL, body TEXT NOT NULL, truncated INTEGER NOT NULL, PRIMARY KEY(uid,id));
             CREATE TABLE IF NOT EXISTS memory(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(uid,id));
             CREATE TABLE IF NOT EXISTS preferences(uid TEXT PRIMARY KEY REFERENCES accounts(id), memory_enabled INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE IF NOT EXISTS quota(uid TEXT NOT NULL REFERENCES accounts(id), day INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(uid,day));

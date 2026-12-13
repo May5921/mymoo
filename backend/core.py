@@ -99,6 +99,9 @@ def validate_messages(value):
         if not isinstance(ids,list) or len(ids)>4 or any(not isinstance(x,str) or not re.fullmatch(r"[a-f0-9]{64}",x) for x in ids) or (ids and item["role"]!="user"):raise ValueError("无效图片")
         row={"role":item["role"],"content":item["content"]}
         if ids:row["images"]=ids
+        fs=item.get("files",[])
+        if not isinstance(fs,list) or len(fs)>4 or any(not isinstance(x,str) or not re.fullmatch(r"[a-f0-9]{64}",x) for x in fs) or (fs and item["role"]!="user"):raise ValueError("无效文件")
+        if fs:row["files"]=fs
         result.append(row)
     if result[-1]["role"]!="user": raise ValueError("最后一条消息必须来自用户")
     return result
