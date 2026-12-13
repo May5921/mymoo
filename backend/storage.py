@@ -35,6 +35,7 @@ def validate_threads(threads):
             if not isinstance(m.get("id"),str) or not 1<=len(m["id"])<=100 or m["id"] in mids:
                 raise ValueError("无效的消息 ID")
             mids.add(m["id"])
+            if "sentAt" in m and (type(m["sentAt"]) not in (int,float) or not 0<m["sentAt"]<=8640000000000000):raise ValueError("无效消息时间")
             for k in ("model","error"):
                 if k in m and (not isinstance(m[k],str) or len(m[k])>300): raise ValueError("无效的消息属性")
             if "steps" in m and (not isinstance(m["steps"],list) or len(m["steps"])>16 or any(not isinstance(x,str) or len(x)>150 for x in m["steps"])):raise ValueError("无效处理过程")

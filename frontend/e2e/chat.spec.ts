@@ -173,8 +173,8 @@ test("records supports note creation, completion and calendar selection",async({
  let items:any[]=[];await page.route("**/api/records**",route=>{const path=new URL(route.request().url()).pathname;if(path.endsWith("/save")){const p=route.request().postDataJSON(),item={...p,id:p.id||String(items.length+1),revision:(p.revision??-1)+1,updated:Date.now()};items=[item,...items.filter(x=>x.id!==item.id)];return route.fulfill({json:item})}return route.fulfill({json:{items}})});
  await page.getByRole("navigation",{name:"主导航"}).getByRole("button",{name:"Memo",exact:true}).click();
  await expect(page.getByText("还没有匹配的笔记")).toBeVisible();await page.getByRole("button",{name:"新建笔记"}).click();await page.getByRole("textbox",{name:"笔记正文"}).fill("测试笔记");await page.getByRole("textbox",{name:"标题"}).fill("笔记标题");await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.getByText("笔记标题",{exact:true})).toBeVisible();
- await page.getByRole("button",{name:"待办",exact:true}).click();await page.getByRole("button",{name:"新建待办"}).click();await page.getByRole("textbox",{name:"标题"}).fill("测试任务");await page.getByRole("button",{name:"保存",exact:true}).click();await page.getByRole("button",{name:"完成待办 测试任务"}).click();await expect(page.getByText("已完成",{exact:false}).last()).toBeVisible();
- await page.getByRole("button",{name:"日程",exact:true}).click();await page.getByRole("button",{name:"新建日程"}).click();await page.getByRole("textbox",{name:"标题"}).fill("测试日程");await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.getByText("测试日程",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"计划",exact:true}).click();await page.getByRole("button",{name:"新建计划"}).click();await page.getByRole("button",{name:"新建待办"}).click();await page.getByRole("textbox",{name:"标题"}).fill("测试任务");await page.getByRole("button",{name:"保存",exact:true}).click();await page.getByRole("button",{name:"完成待办 测试任务"}).click();await expect(page.getByText("已完成",{exact:false}).last()).toBeVisible();
+ await page.getByRole("button",{name:"新建计划"}).click();await page.getByRole("button",{name:"新建日程"}).click();await page.getByRole("textbox",{name:"标题"}).fill("测试日程");await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.getByText("测试日程",{exact:true})).toBeVisible();
 });
 
 
@@ -214,4 +214,15 @@ test("MIO interest description persists and article feedback hides a source",asy
  expect(brief).toBe("喜欢开源项目");await page.getByRole("button",{name:/开源资讯/}).click();
  await page.getByRole("button",{name:"不感兴趣",exact:true}).click();await expect(page.getByText("已减少类似内容",{exact:false})).toBeVisible();await expect(page.getByRole("button",{name:/开源资讯/})).toHaveCount(0);
  await page.getByRole("button",{name:"撤销",exact:true}).click();await expect(page.getByRole("button",{name:/开源资讯/})).toBeVisible();
+});
+
+
+test("Memo review shows real conversation turns and opens original conversation",async({page})=>{
+ await page.route("**/api/records",r=>r.fulfill({json:{items:[]}}));
+ const input=page.getByRole("textbox",{name:"消息",exact:true});await expect(input).toBeVisible();await input.fill("回顾验收问题");await page.getByRole("button",{name:"发送",exact:true}).click();
+ await expect(page.locator(".markdown").first()).toContainText("回答");
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();await page.getByRole("button",{name:"回顾",exact:true}).click();
+ const timeline=page.getByRole("region",{name:"对话时间线"});await expect(timeline.getByRole("button",{name:/回顾验收问题/})).toContainText("回答");
+ await timeline.getByRole("textbox",{name:"搜索回顾"}).fill("不存在关键词");await expect(timeline).toContainText("没有匹配的回顾");await timeline.getByRole("textbox",{name:"搜索回顾"}).fill("回顾验收问题");
+ await timeline.getByRole("button",{name:/回顾验收问题/}).click();await expect(page.locator(".user-bubble")).toContainText("回顾验收问题");
 });

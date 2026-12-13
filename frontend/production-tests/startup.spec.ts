@@ -152,8 +152,9 @@ test("all primary pages and personal space subpages render",async({page},testInf
  const nav=()=>page.getByRole("navigation",{name:"主导航"}).last();
  const shot=async(name:string)=>{expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();await page.screenshot({path:testInfo.outputPath(name+".png"),animations:"disabled"})};
  await nav().getByRole("button",{name:"Memo",exact:true}).click();const memo=page.getByRole("region",{name:"Memo"});await expect(memo).toBeVisible();await expect(memo.getByRole("button",{name:"新建笔记"})).toBeEnabled();await shot("audit-notes");
- await memo.getByRole("button",{name:"待办",exact:true}).click();await shot("audit-tasks");
- await memo.getByRole("button",{name:"日程",exact:true}).click();await expect(memo.locator(".record-calendar")).toBeVisible();await shot("audit-calendar");
+ await memo.getByRole("button",{name:"计划",exact:true}).click();await shot("audit-plan");
+ await memo.getByRole("button",{name:"日历",exact:true}).click();await expect(memo.locator(".record-calendar")).toBeVisible();await shot("audit-calendar");
+ await memo.getByRole("button",{name:"回顾",exact:true}).click();await expect(memo.getByRole("region",{name:"对话时间线"})).toBeVisible();await shot("audit-review");
  await nav().getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:/测试开源资讯/}).click();await shot("audit-article");
  await page.getByRole("button",{name:"返回发现"}).click();await shot("audit-feed");
  await page.getByRole("button",{name:"信息偏好"}).click();await expect(page.getByRole("textbox",{name:"我的信息偏好"})).toBeVisible();await shot("audit-interest");await page.getByRole("button",{name:"返回信息流"}).click();
