@@ -28,3 +28,12 @@ class MemoAssistantTest(unittest.TestCase):
             note=ui.validate({"type":"record","title":"笔记","action":"create","record":{"kind":"note","body":"内容"}})
             self.assertTrue(memo.authorize(note,original))
             self.assertEqual(len(records.listing(s,u)),1)
+
+    def test_capture_reusable_material_verbatim(self):
+        text="六级作文模板\nNowadays, [topic] has become increasingly common in our daily lives. From my perspective, [topic] plays a vital role in our study and life.\nIn conclusion, we should take effective measures to improve our ability."
+        p=memo.capture_candidate(text)
+        self.assertEqual(p["title"],"六级作文模板");self.assertEqual(p["body"],text)
+        self.assertEqual(memo.capture_candidate(text)["operation"],p["operation"])
+        self.assertIsNone(memo.capture_candidate(text+"\n帮我优化一下"))
+        self.assertIsNone(memo.capture_candidate(text+"\n不要保存"))
+        self.assertIsNone(memo.capture_candidate("我今天去上课了"*20))

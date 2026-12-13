@@ -88,3 +88,23 @@ def authorize(v,original):
     try:records.validate({**old,**patch})
     except (ValueError,TypeError):return False
     return True
+
+# Capture clearly presented reusable material verbatim, rather than rewriting a user's template.
+import hashlib
+SUGGEST_PROMPT="""\n你是 May，也是用户的记录助手。普通对话仍正常回答。如果用户提供可长期复用的学习资料、模板、清单、笔记、明确的决定或自己的想法，即使没有说‘保存’，也可以提供一个新建 note 草稿供用户确认；正文保留用户原意，模板保留原文及占位符，不擅自优化。普通聊天、临时问题、要求不要保存的内容不要提出笔记。若系统已自动保存，不重复提议。此权限只允许 action=create、kind=note，不允许编辑已有记录。格式：<may-ui>{"type":"record","title":"保存到 Memo","action":"create","record":{"kind":"note","title":"资料标题","body":"完整可复用正文"}}</may-ui>。保存前不声称已保存。"""
+
+def capture_candidate(question):
+    if not isinstance(question,str):return None
+    text=question.strip()
+    if not 100<=len(text)<=12000:return None
+    # No inferred archival for questions, edits, credentials, or sensitive personal material.
+    if re.search(r"不要.{0,8}(保存|记录|记笔记)|别.{0,5}(保存|记录)|不(?:用|要)记|仅供参考|不要记|密码|密钥|api[_ -]?key|access[_ -]?token|身份证|银行卡",text,re.I):return None
+    lines=text.splitlines();head=lines[0].strip(" #*：:")
+    if re.search(r"[?？]|怎么|如何|帮我.{0,8}(改|优化|翻译|评价|分析|检查)|给我.{0,8}(写|出|改)|你觉得|多少分",head+"\n"+lines[-1]):return None
+    titled=len(head)<=80 and bool(re.search(r"(作文|写作|翻译|学习|复习|面试|汇报|论文).{0,16}(模板|笔记|资料|提纲|清单)|^(?:学习笔记|会议纪要|复习资料|词汇清单)(?:[：: ].*)?$",head))
+    if titled and len(lines)>=2 and len("\n".join(lines[1:]).strip())>=80:
+        title=head
+    elif len(re.findall(r"\b[A-Za-z]{2,}\b",text))>=55 and len(re.findall(r"\[[^\]\n]{1,50}\]",text))>=2 and len(re.findall(r"\b(?:Nowadays|From my perspective|To begin with|In addition|In conclusion|Therefore|There is no doubt)\b",text,re.I))>=2:
+        title="英语作文模板"
+    else:return None
+    return {"kind":"note","title":title[:160],"body":text,"origin":"对话","operation":"capture:"+hashlib.sha256(text.encode()).hexdigest()}

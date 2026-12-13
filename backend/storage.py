@@ -48,6 +48,9 @@ def validate_threads(threads):
             if "components" in m:
                 if m["role"]!="assistant":raise ValueError("无效交互组件")
                 m["components"]=validate_many(m["components"])
+            if "memoSaved" in m:
+                x=m["memoSaved"]
+                if m["role"]!="assistant" or not isinstance(x,dict) or not isinstance(x.get("id"),str) or not re.fullmatch(r"[a-f0-9]{32}",x["id"]) or not isinstance(x.get("title"),str) or len(x["title"])>160 or type(x.get("revision")) is not int or x["revision"]<0:raise ValueError("无效笔记引用")
             if "refs" in m:
                 from .tools import validate_refs
                 if m["role"]!="user":raise ValueError("无效引用角色")

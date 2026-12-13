@@ -183,3 +183,11 @@ test("real personal search opens saved note and sends structured reference",asyn
  await expect(page.getByRole("button",{name:"返回 Memo",exact:true})).toBeVisible();await page.getByRole("button",{name:"返回 Memo",exact:true}).click();await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("不复制正文的引用测试");
  await page.screenshot({path:testInfo.outputPath("linked-note-return.png"),animations:"disabled"});
 });
+
+
+test("pasted writing template is saved verbatim and can be opened from chat",async({page})=>{
+ await page.goto("http://may.test:4182/may-ai/");const input=page.getByRole("textbox",{name:"消息",exact:true});await expect(input).toBeVisible();
+ const body="六级作文模板\nNowadays, [topic] has become increasingly common in daily life. From my perspective, [topic] plays a vital role in our study and life.\nIn conclusion, we should improve our ability. "+Date.now();
+ await input.fill(body);await page.getByRole("button",{name:"发送",exact:true}).click();const saved=page.locator(".memo-saved-inline");await expect(saved).toContainText("已保存到 Memo · 六级作文模板");
+ await saved.getByRole("button",{name:"查看",exact:true}).click();await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue(body);
+});
