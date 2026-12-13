@@ -207,3 +207,14 @@ test("model can decline capture even for an apparent template and compose a note
  await page.locator(".memo-saved-inline").last().getByRole("button",{name:"查看",exact:true}).click();
  await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("导航保持开放，选中状态按需突出。");
 });
+
+
+test("May controls MIO preferences through model-selected tools and updates the real page",async({page})=>{
+ await page.goto("http://may.test:4182/may-ai/");const input=page.getByRole("textbox",{name:"消息",exact:true});await expect(input).toBeVisible();
+ await input.fill("CI_MIO_CONTROL");await page.getByRole("button",{name:"发送",exact:true}).click();
+ await expect(page.locator(".memo-saved-inline").last()).toContainText("已更新 MIO 信息偏好");
+ await expect(page.locator(".markdown").last()).toContainText("已更新信息偏好");
+ await page.locator(".memo-saved-inline").last().getByRole("button",{name:"查看",exact:true}).click();
+ await page.getByRole("button",{name:"信息偏好"}).click();
+ await expect(page.getByRole("textbox",{name:"我的信息偏好"})).toHaveValue("关注开源项目和设计");
+});

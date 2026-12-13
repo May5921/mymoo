@@ -154,7 +154,11 @@ class Parser:
                 try:
                     if self.oversize or len(self.raw)+len(head)>MAX_RAW or self.count>=MAX_COMPONENTS:raise ValueError("component limit")
                     raw=json.loads(self.raw+head)
-                    if isinstance(raw,dict) and raw.get("type")=="memo.capture":
+                    if isinstance(raw,dict) and raw.get("type")=="system.tool":
+                        from .system_tools import validate as validate_tool
+                        obj=validate_tool(raw)
+                        self.count+=1;result.append({"type":"system_tool","item":obj})
+                    elif isinstance(raw,dict) and raw.get("type")=="memo.capture":
                         from .memo_assistant import validate_capture
                         obj=validate_capture(raw)
                         self.count+=1;result.append({"type":"memo_capture","item":obj})

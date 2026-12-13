@@ -67,6 +67,10 @@ def set_preferences(store,uid,p):
     brief=p.get("brief")
     if not isinstance(brief,str) or len(brief)>1200:raise ValueError("兴趣描述最多 1200 字")
     with store.db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        if "revision" in p:
+            row=c.execute("SELECT rev FROM mio_preferences WHERE uid=?",(uid,)).fetchone()
+            if type(p["revision"]) is not int or p["revision"]!=(row[0] if row else 0):raise ValueError("兴趣已变化，请重新读取")
         c.execute("INSERT INTO mio_preferences VALUES(?,?,1) ON CONFLICT(uid) DO UPDATE SET brief=excluded.brief,rev=mio_preferences.rev+1",(uid,brief.strip()))
         c.execute("DELETE FROM mio_digest WHERE uid=?",(uid,))
     return preferences(store,uid)

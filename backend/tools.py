@@ -48,8 +48,8 @@ def plan(row,question,allowed,charge):
     except (ModelError,ValueError,AttributeError):return None
     finally:it.close()
 
-def collect(store,uid,question,messages,zone,row,charge,emit):
-    domain,mode=scope(question,messages)
+def collect(store,uid,question,messages,zone,row,charge,emit,*,model_directed=False):
+    domain,mode=(None,None) if model_directed else scope(question,messages)
     refs=[]
     for msg in reversed(messages):
         for ref in msg.get("refs",[]):
@@ -67,9 +67,9 @@ def collect(store,uid,question,messages,zone,row,charge,emit):
                 obj={**obj,"body":obj["body"][:1200],"partial":len(obj["body"])>1200}
             resolved.append({"kind":ref["kind"],"id":ref["id"],"object":obj,"missing":obj is None})
         data["references"]=resolved
-        if not domain and any(x["kind"]=="record" for x in refs) and re.search(r"改|更新|完成|推迟|提前",question):domain,mode="memo","write"
+        if not model_directed and not domain and any(x["kind"]=="record" for x in refs) and re.search(r"改|更新|完成|推迟|提前",question):domain,mode="memo","write"
     name={"memo":"memo.read","mio":"mio.read","assets":"assets.search"}.get(domain)
-    if name is None and not refs and re.search(r"我之前|我记得|我存过|我收藏过",question):
+    if not model_directed and name is None and not refs and re.search(r"我之前|我记得|我存过|我收藏过",question):
         name=plan(row,question,list(REGISTRY),charge)
         if name=="memo.read":mode="read"
     if name:

@@ -17,7 +17,16 @@ class Upstream(BaseHTTPRequestHandler):
         self.send_header("Content-Type","text/event-stream")
         self.end_headers()
         question=data["messages"][-1]["content"]
-        if isinstance(question,str) and "六级作文模板" in question and "CI_CAPTURE" in question and "仅分析" not in question:
+        if isinstance(question,str) and "CI_MIO_CONTROL" in question:
+            call={"type":"system.tool","name":"mio.preferences","args":{}}
+            chunks=["<may-ui>"+json.dumps(call,ensure_ascii=False)+"</may-ui>"]
+        elif isinstance(question,str) and question.startswith("服务端工具真实结果") and "mio.preferences" in question and "mio.preferences.set" not in question:
+            result=json.loads(question.split("\n")[1])[0]["result"]
+            call={"type":"system.tool","name":"mio.preferences.set","args":{"brief":"关注开源项目和设计","revision":result["revision"]}}
+            chunks=["<may-ui>"+json.dumps(call,ensure_ascii=False)+"</may-ui>"]
+        elif isinstance(question,str) and question.startswith("服务端工具真实结果") and "mio.preferences.set" in question:
+            chunks=["已更新信息偏好。"]
+        elif isinstance(question,str) and "六级作文模板" in question and "CI_CAPTURE" in question and "仅分析" not in question:
             call={"type":"memo.capture","title":"六级作文模板","source":"current_message"}
             chunks=["<may-ui>"+json.dumps(call,ensure_ascii=False)+"</may-ui>"]
         elif isinstance(question,str) and "CI_COMPOSE" in question:
