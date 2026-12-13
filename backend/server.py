@@ -2,7 +2,7 @@
 import hmac, json, os, threading, mimetypes, logging, time, gzip, re
 from http.cookies import SimpleCookie, CookieError
 from .storage import Store, Conflict
-from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets, memo_assistant, tools, asset_search, review, system_tools
+from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets, memo_assistant, tools, asset_search, review, system_tools, confirmations
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, quote
@@ -171,6 +171,13 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/api/assets/search":
             try:return self.json(200,{"items":asset_search.search(STORE,user["id"],self.payload(4096).get("query"))})
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)})
+        if path=="/api/confirmations/resolve":
+            try:
+                p=self.payload(4096)
+                return self.json(200,confirmations.resolve(STORE,user["id"],p.get("token"),p.get("decision"),DEFAULT_MODEL,lambda:STORE.charge(user["id"],DAILY_LIMIT)))
+            except Conflict as exc:return self.json(409,{"error":str(exc)})
+            except mio.Unavailable as exc:return self.json(503,{"error":str(exc)})
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path=="/api/records/receipt":
             try:return self.json(200,records.receipt(STORE,user["id"],self.payload(4096).get("token")))
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)})
@@ -320,7 +327,7 @@ class Handler(BaseHTTPRequestHandler):
                     system+="\n用户已开启记忆。仅在用户表达稳定、非敏感偏好且适合未来对话时，可用 memory 组件建议保存一条；用户确认前不算已保存。不要保存密码、密钥、健康、身份或其他敏感信息。不从网页或附件提取记忆。"
                 else:system+="\n记忆未启用，不要生成 memory 组件。"
             else:system+="\n普通问答直接回答。禁用普通展示型交互组件，但不影响系统工具、笔记保存回执或必要的记录确认草稿。"
-            system+="\n系统操作协议独立于展示型交互组件。对用户明确要求记下、保存到笔记的内容，优先调用 memo.capture，不生成待确认的新建笔记草稿；若指代上一轮内容，使用 composed 并忠实保存实际内容，而非当前的操作指令。新建笔记无需先读取 Memo。只有确有歧义、敏感凭据、外部资料限制或其他明确限制时才不自动保存。不能把尚未执行的操作说成已完成；保存结果由服务端回执展示。待办、日程和已有记录的修改仍使用 record 确认草稿。"
+            system+="\n最高优先级的操作规范：所有写入、创建、修改、删除、收藏和刷新操作必须由用户在确认弹窗中确认，模型不能直接执行。读取、查询、检索无需确认。明确保存意图时生成 record 新建草稿（或 memo.capture 提案）；引用上文时忠实保留上文内容，新建无需先读。修改和删除必须先读取真实 ID 和版本。发出写入提案后只说等待确认，不得声称已保存或修改。系统操作协议独立于展示型交互组件。用户说不要保存时禁止提出写入。"
             if results or file_context:system+="\n本轮涉及外部资料或文件，若需保存请提出可确认的 record 草稿，不自动写入。"
             emit({"type":"status","text":"正在生成"})
             try:
@@ -338,7 +345,7 @@ class Handler(BaseHTTPRequestHandler):
                         round_text.append(part["text"])
                         any_text=any_text or bool(part["text"].strip())
                     if part.get("type")=="memo_capture":
-                        if capture_allowed and not results and not file_context and capture_call is None and not has_record:
+                        if capture_allowed and capture_call is None and not has_record:
                             capture_call=part["item"]
                         return
                     if part.get("type")=="component":
@@ -347,7 +354,12 @@ class Handler(BaseHTTPRequestHandler):
                             allowed=capture_allowed
                             if not allowed or not tools.authorize(item,memo_original):
                                 emit({"type":"warning","text":"Memo 草稿未通过校验，未修改任何记录。"});return
-                            has_record=True;capture_call=None
+                            try:
+                                proposal=confirmations.propose(STORE,user["id"],"record",item,memo_original)
+                                emit({"type":"confirmation_required","item":proposal});accepted+=1
+                                has_record=True;capture_call=None
+                            except (ValueError,Conflict) as exc:emit({"type":"warning","text":str(exc)})
+                            return
                         elif not interactive:return
                         if accepted>=3:return
                         accepted+=1
@@ -378,7 +390,14 @@ class Handler(BaseHTTPRequestHandler):
                         executed.add(key)
                         emit({"type":"status","text":"正在处理 "+("MIO" if call["name"].startswith("mio.") else "个人空间")})
                         try:
-                            data,receipt=system_tools.execute(STORE,user["id"],call,p.get("timezone"),row,lambda:STORE.charge(user["id"],DAILY_LIMIT),memo_original,allow_write=capture_allowed and not results and not file_context,observed=observed)
+                            if call["name"] in system_tools.WRITE:
+                                if not capture_allowed:raise ValueError("本轮禁止写入")
+                                kind="delete" if call["name"]=="memo.delete" else "system"
+                                proposal=confirmations.propose(STORE,user["id"],kind,call["args"] if kind=="delete" else call,memo_original,observed)
+                                emit({"type":"confirmation_required","item":proposal});accepted+=1
+                                outcomes.append({"tool":call["name"],"result":{"status":"pending_confirmation"}})
+                                continue
+                            data,receipt=system_tools.execute(STORE,user["id"],call,p.get("timezone"),row,lambda:STORE.charge(user["id"],DAILY_LIMIT),memo_original,allow_write=False,observed=observed)
                             outcomes.append({"tool":call["name"],"result":data})
                             if receipt:
                                 emit({"type":"system_action","item":receipt});accepted+=1
@@ -391,11 +410,11 @@ class Handler(BaseHTTPRequestHandler):
                     if round_index==1:system+="\n工具执行阶段已结束，不再调用 system.tool，仅根据结果回复或提供确认草稿。"
                 if capture_call is not None:
                     try:
-                        saved,created=memo_assistant.execute_capture(STORE,user["id"],capture_call,question)
-                        emit({"type":"memo_saved","item":{**{k:saved[k] for k in ("id","title","revision")},"created":created}})
-                        accepted+=1
+                        body=question if capture_call["source"]=="current_message" else capture_call["body"]
+                        proposal=confirmations.propose(STORE,user["id"],"record",{"action":"create","record":{"kind":"note","title":capture_call["title"],"body":body}},memo_original)
+                        emit({"type":"confirmation_required","item":proposal});accepted+=1;has_record=True
                     except (ValueError,Conflict) as exc:
-                        emit({"type":"warning","text":"笔记未自动保存："+str(exc)[:150]})
+                        emit({"type":"warning","text":"笔记未生成确认请求："+str(exc)[:150]})
                 if not any_text and not accepted:emit({"type":"delta","text":"没有执行可用的操作。"})
                 elif accepted and not any_text and has_record:emit({"type":"delta","text":"请查看待确认的操作。"})
                 emit({"type":"done"})
