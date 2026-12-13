@@ -26,6 +26,7 @@ def assets_read(store,uid,question,zone):
 REGISTRY={"memo.read":memo_read,"mio.read":mio_read,"assets.search":assets_read}
 
 def scope(question,messages):
+    if re.search(r"^(?:请|帮我)?\s*(?:分析|总结|解释|阅读).{0,12}(?:这条|这份|这个).{0,16}(?:Memo|记录|MIO|资讯)",question,re.I):return None,None
     mode=memo_assistant.intent(question,messages)
     if mode:return "memo",mode
     if re.search(r"\bmio\b|我的信息流|今日精选|我今天.{0,8}(资讯|新闻)",question,re.I):return "mio","read"

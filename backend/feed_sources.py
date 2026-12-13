@@ -1,0 +1,71 @@
+"""Optional operator-configured RSS/Atom sources. Bounded, cached, no generated facts."""
+import json,os,urllib.request,xml.etree.ElementTree as ET,hashlib,re,threading,time
+from datetime import datetime,timezone,timedelta
+from email.utils import parsedate_to_datetime
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlsplit,urljoin
+from html import unescape
+from .core import NoRedirect
+
+LOCK=threading.Lock()
+CACHE={"time":0,"config":"","items":[]}
+def parse_date(s):
+    try:
+        try:d=datetime.fromisoformat(s.replace("Z","+00:00"))
+        except ValueError:d=parsedate_to_datetime(s)
+        if d.tzinfo is None:return ""
+        return d.astimezone(timezone.utc).isoformat()
+    except (ValueError,TypeError,OverflowError,AttributeError):return ""
+def safe_url(url):
+    try:
+        p=urlsplit(url)
+        return url if p.scheme in ("https","http") and p.hostname and not p.username and not p.password else ""
+    except (ValueError,TypeError):return ""
+def plain(s):return " ".join(unescape(re.sub(r"<[^>]*>"," ",s or "")).split())
+def parse(body,url):
+    if len(body)>1024*1024 or re.search(br"<!\s*(DOCTYPE|ENTITY)",body,re.I):raise ValueError("invalid feed")
+    root=ET.fromstring(body)
+    def name(e):return e.tag.rsplit("}",1)[-1]
+    def field(e,*names):
+        for child in e:
+            if name(child) in names:
+                v="".join(child.itertext()).strip()
+                if v:return v
+        return ""
+    channel=next((e for e in root if name(e)=="channel"),root)
+    source=plain(field(channel,"title"))[:150] or urlsplit(url).hostname
+    items=[]
+    for e in list(channel):
+        if name(e) not in ("item","entry"):continue
+        title=plain(field(e,"title"))[:300];link=field(e,"link")
+        for child in e:
+            if name(child)=="link" and child.attrib.get("rel","alternate")=="alternate" and child.attrib.get("href"):link=child.attrib["href"];break
+        link=safe_url(urljoin(url,link)) if link else ""
+        if not title or not link:continue
+        published=parse_date(field(e,"pubDate","published","date"))
+        items.append({"id":hashlib.sha256(link.encode()).hexdigest(),"title":title,"summary":plain(field(e,"description","summary","content"))[:3000],"sourceUrl":link,"source":source,"publishedAt":published,"category":"RSS","cover":""})
+        if len(items)>=30:break
+    return items
+def read(url):
+    try:
+        with urllib.request.build_opener(NoRedirect()).open(urllib.request.Request(url,headers={"User-Agent":"May/1.0","Accept":"application/rss+xml,application/atom+xml,application/xml,text/xml"}),timeout=5) as response:body=response.read(1024*1024+1)
+        return parse(body,url)
+    except (OSError,ValueError,ET.ParseError):return None
+def feed(stream,page):
+    raw=os.getenv("MAY_MIO_RSS","")
+    try:urls=json.loads(raw)
+    except ValueError:raise ValueError("MAY_MIO_RSS 配置无效")
+    if not isinstance(urls,list) or not 1<=len(urls)<=8 or any(not isinstance(x,str) or not safe_url(x) for x in urls):raise ValueError("MAY_MIO_RSS 需要 1–8 个有效源")
+    with LOCK:
+        if CACHE["config"]!=raw or time.monotonic()-CACHE["time"]>600:
+            with ThreadPoolExecutor(max_workers=4) as pool:groups=list(pool.map(read,urls))
+            if all(x is None for x in groups):
+                if CACHE["config"]!=raw or not CACHE["items"]:raise OSError("RSS 信息源不可用")
+            else:
+                items={x["sourceUrl"]:x for group in groups if group is not None for x in group}
+                CACHE.update(config=raw,time=time.monotonic(),items=sorted(items.values(),key=lambda x:x["publishedAt"],reverse=True))
+        items=list(CACHE["items"])
+    if stream=="today":
+        now=datetime.now(timezone.utc);cutoff=(now-timedelta(hours=24)).isoformat()
+        items=[x for x in items if cutoff<=x["publishedAt"]<=now.isoformat()]
+    return {"items":items[(page-1)*20:page*20],"total":len(items)}

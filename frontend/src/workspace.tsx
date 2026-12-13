@@ -7,7 +7,7 @@ type Language="markdown"|"text"|"python"|"javascript"|"typescript"|"html"|"css"|
 export type WorkSeed={title:string;body:string;language:Language};
 type Item=WorkSeed&{id?:string;revision?:number;updated?:number};
 type Meta=Omit<Item,"body">&{id:string};
-type Props={seed?:WorkSeed;api:(path:string,payload?:unknown)=>Promise<any>;close:()=>void;useInChat:(body:string)=>void;nav?:ReactNode};
+type Props={seed?:Item;api:(path:string,payload?:unknown)=>Promise<any>;close:()=>void;useInChat:(body:string)=>void;nav?:ReactNode};
 const languages:Language[]=["markdown","text","python","javascript","typescript","html","css","json","sql","shell"];
 const ext:Record<Language,string>={markdown:"md",text:"txt",python:"py",javascript:"js",typescript:"ts",html:"html",css:"css",json:"json",sql:"sql",shell:"sh"};
 function codeMarkdown(language:Language,body:string){const fence="\x60".repeat(Math.max(3,...Array.from(body.matchAll(/\x60+/g),m=>m[0].length+1)));return fence+language+"\n"+body+"\n"+fence}
@@ -16,7 +16,7 @@ export function Workspace({seed,api,close,useInChat,nav}:Props){
  const [items,setItems]=useState<Meta[]>([]);
  const [query,setQuery]=useState("");
  const [item,setItem]=useState<Item|null>(seed||null);
- const [saved,setSaved]=useState(seed?"":JSON.stringify(null));
+ const [saved,setSaved]=useState(seed?.id?JSON.stringify(seed):seed?"":JSON.stringify(null));
  const [mode,setMode]=useState<"edit"|"preview">("edit");
  const [working,setWorking]=useState(false);
  const [error,setError]=useState("");

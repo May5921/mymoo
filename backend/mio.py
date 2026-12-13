@@ -20,7 +20,7 @@ def clean(raw):
     if not text("title",300):return None
     return {"id":str(raw.get("id",""))[:100],"title":text("title",300),"summary":text("summary",3000),"sourceUrl":safe_url(raw.get("source_url")),"source":text("meta_label",150) or text("domain",150),"publishedAt":text("published_at",50),"category":text("category",100),"cover":safe_url(raw.get("cover_url"))}
 
-def feed(stream,page):
+def bridge_feed(stream,page):
     if stream not in ("today","discover") or not 1<=page<=100:raise ValueError("无效信息流")
     base=os.getenv("MAY_MIO_URL","").strip().rstrip("/")
     if not safe_url(base) or urlsplit(base).query or urlsplit(base).fragment:raise Unavailable("MIO 尚未连接。请部署者配置 MAY_MIO_URL。")
@@ -37,6 +37,14 @@ def feed(stream,page):
     except (OSError,ValueError,TypeError) as exc:
         raise Unavailable("MIO 信息源暂时无法连接，请稍后重试。") from exc
 
+
+def feed(stream,page):
+    try:return bridge_feed(stream,page)
+    except Unavailable:
+        if not os.getenv("MAY_MIO_RSS","").strip():raise
+        from . import feed_sources
+        try:return feed_sources.feed(stream,page)
+        except (ValueError,OSError) as exc:raise Unavailable("MIO 信息源暂时不可用："+str(exc)) from exc
 
 # A small, account-scoped selection layer. Only source-backed items can be returned.
 from datetime import datetime,timezone

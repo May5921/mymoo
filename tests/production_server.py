@@ -4,6 +4,11 @@ Never use real user data, credentials, or external model services.
 import json,os,tempfile,threading
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 class Upstream(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if not self.path.startswith("/api/feed"):
+            self.send_error(404);return
+        body=json.dumps({"total":1,"items":[{"id":"test-news","title":"测试开源资讯","summary":"真实测试夹具摘要","source_url":"https://example.org/article","meta_label":"CI fixture","published_at":"2026-12-14T00:00:00Z","category":"科技"}]},ensure_ascii=False).encode()
+        self.send_response(200);self.send_header("Content-Type","application/json");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
     def do_POST(self):
         n=int(self.headers.get("Content-Length","0"))
         data=json.loads(self.rfile.read(n))
@@ -28,6 +33,6 @@ if __name__=="__main__":
     upstream=ThreadingHTTPServer(("127.0.0.1",0),Upstream)
     threading.Thread(target=upstream.serve_forever,daemon=True).start()
     with tempfile.TemporaryDirectory(prefix="may-ci-") as tmp:
-        os.environ.update(MAY_DB=tmp+"/smoke.sqlite3",MAY_SINGLE_USER="1",MAY_PORT="4181",MAY_HOST="127.0.0.1",MAY_MODELS=json.dumps([{"id":"smoke","name":"Smoke","model":"test-model","url":f"http://127.0.0.1:{upstream.server_port}/chat/completions","allow_no_key":True}]),MAY_DEFAULT_MODEL="smoke",MAY_SANDBOX_ENABLED="0")
+        os.environ.update(MAY_DB=tmp+"/smoke.sqlite3",MAY_SINGLE_USER="1",MAY_PORT="4181",MAY_HOST="127.0.0.1",MAY_MODELS=json.dumps([{"id":"smoke","name":"Smoke","model":"test-model","url":f"http://127.0.0.1:{upstream.server_port}/chat/completions","allow_no_key":True}]),MAY_DEFAULT_MODEL="smoke",MAY_SANDBOX_ENABLED="0",MAY_MIO_URL=f"http://127.0.0.1:{upstream.server_port}")
         from backend.server import main
         main()

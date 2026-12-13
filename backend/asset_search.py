@@ -28,7 +28,7 @@ def search(store,uid,query,limit=15):
         has=c.execute("SELECT 1 FROM sqlite_master WHERE name='asset_fts'").fetchone()
         if has and len(q)>=3:
             for kind,mid,title,body in c.execute("SELECT kind,mid,title,body FROM asset_fts WHERE asset_fts MATCH ? AND uid=? LIMIT 60",('"'+q.replace('"','""')+'"',uid)):add(kind,mid,title,body)
-        for kind,table,title,body in TABLES:
+        for kind,table,title,body in (() if hits else TABLES):
             for mid,t,b in c.execute(f"SELECT id,{title},substr({body},1,80000) FROM {table} WHERE uid=? LIMIT 300",(uid,)):add(kind,mid,t,b)
         for mid,name in c.execute("SELECT id,name FROM exported_files WHERE uid=? LIMIT 100",(uid,)):add("export",mid,name,"")
     for t in store.get(uid)["threads"]:

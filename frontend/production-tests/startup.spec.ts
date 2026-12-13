@@ -143,3 +143,25 @@ test("Memo chat proposal is only persisted after user confirms in real editor",a
  await expect(page.getByText("已保存到 Memo",{exact:true})).toBeVisible();
  expect((await (await page.request.get(url)).json()).items.length).toBe(before.items.length+1);
 });
+
+
+test("all primary pages and personal space subpages render",async({page},testInfo)=>{
+ const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));
+ await page.goto("http://may.test:4182/may-ai/");
+ await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+ const nav=()=>page.getByRole("navigation",{name:"主导航"}).last();
+ const shot=async(name:string)=>{expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();await page.screenshot({path:testInfo.outputPath(name+".png"),animations:"disabled"})};
+ await nav().getByRole("button",{name:"Memo",exact:true}).click();const memo=page.getByRole("region",{name:"Memo"});await expect(memo).toBeVisible();await expect(memo.getByRole("button",{name:"新建笔记"})).toBeEnabled();await shot("audit-notes");
+ await memo.getByRole("button",{name:"待办",exact:true}).click();await shot("audit-tasks");
+ await memo.getByRole("button",{name:"日程",exact:true}).click();await expect(memo.locator(".record-calendar")).toBeVisible();await shot("audit-calendar");
+ await nav().getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:/测试开源资讯/}).click();await shot("audit-article");
+ await page.getByRole("button",{name:"返回发现"}).click();await shot("audit-feed");
+ await page.getByRole("button",{name:"信息偏好"}).click();await expect(page.getByRole("textbox",{name:"我的信息偏好"})).toBeVisible();await shot("audit-interest");await page.getByRole("button",{name:"返回信息流"}).click();
+ await nav().getByRole("button",{name:"May",exact:true}).click();
+ const menu=page.getByRole("button",{name:"历史对话",exact:true});const sidebar=async()=>{if(await menu.isVisible())await menu.click()};
+ await sidebar();await shot("audit-sidebar");await page.getByRole("button",{name:"搜索个人空间",exact:true}).click();await shot("audit-global-search");await page.getByRole("region",{name:"搜索个人空间"}).getByRole("button",{name:"返回",exact:true}).click();
+ for(const label of ["文件","图片","作品"]){await sidebar();await page.getByRole("region",{name:"个人空间"}).getByRole("button",{name:label,exact:true}).click();const region=page.getByRole("region",{name:label,exact:true});await expect(region).toBeVisible();await shot("audit-"+label);if(label==="作品"){await region.getByRole("button",{name:"新建文档"}).click();await shot("audit-editor");await region.getByRole("button",{name:"返回",exact:true}).click()}await region.getByRole("button",{name:label==="作品"?"返回":"返回对话",exact:true}).click()}
+ await sidebar();await page.getByRole("button",{name:"设置",exact:true}).click();const settings=page.getByRole("region",{name:"设置"});await shot("audit-settings");
+ for(const label of ["回复方式","个性化与记忆","数据管理"]){await settings.getByRole("button",{name:new RegExp(label)}).click();await shot("audit-"+label);await settings.getByRole("button",{name:"返回",exact:true}).click()}
+ expect(errors).toEqual([]);
+});
