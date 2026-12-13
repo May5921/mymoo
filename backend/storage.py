@@ -82,6 +82,9 @@ class Store:
             CREATE TABLE IF NOT EXISTS artifacts(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, language TEXT NOT NULL, rev INTEGER NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(uid,id));
             CREATE TABLE IF NOT EXISTS personal_records(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, day TEXT NOT NULL, start_time TEXT NOT NULL, end_time TEXT NOT NULL, done INTEGER NOT NULL, origin TEXT NOT NULL, rev INTEGER NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(uid,id));
             CREATE TABLE IF NOT EXISTS memory(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(uid,id));
+            CREATE TABLE IF NOT EXISTS mio_preferences(uid TEXT PRIMARY KEY REFERENCES accounts(id), brief TEXT NOT NULL, rev INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS mio_feedback(uid TEXT NOT NULL REFERENCES accounts(id), item_id TEXT NOT NULL, title TEXT NOT NULL, category TEXT NOT NULL, vote TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(uid,item_id));
+            CREATE TABLE IF NOT EXISTS mio_digest(uid TEXT NOT NULL REFERENCES accounts(id), stream TEXT NOT NULL, day TEXT NOT NULL, rev INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(uid,stream));
             CREATE TABLE IF NOT EXISTS preferences(uid TEXT PRIMARY KEY REFERENCES accounts(id), memory_enabled INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE IF NOT EXISTS quota(uid TEXT NOT NULL REFERENCES accounts(id), day INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(uid,day));
             """)

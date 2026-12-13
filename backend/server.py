@@ -83,10 +83,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200,{"imageGeneration":bool(imagegen.config()),"webRead":bool(research.search.TAVILY_KEY)})
             if path=="/api/memory":
                 return self.json(200,memory.view(STORE,user["id"]))
+            if path=="/api/mio/preferences":
+                return self.json(200,mio.preferences(STORE,user["id"]))
             if path.startswith("/api/mio/"):
                 try:
                     _,_,_,stream_name,page=path.split("/")
-                    return self.json(200,mio.feed(stream_name,int(page)))
+                    return self.json(200,mio.personalized(STORE,user["id"],stream_name,int(page),DEFAULT_MODEL,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT)))
                 except mio.Unavailable as exc:return self.json(503,{"error":str(exc)})
                 except (ValueError,TypeError):return self.json(400,{"error":"无效信息流请求"})
             if path=="/api/records":
@@ -145,6 +147,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(200,{"ok":True},self.cookie(""))
         if path=="/api/memory":
             try:return self.json(200,memory.change(STORE,user["id"],self.payload(8192)))
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+        if path in ("/api/mio/preferences","/api/mio/feedback","/api/mio/refresh"):
+            try:
+                p=self.payload(8192)
+                if path.endswith("/preferences"):return self.json(200,mio.set_preferences(STORE,user["id"],p))
+                if path.endswith("/feedback"):return self.json(200,mio.feedback(STORE,user["id"],p))
+                return self.json(200,mio.personalized(STORE,user["id"],p.get("stream"),1,DEFAULT_MODEL,refresh=True,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT)))
+            except mio.Unavailable as exc:return self.json(503,{"error":str(exc)})
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path in ("/api/records/save","/api/records/delete"):
             try:

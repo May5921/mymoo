@@ -199,3 +199,15 @@ test("personal space lists server assets without requiring a source conversation
  if(await menu.isVisible())await menu.click();await space.getByRole("button",{name:"图片",exact:true}).click();
  await expect(page.getByText("已保存图片",{exact:true})).toBeVisible();await expect(page.getByText("独立资料.txt",{exact:true})).toHaveCount(0);
 });
+
+
+test("MIO interest description persists and article feedback hides a source",async({page})=>{
+ let brief="",hidden=false;const item={id:"one",key:"a".repeat(64),title:"开源资讯",summary:"真实摘要",sourceUrl:"https://example.org/article",source:"测试来源",publishedAt:"2026-12-14",category:"AI",cover:""};
+ await page.route("**/api/mio/**",route=>{const path=new URL(route.request().url()).pathname;if(path.endsWith("/preferences")){if(route.request().method()==="POST")brief=route.request().postDataJSON().brief;return route.fulfill({json:{brief,revision:1,votes:{}}})}if(path.endsWith("/feedback")){hidden=route.request().postDataJSON().vote==="hide";return route.fulfill({json:{brief,revision:1,votes:{}}})}return route.fulfill({json:{total:hidden?0:1,items:hidden?[]:[item],selection:brief?"ai":"source"}})});
+ await page.getByRole("navigation",{name:"主导航"}).getByRole("button",{name:"MIO",exact:true}).click();
+ await page.getByRole("button",{name:"信息偏好"}).click();const input=page.getByRole("textbox",{name:"我的信息偏好"});await input.fill("喜欢开源项目");
+ await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.getByText("为你精选",{exact:true})).toBeVisible();
+ expect(brief).toBe("喜欢开源项目");await page.getByRole("button",{name:/开源资讯/}).click();
+ await page.getByRole("button",{name:"不感兴趣",exact:true}).click();await expect(page.getByText("已减少类似内容",{exact:false})).toBeVisible();await expect(page.getByRole("button",{name:/开源资讯/})).toHaveCount(0);
+ await page.getByRole("button",{name:"撤销",exact:true}).click();await expect(page.getByRole("button",{name:/开源资讯/})).toBeVisible();
+});

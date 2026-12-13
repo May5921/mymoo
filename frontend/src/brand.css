@@ -97,3 +97,6 @@
 @media(min-width:701px){.primary-nav{display:flex;justify-content:center;gap:28px}.primary-nav button{min-width:96px}}
 @media(prefers-reduced-motion:reduce){.primary-nav-indicator{transition:none}}
 .app>main>.composer-wrap{padding-bottom:2px}
+
+/* MIO: preferences and feedback are quiet, secondary actions. */
+.mio-header-actions{display:flex;align-items:center;gap:2px}.mio-preferences{max-width:640px;width:100%;margin:4px auto}.mio-preferences h2{font-size:23px;font-weight:550;margin:12px 0}.mio-preferences p{font-size:14px;line-height:1.7}.mio-preferences textarea{width:100%;min-height:180px;padding:12px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;resize:vertical;font-size:16px;line-height:1.75;background:transparent}.mio-feedback{display:flex;gap:24px;margin-top:20px;align-items:center}.mio-feedback button,.mio-feedback-notice button{display:inline-flex;gap:6px;align-items:center;color:var(--muted)}.mio-feedback button.liked{color:var(--blue)}.mio-feedback button.liked svg{fill:#dbe7fb}.mio-selection{font-size:12px;margin:10px 0 0}.mio-feedback-notice{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);padding:10px 0}

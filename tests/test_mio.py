@@ -17,3 +17,39 @@ class MioTest(unittest.TestCase):
             self.assertEqual(data["total"],1)
             self.assertIn("/api/feed?",opener.return_value.open.call_args.args[0].full_url)
         self.assertEqual(mio.safe_url("javascript:alert(1)"),"")
+
+    def test_personal_digest_persistence_and_feedback(self):
+        import tempfile
+        from pathlib import Path
+        from backend.storage import Store
+        with tempfile.TemporaryDirectory() as d:
+            store=Store(Path(d)/"test.db");u=store.owner()["id"]
+            v=store.create("other","longpassword")["id"]
+            def article(i,title):
+                return {"id":str(i),"title":title,"summary":"","sourceUrl":"https://example.org/"+str(i),"source":"source","publishedAt":"2026-12-14","category":"AI","cover":""}
+            a,b=article(1,"Python 开源工具"),article(2,"体育比赛")
+            mio.set_preferences(store,u,{"brief":"Python 开源"})
+            with patch("backend.mio.feed",return_value={"items":[b,a],"total":2}) as upstream:
+                result=mio.personalized(store,u,"today",1)
+                self.assertEqual(result["selection"],"keywords")
+                self.assertEqual(result["items"][0]["title"],a["title"])
+                self.assertEqual(mio.personalized(store,u,"today",1)["items"],result["items"])
+                self.assertEqual(upstream.call_count,1)
+                key=mio.item_key(a)
+                mio.feedback(store,u,{"key":key,"title":a["title"],"category":"AI","vote":"hide"})
+                self.assertEqual(len(mio.personalized(store,u,"today",1)["items"]),1)
+                self.assertEqual(mio.preferences(store,v)["brief"],"")
+                mio.feedback(store,u,{"key":key,"title":a["title"],"category":"AI","vote":"clear"})
+                self.assertEqual(len(mio.personalized(store,u,"today",1)["items"]),2)
+    def test_model_cannot_invent_items(self):
+        row={"key":"test"}
+        from unittest.mock import patch
+        item={"title":"source","summary":"","category":"AI","publishedAt":""}
+        def fake(*args):
+            yield {"type":"delta","text":'{"ids":[3]}'}
+        with patch("backend.mio.model_stream",fake):
+            self.assertIsNone(mio.rank(row,"AI",[item],[],[]))
+        def good(*args):
+            yield {"type":"delta","text":'{"ids":[0,0]}'}
+        with patch("backend.mio.model_stream",good):
+            self.assertEqual(mio.rank(row,"AI",[item],[],[]),[item])
