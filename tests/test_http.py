@@ -1,4 +1,6 @@
 import http.client,json,tempfile,threading,unittest
+from unittest.mock import patch
+from backend.core import default_model
 from pathlib import Path
 from http.server import ThreadingHTTPServer
 from backend import server
@@ -48,3 +50,30 @@ class HTTPTest(unittest.TestCase):
         self.assertEqual(self.request("/api/threads",data,a,header=False)[0],403)
         self.assertEqual(self.request("/api/logout",{},a)[0],200)
         self.assertEqual(self.request("/api/threads",cookie=a)[0],401)
+    def test_builtin_model_mode(self):
+        a=self.login("alice","longpassword")
+        row={"model":"test-model","url":"https://example.com","key":"secret","vision":True}
+        self.assertIs(default_model({"a":row},"a"),row)
+        with self.assertRaises(ValueError):default_model({"a":row},"missing")
+        with patch.object(server,"DEFAULT_MODEL",row):
+            status,cfg,_=self.request("/api/config",cookie=a)
+            self.assertEqual(status,200)
+            self.assertEqual(set(cfg),{"available","vision","search"})
+            self.assertTrue(cfg["available"])
+            self.assertTrue(cfg["vision"])
+            self.assertEqual(self.request("/api/models/save",{},a)[0],403)
+            self.assertEqual(self.request("/api/models/delete",{},a)[0],403)
+            called=[]
+            def fake_stream(selected,messages):
+                called.append(selected)
+                yield {"type":"delta","text":"hello"}
+            with patch.object(server,"stream",fake_stream):
+                c=http.client.HTTPConnection("127.0.0.1",self.http.server_port,timeout=10)
+                try:
+                    c.request("POST","/api/chat",body=json.dumps({"model":"custom:untrusted","messages":[{"role":"user","content":"hello"}]}),headers={"Cookie":a,"Content-Type":"application/json","X-May-Request":"1"})
+                    response=c.getresponse()
+                    self.assertEqual(response.status,200)
+                    events=[json.loads(line) for line in response.read().splitlines()]
+                    self.assertTrue(any(e.get("type")=="delta" for e in events))
+                    self.assertEqual(called,[row])
+                finally:c.close()

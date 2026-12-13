@@ -2,16 +2,16 @@
 import hmac, json, os, threading, mimetypes, logging, time
 from http.cookies import SimpleCookie, CookieError
 from .storage import Store, Conflict
-from . import custom_models as cm, images as im, memory, context, planner, ui
+from . import images as im, memory, context, planner, ui
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
-from .core import providers, public_models, stream, validate_messages, ModelError
+from .core import providers, default_model, stream, validate_messages, ModelError
 from .search import search_ready, search_web_queries
 
 ROOT=Path(__file__).resolve().parents[1]/"frontend"/"dist"
 MODELS=providers()
-CUSTOM_ENDPOINTS,CIPHER=cm.settings()
+DEFAULT_MODEL=default_model(MODELS,os.getenv("MAY_DEFAULT_MODEL",""))
 PASSWORD=os.getenv("MAY_PASSWORD","")
 INVITE=os.getenv("MAY_INVITE_CODE","")
 SECURE_COOKIE=os.getenv("MAY_COOKIE_SECURE","1")!="0"
@@ -71,8 +71,7 @@ class Handler(BaseHTTPRequestHandler):
             user=self.user()
             if not user:return self.json(401,{"error":"请先登录"})
             if path=="/api/config":
-                personal=cm.list_models(STORE,user["id"],CUSTOM_ENDPOINTS if CIPHER else [])
-                return self.json(200,{"models":public_models(MODELS)+[m for m in personal if m["available"]],"search":search_ready(),"customEndpoints":CUSTOM_ENDPOINTS if CIPHER else [],"customModels":personal})
+                return self.json(200,{"available":bool(DEFAULT_MODEL and (DEFAULT_MODEL.get("key") or DEFAULT_MODEL.get("allow_no_key"))),"vision":bool(DEFAULT_MODEL and DEFAULT_MODEL.get("vision") is True),"search":search_ready()})
             if path=="/api/memory":
                 return self.json(200,memory.view(STORE,user["id"]))
             if path.startswith("/api/images/"):
@@ -118,14 +117,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200,{"id":im.save(STORE,user["id"],p.get("data"))})
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path in ("/api/models/save","/api/models/delete"):
-            try:
-                p=self.payload(16384)
-                if path.endswith("/save"):
-                    mid=cm.save_model(STORE,user["id"],p,CUSTOM_ENDPOINTS,CIPHER)
-                    return self.json(200,{"id":mid})
-                cm.delete_model(STORE,user["id"],p.get("id"))
-                return self.json(200,{"ok":True})
-            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+            return self.json(403,{"error":"模型由部署者统一配置"})
         if path=="/api/threads":
             try:
                 p=self.payload(5*1024*1024)
@@ -136,10 +128,8 @@ class Handler(BaseHTTPRequestHandler):
         if path!="/api/chat":return self.json(404,{"error":"未找到接口"})
         try:
             p=self.payload()
-            mid=p.get("model")
-            if not isinstance(mid,str):raise ValueError("无效模型")
-            row=cm.resolve(STORE,user["id"],mid,CUSTOM_ENDPOINTS,CIPHER) if mid.startswith("custom:") else MODELS.get(mid)
-            if not row: raise ValueError("请先配置并选择模型")
+            row=DEFAULT_MODEL
+            if not row or not (row.get("key") or row.get("allow_no_key")):raise ValueError("服务暂未配置模型，请联系管理员")
             messages=validate_messages(p.get("messages"))
             question=messages[-1]["content"]
             recent,archive,omitted=context.select(messages)

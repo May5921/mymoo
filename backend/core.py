@@ -20,6 +20,13 @@ def providers():
         result[id]=dict(row,key=os.getenv(row.get("key_env","MAY_API_KEY"),""))
     return result
 
+def default_model(rows, selected=""):
+    """The deployment chooses the upstream; a chat client cannot override it."""
+    if selected:
+        if selected not in rows:raise ValueError("MAY_DEFAULT_MODEL must identify a configured model")
+        return rows[selected]
+    return next(iter(rows.values()),None)
+
 def public_models(rows):
     return [{"id":k,"name":v.get("name",v["model"]),"vision":v.get("vision") is True} for k,v in rows.items()]
 
