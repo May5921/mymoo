@@ -24,3 +24,12 @@ class RecordsTest(unittest.TestCase):
     def test_validation(self):
         for p in ({"kind":"note","body":" "},{"kind":"event","title":"x"},{"kind":"event","title":"x","date":"2026-02-30"},{"kind":"task","title":"x","time":"10:00"},{"kind":"task","title":"x","date":"2026-12-15","time":"11:00","end_time":"10:00"}):
             with self.assertRaises(ValueError):records.validate(p)
+
+    def test_operation_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as d:
+            s=Store(Path(d)/"test.db");u=s.bootstrap_personal()["id"];v=s.create("other","longpassword")["id"]
+            p={"kind":"note","body":"saved","operation":"mio:test"}
+            a=records.save(s,u,p);b=records.save(s,u,p)
+            self.assertEqual(a["id"],b["id"]);self.assertEqual(len(records.listing(s,u)),1)
+            self.assertTrue(records.receipt(s,u,"mio:test")["saved"])
+            self.assertFalse(records.receipt(s,v,"mio:test")["saved"])

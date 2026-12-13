@@ -163,6 +163,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200,mio.personalized(STORE,user["id"],p.get("stream"),1,DEFAULT_MODEL,refresh=True,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT)))
             except mio.Unavailable as exc:return self.json(503,{"error":str(exc)})
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+        if path=="/api/records/receipt":
+            try:return self.json(200,records.receipt(STORE,user["id"],self.payload(4096).get("token")))
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)})
         if path in ("/api/records/save","/api/records/delete"):
             try:
                 p=self.payload(768*1024)
