@@ -170,13 +170,14 @@ test("all primary pages and personal space subpages render",async({page},testInf
 
 test("real personal search opens saved note and sends structured reference",async({page},testInfo)=>{
  const base="http://127.0.0.1:4181/api/";
- const created=await page.request.post(base+"records/save",{headers:{"X-May-Request":"1"},data:{kind:"note",title:"全局检索验收专用",body:"不复制正文的引用测试"}});
+ const unique="全局检索验收专用-"+testInfo.project.name+"-"+Date.now();
+ const created=await page.request.post(base+"records/save",{headers:{"X-May-Request":"1"},data:{kind:"note",title:unique,body:"不复制正文的引用测试"}});
  expect(created.ok()).toBeTruthy();const record=await created.json();
  await page.goto("http://may.test:4182/may-ai/");await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
  const menu=page.getByRole("button",{name:"历史对话",exact:true});if(await menu.isVisible())await menu.click();
  await page.getByRole("button",{name:"搜索个人空间",exact:true}).click();
- const search=page.getByRole("region",{name:"搜索个人空间"});await search.getByRole("textbox",{name:"搜索全部资料"}).fill("全局检索验收专用");await search.getByRole("button",{name:"搜索",exact:true}).click();
- await search.getByRole("button",{name:/全局检索验收专用/}).first().click();await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("不复制正文的引用测试");
+ const search=page.getByRole("region",{name:"搜索个人空间"});await search.getByRole("textbox",{name:"搜索全部资料"}).fill(unique);await search.getByRole("button",{name:"搜索",exact:true}).click();
+ await search.locator(".global-search-row").filter({hasText:unique}).filter({has:page.locator("small",{hasText:"Memo"})}).first().click();await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("不复制正文的引用测试");
  const request=page.waitForRequest(r=>r.url().endsWith("/api/chat")&&r.method()==="POST");await page.getByRole("button",{name:"问 May",exact:true}).click();
  const data=(await request).postDataJSON();expect(data.messages.at(-1).refs).toEqual([{kind:"record",id:record.id,title:record.title}]);expect(data.messages.at(-1).content).not.toContain("不复制正文的引用测试");
  await expect(page.getByRole("button",{name:"返回 Memo",exact:true})).toBeVisible();await page.getByRole("button",{name:"返回 Memo",exact:true}).click();await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("不复制正文的引用测试");
