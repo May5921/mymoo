@@ -2,6 +2,13 @@
 
 Muse 仅负责部署与验收，不负责实现产品功能。使用新服务器，不覆盖 Memo。
 
+## 当前模式：仅本人使用，无登录
+
+- MAY_SINGLE_USER=1（默认）；已有 may 账号历史继续保留，新数据库自动创建内部所有者，无需 MAY_PASSWORD。禁止删除或重建已有数据库。
+- 后端始终监听 127.0.0.1。**禁止将个人模式通过公网 Nginx、公开端口、Tailscale Funnel 或共享网络开放。** 优先使用本人 Tailscale 私有网络中的 HTTPS Serve，例如在服务器执行 `tailscale serve --bg http://127.0.0.1:8765`（先检查现有 Serve 配置，不覆盖其他服务）。限制 tailnet ACL/grants 到本人授权设备。HTTPS 用于浏览器安全上下文。确认未授权设备及公网均无法访问。若不能满足私有访问条件，不得上线个人模式。
+- 此段覆盖下面历史版本中的公开反代、登录、注册验收说明。Muse 只做部署，不擅自恢复登录或开放公网。
+- 验收：本人设备直接进入聊天；刷新后历史和记忆仍在；登录、注册、退出接口返回 403；无模型切换；外部设备不可访问。未来若需恢复账号模式，应先设置 MAY_SINGLE_USER=0 并处理内部所有者密码，再考虑公开部署。
+
 ## 安装或升级
 
 - Clone/Pull May main 到独立目录（如 /opt/may），确认 Python 3.10+ 和 Node 22+。创建 .venv，使用 .venv/bin/pip install -r requirements.txt 安装依赖。

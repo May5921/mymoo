@@ -12,6 +12,7 @@ from .search import search_ready, search_web_queries
 ROOT=Path(__file__).resolve().parents[1]/"frontend"/"dist"
 MODELS=providers()
 DEFAULT_MODEL=default_model(MODELS,os.getenv("MAY_DEFAULT_MODEL",""))
+SINGLE_USER=os.getenv("MAY_SINGLE_USER","1")=="1"
 PASSWORD=os.getenv("MAY_PASSWORD","")
 INVITE=os.getenv("MAY_INVITE_CODE","")
 SECURE_COOKIE=os.getenv("MAY_COOKIE_SECURE","1")!="0"
@@ -47,7 +48,7 @@ class Handler(BaseHTTPRequestHandler):
     def cookie(self,token):
         return "may_session="+token+"; Path=/; HttpOnly; SameSite=Strict; Max-Age="+str(30*86400 if token else 0)+("; Secure" if SECURE_COOKIE else "")
     def user(self):
-        return STORE.session(self.token())
+        return STORE.owner() if SINGLE_USER else STORE.session(self.token())
     def auth_limit(self):
         key=self.client_address[0]
         now=time.monotonic()
@@ -67,7 +68,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlsplit(self.path).path
         if path=="/api/auth":
-            return self.json(200,{"user":self.user(),"registration":bool(INVITE)})
+            return self.json(200,{"user":self.user(),"registration":bool(INVITE) and not SINGLE_USER,"singleUser":SINGLE_USER})
         if path.startswith("/api/"):
             user=self.user()
             if not user:return self.json(401,{"error":"请先登录"})
@@ -94,6 +95,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("X-May-Request")!="1" or not self.headers.get("Content-Type","").startswith("application/json"):
             return self.json(403,{"error":"无效请求来源"})
         path=self.path
+        if SINGLE_USER and path in ("/api/login","/api/register","/api/logout"):
+            return self.json(403,{"error":"个人模式无需登录"})
         if path in ("/api/login","/api/register"):
             if not self.auth_limit():return self.json(429,{"error":"尝试次数过多，请稍后再试"})
             try:
@@ -228,7 +231,8 @@ def main():
     global STORE
     os.umask(0o077)
     STORE=Store(os.getenv("MAY_DB","data/may.sqlite3"))
-    STORE.bootstrap(PASSWORD)
+    if SINGLE_USER:STORE.bootstrap_personal(PASSWORD)
+    else:STORE.bootstrap(PASSWORD)
     host=os.getenv("MAY_HOST","127.0.0.1")
     if host not in ("127.0.0.1","localhost"):
         raise RuntimeError("May must bind to loopback; use HTTPS reverse proxy")

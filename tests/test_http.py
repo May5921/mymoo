@@ -10,9 +10,9 @@ class HTTPTest(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.old=server.STORE,server.INVITE,server.SECURE_COOKIE
+        self.old=server.STORE,server.INVITE,server.SECURE_COOKIE,server.SINGLE_USER
         server.STORE=Store(Path(self.temp.name)/"test.db")
-        server.INVITE="";server.SECURE_COOKIE=False
+        server.INVITE="";server.SECURE_COOKIE=False;server.SINGLE_USER=False
         server.AUTH_ATTEMPTS.clear()
         self.a=server.STORE.create("alice","longpassword")
         self.b=server.STORE.create("bob","otherpassword")
@@ -21,7 +21,7 @@ class HTTPTest(unittest.TestCase):
         self.thread.start()
     def tearDown(self):
         self.http.shutdown();self.http.server_close();self.thread.join()
-        server.STORE,server.INVITE,server.SECURE_COOKIE=self.old
+        server.STORE,server.INVITE,server.SECURE_COOKIE,server.SINGLE_USER=self.old
     def request(self,path,payload=None,cookie="",header=True):
         c=http.client.HTTPConnection("127.0.0.1",self.http.server_port,timeout=10)
         headers={"Cookie":cookie}
@@ -77,3 +77,23 @@ class HTTPTest(unittest.TestCase):
                     self.assertTrue(any(e.get("type")=="delta" for e in events))
                     self.assertEqual(called,[row])
                 finally:c.close()
+
+    def test_personal_mode_without_login(self):
+        owner=server.STORE.bootstrap_personal()
+        self.assertEqual(server.STORE.bootstrap_personal(),owner)
+        token=self.login("bob","otherpassword")
+        with patch.object(server,"SINGLE_USER",True):
+            status,auth,_=self.request("/api/auth",cookie=token)
+            self.assertEqual(status,200)
+            self.assertTrue(auth["singleUser"])
+            self.assertFalse(auth["registration"])
+            self.assertEqual(auth["user"],owner)
+            self.assertEqual(self.request("/api/threads")[0],200)
+            self.assertEqual(self.request("/api/config")[0],200)
+            for route in ("login","register","logout"):
+                self.assertEqual(self.request("/api/"+route,{})[0],403)
+            data={"revision":0,"threads":[{"id":"personal","title":"私有记录","updated":1,"messages":[{"id":"m","role":"user","content":"hello"}]}]}
+            self.assertEqual(self.request("/api/threads",data,header=False)[0],403)
+            self.assertEqual(self.request("/api/threads",data)[0],200)
+            self.assertEqual(server.STORE.get(owner["id"])["threads"],data["threads"])
+            self.assertEqual(server.STORE.get(self.b["id"])["threads"],[])

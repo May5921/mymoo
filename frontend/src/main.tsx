@@ -32,6 +32,7 @@ function Root(){
  const [user,setUser]=useState<User|null>(null);
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
  const [registration,setRegistration]=useState(false);
+ const [singleUser,setSingleUser]=useState<boolean|null>(null);
  const [register,setRegister]=useState(false);
  const [loading,setLoading]=useState(true);
  const [working,setWorking]=useState(false);
@@ -43,12 +44,19 @@ function Root(){
   const data=await api("threads") as Snapshot;
   setUser(u);setSnapshot(data);
  }
- useEffect(()=>{api("auth").then(async a=>{setRegistration(a.registration);if(a.user)await open(a.user)}).catch(e=>setError(e.message)).finally(()=>setLoading(false))},[]);
+ async function connect(){
+  setLoading(true);setError("");
+  try{const a=await api("auth");setSingleUser(a.singleUser===true);setRegistration(a.registration);if(a.user)await open(a.user);else if(a.singleUser)throw Error("个人服务未初始化")}
+  catch(e){setError(e instanceof Error?e.message:"无法连接服务")}
+  finally{setLoading(false)}
+ }
+ useEffect(()=>{void connect()},[]);
  async function submit(e:React.FormEvent){
   e.preventDefault();setWorking(true);setError("");
   try{const a=await api(register?"register":"login",{username,password,invite});await open(a.user);setPassword("");setInvite("")}catch(e){setError(e instanceof Error?e.message:"登录失败")}finally{setWorking(false)}
  }
- if(user&&snapshot)return <App user={user} snapshot={snapshot}/>;
+ if(user&&snapshot)return <App user={user} snapshot={snapshot} singleUser={singleUser===true}/>;
+ if(singleUser!==false)return <main className="auth-page"><section className="auth-form"><MayMark size={42} motion={loading?"breathe":"draw"}/><h1>May</h1><p className="muted" role="status">{loading?"正在连接…":error||"无法连接服务"}</p>{!loading&&<button className="outline" onClick={()=>void connect()}>重试</button>}</section></main>;
  return <main className="auth-page"><section className="auth-form">
  <MayMark size={42} motion="draw"/>
  <h1>{register?"创建账号":"登录 May"}</h1><p className="muted">你的对话，随时继续。</p>
@@ -62,7 +70,7 @@ function Root(){
  </form>}
  </section></main>
 }
-function App({user,snapshot}:{user:User;snapshot:Snapshot}){
+function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:boolean}){
  const [threads,setThreads]=useState<Thread[]>(()=>snapshot.threads.length?snapshot.threads:[empty()]);
  const [active,setActive]=useState(threads[0].id);
  const revision=useRef(snapshot.revision);
@@ -286,7 +294,7 @@ function App({user,snapshot}:{user:User;snapshot:Snapshot}){
   {more!==null&&messages[more]&&<div className="modal-backdrop action-backdrop" onClick={()=>setMore(null)}><section className="action-sheet" role="dialog" aria-modal="true" aria-label="消息操作" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>消息操作</h2><button className="icon" aria-label="关闭" onClick={()=>setMore(null)}><X size={20}/></button></div><button className="sheet-row" disabled={!messages[more].content} onClick={()=>{void copy(messages[more].content);setMore(null)}}><Copy size={19}/>复制文本</button><button className="sheet-row" disabled={!messages[more].content} onClick={()=>{setInput(p=>p+(p?"\n\n":"")+messages[more].content.split("\n").map(x=>"> "+x).join("\n")+"\n\n");setMore(null);requestAnimationFrame(()=>textarea.current?.focus())}}><Quote size={19}/>引用到输入框</button>{messages[more].role==="user"&&<button className="sheet-row" onClick={()=>{setEdit({index:more,text:messages[more].content});setMore(null)}}><Pencil size={19}/>编辑消息</button>}<button className="sheet-row" onClick={()=>{branch(more);setMore(null)}}><GitBranch size={19}/>从此处创建分支</button></section></div>}
   {preview&&<div className="modal-backdrop" onClick={()=>setPreview(null)}><section className="modal file-preview" role="dialog" aria-modal="true" aria-label="文件文本预览" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>{preview.name}</h2><button className="icon" aria-label="关闭" onClick={()=>setPreview(null)}><X size={20}/></button></div><p className="muted">提取的文字{preview.truncated?"（已截断）":""}</p><pre>{preview.text}</pre></section></div>}
   {settings&&<section className="settings-screen" aria-label="设置"><header><button className="icon" aria-label="返回" onClick={()=>settingsPage==="home"?setSettings(false):setSettingsPage("home")}><ArrowLeft size={23}/></button><b>{({home:"设置",reply:"回复方式",memory:"个性化与记忆",account:"账号",data:"数据管理"})[settingsPage]}</b><span className="settings-header-spacer"/></header><div className="settings-content">
-  {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{user.username}</b><p className="muted">{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.6.0</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="outline" disabled={busy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}
+  {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.6.0</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="outline" disabled={busy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}
   </div></section>}
 
  </div>

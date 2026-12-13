@@ -94,6 +94,13 @@ class Store:
         if not exists:
             if not password: raise RuntimeError("首次启动必须配置 MAY_PASSWORD")
             self.create("may",password)
+    def owner(self):
+        with self.db() as c:
+            row=c.execute("SELECT id,username FROM accounts WHERE username='may'").fetchone()
+        return {"id":row[0],"username":row[1]} if row else None
+    def bootstrap_personal(self,password=""):
+        self.bootstrap(password or secrets.token_urlsafe(32))
+        return self.owner()
     def login(self,username,password):
         try: username,password=credentials(username,password)
         except ValueError: return None
