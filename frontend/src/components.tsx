@@ -6,16 +6,21 @@ type Choice={type:"choice";title:string;options:Option[];multiple:boolean;submit
 type Checklist={type:"checklist";title:string;items:Option[];submit:string};
 type Form={type:"form";title:string;fields:Field[];submit:string};
 type Chart={type:"chart";title:string;kind:"bar"|"line";unit:string;data:{label:string;value:number}[]};
+type Expr=number|{ref:string}|{op:"add"|"sub"|"mul"|"div"|"pow"|"min"|"max";args:[Expr,Expr]};
+type Calculator={type:"calculator";title:string;inputs:{id:string;label:string;min:number;max:number;step:number;value:number}[];expression:Expr;unit:string};
+type Memory={type:"memory";title:string;body:string};
 type Document={type:"document";title:string;body:string;submit:string};
-export type Component=Choice|Checklist|Form|Chart|Document;
-type Props={item:Component;disabled:boolean;onSubmit:(value:string)=>void;onOpenDocument?:(seed:{title:string;body:string;language:"markdown"})=>void};
+export type Component=Choice|Checklist|Form|Chart|Document|Calculator|Memory;
+type Props={item:Component;disabled:boolean;onSubmit:(value:string)=>void;onOpenDocument?:(seed:{title:string;body:string;language:"markdown"})=>void;onSaveMemory?:(body:string)=>Promise<void>};
 const encode=(title:string,value:unknown)=>"关于「"+title+"」，我的提交如下：\n"+JSON.stringify(value,null,2);
-export function ComponentView({item,disabled,onSubmit,onOpenDocument}:Props){
+export function ComponentView({item,disabled,onSubmit,onOpenDocument,onSaveMemory}:Props){
  switch(item.type){
   case "choice":return <Choices item={item} disabled={disabled} onSubmit={onSubmit}/>;
   case "checklist":return <Choices item={item} disabled={disabled} onSubmit={onSubmit}/>;
   case "form":return <Fields item={item} disabled={disabled} onSubmit={onSubmit}/>;
   case "chart":return <ChartView item={item}/>;
+  case "calculator":return <CalculatorView item={item}/>;
+  case "memory":return <MemoryView item={item} disabled={disabled} save={onSaveMemory}/>;
   case "document":return <DocumentView item={item} disabled={disabled} onSubmit={onSubmit} onOpenDocument={onOpenDocument}/>;
   default:return null;
  }
@@ -52,4 +57,25 @@ function ChartView({item}:{item:Chart}){
  return <section className="gen-component"><div className="gen-heading"><BarChart3 size={17}/><h4>{item.title}</h4></div>
  {item.kind==="line"?<svg className="gen-chart" viewBox="0 0 312 148" role="img" aria-label={item.title}><line x1="24" x2="288" y1={12+hi*116/range} y2={12+hi*116/range} stroke="#d9dce1" strokeDasharray="4 3"/><polyline points={coords.map(p=>p.x+","+p.y).join(" ")} stroke="#1769d2" strokeWidth="2" fill="none"/>{coords.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r="3" fill="#1769d2"><title>{item.data[i].label}: {fmt(item.data[i].value)}</title></circle>)}</svg>:<div className="gen-bars">{item.data.map((d,i)=><div className="gen-bar-row" key={i}><span>{d.label}</span><div className="gen-bar-track"><i style={{left:Math.min(zero,100*(d.value-lo)/range)+"%",width:Math.abs(d.value)*100/range+"%"}}/><b style={{left:zero+"%"}}/></div><strong>{fmt(d.value)}</strong></div>)}</div>}
  <details className="gen-data"><summary>查看数据</summary><table><thead><tr><th>项目</th><th>数值{item.unit?" ("+item.unit+")":""}</th></tr></thead><tbody>{item.data.map((d,i)=><tr key={i}><td>{d.label}</td><td>{fmt(d.value)}</td></tr>)}</tbody></table></details></section>
+}
+
+function evaluate(expr:Expr,values:Record<string,number>,depth=0):number{
+ if(depth>8)return NaN;
+ if(typeof expr==="number")return expr;
+ if("ref" in expr)return Object.hasOwn(values,expr.ref)?values[expr.ref]:NaN;
+ const a=evaluate(expr.args[0],values,depth+1),b=evaluate(expr.args[1],values,depth+1);
+ let n:number;
+ switch(expr.op){case "add":n=a+b;break;case "sub":n=a-b;break;case "mul":n=a*b;break;case "div":n=b===0?NaN:a/b;break;case "pow":n=Math.pow(a,b);break;case "min":n=Math.min(a,b);break;case "max":n=Math.max(a,b);break;default:n=NaN}
+ return Number.isFinite(n)?n:NaN;
+}
+function CalculatorView({item}:{item:Calculator}){
+ const [values,setValues]=useState<Record<string,number>>(()=>Object.fromEntries(item.inputs.map(x=>[x.id,x.value])));
+ const n=evaluate(item.expression,values);
+ return <section className="gen-component calculator"><h4>{item.title}</h4><div className="calc-result">{Number.isFinite(n)?new Intl.NumberFormat("zh-CN",{maximumFractionDigits:4}).format(n):"无法计算"}<small>{Number.isFinite(n)?item.unit:""}</small></div>{item.inputs.map(x=><label key={x.id} className="calc-input"><span>{x.label}<strong>{values[x.id]}</strong></span><input type="range" min={x.min} max={x.max} step={x.step} value={values[x.id]} onChange={e=>setValues(p=>({...p,[x.id]:Number(e.target.value)}))}/></label>)}<p className="muted">本地计算，调整滑块立即更新。</p></section>
+}
+function MemoryView({item,disabled,save}:{item:Memory;disabled:boolean;save?:Props["onSaveMemory"]}){
+ const [body,setBody]=useState(item.body),[state,setState]=useState<"idle"|"saving"|"saved"|"dismissed">("idle"),[error,setError]=useState("");
+ async function submit(){if(!save||state!=="idle"||!body.trim())return;setState("saving");setError("");try{await save(body);setState("saved")}catch(e){setError(e instanceof Error?e.message:"保存失败");setState("idle")}}
+ if(state==="dismissed")return null;
+ return <section className="gen-component"><h4>{item.title}</h4>{state==="saved"?<p className="muted">已保存到记忆。</p>:<><textarea className="gen-document" aria-label="待保存记忆" rows={3} maxLength={500} value={body} onChange={e=>setBody(e.target.value)} disabled={state==="saving"}/><div className="gen-footer"><button className="outline" disabled={state==="saving"} onClick={()=>setState("dismissed")}>不保存</button><button className="gen-submit" disabled={disabled||!save||state==="saving"||!body.trim()} onClick={()=>void submit()}>保存记忆</button></div>{error&&<p className="error" role="alert">{error}</p>}</>}</section>
 }

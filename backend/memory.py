@@ -26,8 +26,10 @@ def change(store,uid,p):
             if mid:
                 if not isinstance(mid,str) or not c.execute("UPDATE memory SET body=? WHERE uid=? AND id=?",(body.strip(),uid,mid)).rowcount:raise ValueError("记忆不存在")
             else:
-                if c.execute("SELECT count(*) FROM memory WHERE uid=?",(uid,)).fetchone()[0]>=50:raise ValueError("最多保存 50 条记忆")
-                c.execute("INSERT INTO memory VALUES(?,?,?,?)",(uid,secrets.token_hex(16),body.strip(),int(time.time())))
+                if c.execute("SELECT 1 FROM memory WHERE uid=? AND body=?",(uid,body.strip())).fetchone():
+                    pass
+                elif c.execute("SELECT count(*) FROM memory WHERE uid=?",(uid,)).fetchone()[0]>=50:raise ValueError("最多保存 50 条记忆")
+                else:c.execute("INSERT INTO memory VALUES(?,?,?,?)",(uid,secrets.token_hex(16),body.strip(),int(time.time())))
         else:raise ValueError("无效操作")
     return view(store,uid)
 

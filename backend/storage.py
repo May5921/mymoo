@@ -51,6 +51,9 @@ def validate_threads(threads):
                 if m["role"]!="user" or not isinstance(fs,list) or len(fs)>4:raise ValueError("无效文件")
                 for f in fs:
                     if not isinstance(f,dict) or not isinstance(f.get("id"),str) or not re.fullmatch(r"[a-f0-9]{64}",f["id"]) or not isinstance(f.get("name"),str) or len(f["name"])>150:raise ValueError("无效文件")
+            if "generatedImages" in m:
+                g=m["generatedImages"]
+                if m["role"]!="assistant" or not isinstance(g,list) or len(g)>4 or any(not isinstance(x,str) or not re.fullmatch(r"[a-f0-9]{64}",x) for x in g):raise ValueError("无效生成图片")
             if "images" in m:
                 if not isinstance(m["images"],list) or len(m["images"])>4 or any(not isinstance(x,str) or not re.fullmatch(r"[a-f0-9]{64}",x) for x in m["images"]):raise ValueError("无效图片")
             if "sources" in m:

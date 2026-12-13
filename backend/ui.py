@@ -14,6 +14,9 @@ PROMPT="""
 {"type":"chart","title":"数据对比","kind":"bar","unit":"元","data":[{"label":"A","value":12},{"label":"B","value":20}]}
 {"type":"document","title":"草稿","body":"可编辑的纯文本或 Markdown","submit":"提交修改"}
 {"type":"checklist","title":"任务清单","items":[{"id":"a","label":"任务一"},{"id":"b","label":"任务二"}],"submit":"提交进度"}
+{"type":"calculator","title":"费用估算","inputs":[{"id":"price","label":"单价","min":1,"max":100,"step":1,"value":20},{"id":"count","label":"数量","min":1,"max":50,"step":1,"value":5}],"expression":{"op":"mul","args":[{"ref":"price"},{"ref":"count"}]},"unit":"元"}
+{"type":"memory","title":"保存到记忆","body":"用户明确表达的长期非敏感偏好"}
+calculator expression 仅允许数字常量、{"ref":"变量 ID"} 或 {"op":"add/sub/mul/div/pow/min/max","args":[两个表达式]}，最多 4 个输入。memory 组件仅在系统允许时使用，需用户确认。
 chart kind 只允许 bar 或 line。choice/checklist 2–12 项，form 1–8 项，chart 1–24 个数据点。id 使用简单的英文字母、数字、下划线或连字符且不重复。交互提交仅发送用户选择作为下一条消息，不会直接执行外部操作。文档不可自动保存到外部服务。
 若用户明确要求不要交互组件，则不要使用。
 """
@@ -39,6 +42,22 @@ def options(v,lo=2,hi=12):
         if i in seen:raise ValueError("duplicate id")
         seen.add(i);rows.append({"id":i,"label":text(x.get("label"),240)})
     return rows
+
+def number(v):
+    if type(v) not in (int,float) or abs(v)>1e12 or not math.isfinite(v):raise ValueError("invalid number")
+    return v
+
+def expression(v,ids,depth=0):
+    if depth>8:raise ValueError("expression depth")
+    if type(v) in (int,float):return number(v)
+    if not isinstance(v,dict):raise ValueError("invalid expression")
+    if "ref" in v:
+        ref=ident(v["ref"])
+        if ref not in ids:raise ValueError("unknown variable")
+        return {"ref":ref}
+    op=v.get("op")
+    if op not in ("add","sub","mul","div","pow","min","max"):raise ValueError("invalid operation")
+    return {"op":op,"args":[expression(x,ids,depth+1) for x in arr(v.get("args"),2,2)]}
 
 def validate(v):
     if not isinstance(v,dict):raise ValueError("invalid component")
@@ -73,6 +92,19 @@ def validate(v):
             if type(val) not in (int,float) or abs(val)>1e12 or not math.isfinite(val):raise ValueError("invalid value")
             points.append({"label":text(point.get("label"),80),"value":val})
         out["data"]=points
+        return out
+    elif kind=="calculator":
+        inputs=[];ids=set()
+        for item in arr(v.get("inputs"),1,4):
+            if not isinstance(item,dict):raise ValueError("invalid input")
+            i=ident(item.get("id"))
+            lo,hi,step,value=[number(item.get(k)) for k in ("min","max","step","value")]
+            if i in ids or not lo<hi or not 0<step<=hi-lo or not lo<=value<=hi:raise ValueError("invalid slider")
+            ids.add(i);inputs.append({"id":i,"label":text(item.get("label"),120),"min":lo,"max":hi,"step":step,"value":value})
+        out.update(inputs=inputs,expression=expression(v.get("expression"),ids),unit=text(v.get("unit",""),32,True))
+        return out
+    elif kind=="memory":
+        out["body"]=text(v.get("body"),500)
         return out
     elif kind=="document":
         out["body"]=text(v.get("body"),12000,True)
