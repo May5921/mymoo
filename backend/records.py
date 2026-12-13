@@ -1,0 +1,58 @@
+"""Memo-inspired personal records, separate from chat history and work artifacts."""
+import secrets, time, re
+from datetime import date
+from .storage import Conflict
+
+FIELDS=("id","kind","title","body","date","time","end_time","done","origin","revision","updated")
+SELECT="SELECT id,kind,title,body,day,start_time,end_time,done,origin,rev,updated FROM personal_records"
+def row(r):
+    result=dict(zip(FIELDS,r));result["done"]=bool(result["done"]);return result
+def listing(store,uid):
+    with store.db() as c:
+        return [row(r) for r in c.execute(SELECT+" WHERE uid=? ORDER BY updated DESC,id DESC",(uid,))]
+def validate(p):
+    kind=p.get("kind")
+    if kind not in ("note","task","event"):raise ValueError("无效记录类型")
+    title,body=p.get("title",""),p.get("body","")
+    if not isinstance(title,str) or len(title)>160 or not isinstance(body,str) or len(body.encode())>512*1024:raise ValueError("标题或正文超出限制")
+    if kind=="note":
+        if not body.strip():raise ValueError("笔记不能为空")
+        title=(title.strip() or body.strip().splitlines()[0])[:160]
+    elif not title.strip():raise ValueError("请填写事项标题")
+    day,start,end=p.get("date",""),p.get("time",""),p.get("end_time","")
+    if not all(isinstance(x,str) for x in (day,start,end)):raise ValueError("无效日期或时间")
+    if day:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}",day):raise ValueError("无效日期")
+        date.fromisoformat(day)
+    for t in (start,end):
+        if t and not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d",t):raise ValueError("无效时间")
+    if kind=="event" and not day:raise ValueError("日程需要日期")
+    if start and not day or end and (not start or end<=start):raise ValueError("时间范围无效")
+    if kind=="note" and (day or start or end):raise ValueError("笔记不需要日期")
+    done=p.get("done",False)
+    if type(done) is not bool or (kind!="task" and done):raise ValueError("无效完成状态")
+    origin=p.get("origin","手动")
+    if origin not in ("手动","对话","导入"):raise ValueError("无效来源")
+    return kind,title.strip(),body,day,start,end,int(done),origin
+def save(store,uid,p):
+    values=validate(p);mid=p.get("id");rev=p.get("revision");now=int(time.time()*1000)
+    with store.db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        if mid is None:
+            if c.execute("SELECT count(*) FROM personal_records WHERE uid=?",(uid,)).fetchone()[0]>=300:raise ValueError("记录已达 300 项上限")
+            mid=secrets.token_hex(16);rev=0;old_size=0
+        else:
+            if not isinstance(mid,str) or type(rev) is not int:raise ValueError("无效记录版本")
+            old=c.execute("SELECT rev,kind,length(CAST(body AS BLOB)) FROM personal_records WHERE uid=? AND id=?",(uid,mid)).fetchone()
+            if not old or old[0]!=rev:raise Conflict("记录已更改，请重新读取")
+            if old[1]!=values[0]:raise ValueError("不能更改记录类型")
+            old_size=old[2];rev+=1
+        total=c.execute("SELECT coalesce(sum(length(CAST(body AS BLOB))),0) FROM personal_records WHERE uid=?",(uid,)).fetchone()[0]
+        if total-old_size+len(values[2].encode())>8*1024*1024:raise ValueError("记录存储空间已满")
+        c.execute("INSERT INTO personal_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid,id) DO UPDATE SET title=excluded.title,body=excluded.body,day=excluded.day,start_time=excluded.start_time,end_time=excluded.end_time,done=excluded.done,origin=excluded.origin,rev=excluded.rev,updated=excluded.updated",(uid,mid,*values,rev,now))
+        return row(c.execute(SELECT+" WHERE uid=? AND id=?",(uid,mid)).fetchone())
+def delete(store,uid,p):
+    mid,rev=p.get("id"),p.get("revision")
+    if not isinstance(mid,str) or type(rev) is not int:raise ValueError("无效记录版本")
+    with store.db() as c:
+        if not c.execute("DELETE FROM personal_records WHERE uid=? AND id=? AND rev=?",(uid,mid,rev)).rowcount:raise Conflict("记录已更改或不存在")

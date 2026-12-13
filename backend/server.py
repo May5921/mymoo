@@ -2,7 +2,7 @@
 import hmac, json, os, threading, mimetypes, logging, time
 from http.cookies import SimpleCookie, CookieError
 from .storage import Store, Conflict
-from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox
+from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -82,6 +82,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200,{"imageGeneration":bool(imagegen.config()),"webRead":bool(research.search.TAVILY_KEY)})
             if path=="/api/memory":
                 return self.json(200,memory.view(STORE,user["id"]))
+            if path=="/api/records":
+                return self.json(200,{"items":records.listing(STORE,user["id"])})
             if path=="/api/artifacts":
                 return self.json(200,{"items":artifacts.listing(STORE,user["id"])})
             if path.startswith("/api/artifacts/"):
@@ -130,6 +132,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(200,{"ok":True},self.cookie(""))
         if path=="/api/memory":
             try:return self.json(200,memory.change(STORE,user["id"],self.payload(8192)))
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+        if path in ("/api/records/save","/api/records/delete"):
+            try:
+                p=self.payload(768*1024)
+                if path.endswith("/save"):return self.json(200,records.save(STORE,user["id"],p))
+                records.delete(STORE,user["id"],p)
+                return self.json(200,{"ok":True})
+            except Conflict as exc:return self.json(409,{"error":str(exc)})
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path in ("/api/artifacts/save","/api/artifacts/delete"):
             try:
