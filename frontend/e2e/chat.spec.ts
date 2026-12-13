@@ -1,0 +1,46 @@
+import {test,expect} from "@playwright/test";
+test.beforeEach(async({page})=>{
+ await page.route("**/api/**",async route=>{
+  const request=route.request(),path=new URL(request.url()).pathname;
+  const data=(value:unknown)=>route.fulfill({json:value});
+  if(path==="/api/auth")return data({user:{id:"test",username:"may"},singleUser:true,registration:false});
+  if(path==="/api/config")return data({available:true,vision:true,search:true});
+  if(path==="/api/capabilities")return data({imageGeneration:false,webRead:true});
+  if(path==="/api/threads")return data(request.method()==="POST"?{revision:1}:{revision:0,threads:[]});
+  if(path==="/api/artifacts")return data({items:[]});
+  if(path==="/api/memory")return data({enabled:false,items:[]});
+  if(path==="/api/chat")return route.fulfill({contentType:"application/x-ndjson",body:[
+   {type:"status",text:"正在搜索"},
+   {type:"sources",items:[{id:"1",title:"测试来源",url:"https://example.com",snippet:"测试摘要",provider:"Test"}]},
+   {type:"delta",text:"回答 [1]\n\n\x60\x60\x60python\nprint(1)\n\x60\x60\x60"},
+   {type:"component",item:{type:"calculator",title:"费用计算",inputs:[{id:"x",label:"数量",min:1,max:10,step:1,value:2}],expression:{op:"mul",args:[{ref:"x"},3]},unit:"元"}},
+   {type:"done"}
+  ].map(x=>JSON.stringify(x)).join("\n")+"\n"});
+  return route.fulfill({status:404,json:{error:"not mocked"}});
+ });
+ await page.goto("/");
+});
+test("personal chat, citation and calculation",async({page})=>{
+ const input=page.getByRole("textbox",{name:"消息",exact:true});
+ await expect(input).toBeVisible();
+ await input.fill("测试问题");
+ await page.getByRole("button",{name:"发送",exact:true}).click();
+ await expect(page.getByText("回答",{exact:false}).first()).toBeVisible();
+ await page.getByRole("button",{name:"查看来源 1"}).click();
+ await expect(page.getByRole("dialog",{name:"来源详情"})).toContainText("测试摘要");
+ await page.getByRole("dialog",{name:"来源详情"}).getByRole("button",{name:"关闭"}).click();
+ await expect(page.getByRole("button",{name:"复制代码"})).toBeVisible();
+ await expect(page.locator(".calc-result")).toContainText("6");
+ await page.getByRole("slider").fill("5");
+ await expect(page.locator(".calc-result")).toContainText("15");
+ await page.getByRole("button",{name:"在工作区打开代码"}).click();
+ await expect(page.getByRole("textbox",{name:"文档内容"})).toHaveValue("print(1)");
+});
+test("mobile/desktop drafts do not vanish after reload",async({page})=>{
+ const input=page.getByRole("textbox",{name:"消息",exact:true});
+ await input.fill("未发送草稿");
+ await expect(input).toHaveValue("未发送草稿");
+ await expect.poll(()=>page.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith("may:drafts:")&&localStorage.getItem(k)?.includes("未发送草稿")))).toBeTruthy();
+ await page.reload();
+ await expect(input).toHaveValue("未发送草稿");
+});
