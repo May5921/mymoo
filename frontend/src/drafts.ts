@@ -1,0 +1,17 @@
+import type {DocFile} from "./files";
+export type Draft={input:string;attachments:string[];files:DocFile[]};
+export type Drafts=Record<string,Draft>;
+export function loadDrafts(key:string):Drafts{
+ try{
+  const raw=JSON.parse(localStorage.getItem(key)||"{}"),out:Drafts={};
+  for(const [id,item] of Object.entries(raw).slice(0,200)){
+   if(!/^[a-zA-Z0-9_-]{1,100}$/.test(id)||!item||typeof item!=="object")continue;
+   const d=item as Draft;
+   if(typeof d.input!=="string"||!Array.isArray(d.attachments)||!Array.isArray(d.files))continue;
+   const images=d.attachments.filter(x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x)).slice(0,4);
+   const files=d.files.filter(x=>x&&typeof x.name==="string"&&typeof x.id==="string"&&/^[a-f0-9]{64}$/.test(x.id)).slice(0,4);
+   if(d.input||images.length||files.length)out[id]={input:d.input,attachments:images,files};
+  }
+  return out;
+ }catch{return {}}
+}

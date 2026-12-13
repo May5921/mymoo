@@ -2,7 +2,7 @@
 import hmac, json, os, threading, mimetypes, logging, time
 from http.cookies import SimpleCookie, CookieError
 from .storage import Store, Conflict
-from . import images as im, memory, context, planner, ui, documents
+from . import images as im, memory, context, planner, ui, documents, artifacts
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -76,6 +76,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200,{"available":bool(DEFAULT_MODEL and (DEFAULT_MODEL.get("key") or DEFAULT_MODEL.get("allow_no_key"))),"vision":bool(DEFAULT_MODEL and DEFAULT_MODEL.get("vision") is True),"search":search_ready()})
             if path=="/api/memory":
                 return self.json(200,memory.view(STORE,user["id"]))
+            if path=="/api/artifacts":
+                return self.json(200,{"items":artifacts.listing(STORE,user["id"])})
+            if path.startswith("/api/artifacts/"):
+                item=artifacts.get(STORE,user["id"],path.rsplit("/",1)[-1])
+                return self.json(200,item) if item else self.json(404,{"error":"文档不存在"})
             if path.startswith("/api/files/"):
                 row=documents.get(STORE,user["id"],path.rsplit("/",1)[-1])
                 if not row:return self.json(404,{"error":"文件不存在"})
@@ -118,6 +123,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(200,{"ok":True},self.cookie(""))
         if path=="/api/memory":
             try:return self.json(200,memory.change(STORE,user["id"],self.payload(8192)))
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+        if path in ("/api/artifacts/save","/api/artifacts/delete"):
+            try:
+                p=self.payload(768*1024)
+                if path.endswith("/save"):return self.json(200,artifacts.save(STORE,user["id"],p))
+                artifacts.delete(STORE,user["id"],p)
+                return self.json(200,{"ok":True})
+            except Conflict as exc:return self.json(409,{"error":str(exc)})
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path=="/api/files":
             if not FILE_SLOTS.acquire(blocking=False):return self.json(429,{"error":"文件正在处理中，请稍后重试"})

@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {Copy,Check,BarChart3,FileText} from "lucide-react";
+import {Copy,Check,BarChart3,FileText,FolderOpen} from "lucide-react";
 type Option={id:string;label:string};
 type Field={id:string;label:string;type:"text"|"number"|"select"|"checkbox";required:boolean;options?:string[]};
 type Choice={type:"choice";title:string;options:Option[];multiple:boolean;submit:string};
@@ -8,15 +8,15 @@ type Form={type:"form";title:string;fields:Field[];submit:string};
 type Chart={type:"chart";title:string;kind:"bar"|"line";unit:string;data:{label:string;value:number}[]};
 type Document={type:"document";title:string;body:string;submit:string};
 export type Component=Choice|Checklist|Form|Chart|Document;
-type Props={item:Component;disabled:boolean;onSubmit:(value:string)=>void};
+type Props={item:Component;disabled:boolean;onSubmit:(value:string)=>void;onOpenDocument?:(seed:{title:string;body:string;language:"markdown"})=>void};
 const encode=(title:string,value:unknown)=>"关于「"+title+"」，我的提交如下：\n"+JSON.stringify(value,null,2);
-export function ComponentView({item,disabled,onSubmit}:Props){
+export function ComponentView({item,disabled,onSubmit,onOpenDocument}:Props){
  switch(item.type){
   case "choice":return <Choices item={item} disabled={disabled} onSubmit={onSubmit}/>;
   case "checklist":return <Choices item={item} disabled={disabled} onSubmit={onSubmit}/>;
   case "form":return <Fields item={item} disabled={disabled} onSubmit={onSubmit}/>;
   case "chart":return <ChartView item={item}/>;
-  case "document":return <DocumentView item={item} disabled={disabled} onSubmit={onSubmit}/>;
+  case "document":return <DocumentView item={item} disabled={disabled} onSubmit={onSubmit} onOpenDocument={onOpenDocument}/>;
   default:return null;
  }
 }
@@ -37,11 +37,11 @@ function Fields({item,disabled,onSubmit}:{item:Form;disabled:boolean;onSubmit:Pr
  {item.fields.map(f=>f.type==="checkbox"?<label key={f.id} className="gen-check"><input type="checkbox" checked={values[f.id]===true} required={f.required} disabled={disabled} onChange={e=>setValues(p=>({...p,[f.id]:e.target.checked}))}/><span>{f.label}{f.required?" *":""}</span></label>:<label key={f.id}>{f.label}{f.required?" *":""}{f.type==="select"?<select value={String(values[f.id]??"")} required={f.required} disabled={disabled} onChange={e=>setValues(p=>({...p,[f.id]:e.target.value}))}><option value="">请选择</option>{f.options?.map(x=><option key={x} value={x}>{x}</option>)}</select>:<input type={f.type} step={f.type==="number"?"any":undefined} maxLength={f.type==="text"?1000:undefined} required={f.required} disabled={disabled} value={String(values[f.id]??"")} onChange={e=>setValues(p=>({...p,[f.id]:e.target.value}))}/>}</label>)}
  <button className="gen-submit" disabled={disabled||invalid}>{item.submit}</button></form></section>
 }
-function DocumentView({item,disabled,onSubmit}:{item:Document;disabled:boolean;onSubmit:Props["onSubmit"]}){
+function DocumentView({item,disabled,onSubmit,onOpenDocument}:{item:Document;disabled:boolean;onSubmit:Props["onSubmit"];onOpenDocument:Props["onOpenDocument"]}){
  const [body,setBody]=useState(item.body);const [copied,setCopied]=useState(false);const [error,setError]=useState("");
  async function copy(){try{await navigator.clipboard.writeText(body);setCopied(true);setError("");window.setTimeout(()=>setCopied(false),1500)}catch{setError("复制失败，请手动选择文字")}}
  function download(){const url=URL.createObjectURL(new Blob([body],{type:"text/markdown;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="may-document.md";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
- return <section className="gen-component"><div className="gen-heading"><FileText size={17}/><h4>{item.title}</h4><button className="icon" type="button" aria-label="复制文档" onClick={()=>void copy()}>{copied?<Check size={17}/>:<Copy size={17}/>}</button></div><textarea className="gen-document" aria-label={item.title} rows={Math.min(12,Math.max(5,body.split("\n").length+1))} maxLength={12000} value={body} onChange={e=>setBody(e.target.value)}/>{error&&<p className="error">{error}</p>}<div className="gen-footer"><button className="outline" onClick={download}>下载 Markdown</button><button className="gen-submit" disabled={disabled||!body.trim()} onClick={()=>onSubmit("关于「"+item.title+"」，以下是我修改后的文档：\n"+body)}>{item.submit}</button></div><p className="muted gen-note">修改仅在当前页面保留，提交后作为下一条消息保存。</p></section>
+ return <section className="gen-component"><div className="gen-heading"><FileText size={17}/><h4>{item.title}</h4><button className="icon" type="button" aria-label="复制文档" onClick={()=>void copy()}>{copied?<Check size={17}/>:<Copy size={17}/>}</button></div><textarea className="gen-document" aria-label={item.title} rows={Math.min(12,Math.max(5,body.split("\n").length+1))} maxLength={12000} value={body} onChange={e=>setBody(e.target.value)}/>{error&&<p className="error">{error}</p>}<div className="gen-footer">{onOpenDocument&&<button className="outline" onClick={()=>onOpenDocument({title:item.title,body,language:"markdown"})}><FolderOpen size={15}/>工作区</button>}<button className="outline" onClick={download}>下载 Markdown</button><button className="gen-submit" disabled={disabled||!body.trim()} onClick={()=>onSubmit("关于「"+item.title+"」，以下是我修改后的文档：\n"+body)}>{item.submit}</button></div><p className="muted gen-note">修改仅在当前页面保留，提交后作为下一条消息保存。</p></section>
 }
 function ChartView({item}:{item:Chart}){
  const vals=item.data.map(d=>d.value);
