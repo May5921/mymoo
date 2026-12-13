@@ -11,7 +11,12 @@ class Upstream(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type","text/event-stream")
         self.end_headers()
-        for text in ("生产包","测试通过"):
+        question=data["messages"][-1]["content"]
+        if isinstance(question,str) and "排版验收" in question:
+            fixture="# 聊天排版验收\n\n普通段落需要清晰易读，重点信息使用 **加粗**，而不是每句话都单独加标题。\n\n## 内容结构\n\n- 列表第一项：信息分组。\n- 列表第二项：保留适当行距。\n\n| 项目 | 数值 |\n| --- | ---: |\n| 响应 | 120 ms |\n| 精度 | 98.5% |\n\n行内公式 \\(E=mc^2\\)，独立公式：\n\n\\[\\frac{1}{n}\\sum_{i=1}^{n}x_i\\]\n\n## 代码示例\n\n"+chr(96)*3+"python\nfor i in range(3):\n    print(i)\n"+chr(96)*3+"\n\n排版验收结束。"
+            chunks=[fixture[i:i+19] for i in range(0,len(fixture),19)]
+        else:chunks=("生产包","测试通过")
+        for text in chunks:
             self.wfile.write(("data: "+json.dumps({"choices":[{"delta":{"content":text}}]},ensure_ascii=False)+"\n\n").encode())
             self.wfile.flush()
         self.wfile.write(b"data: [DONE]\n\n")

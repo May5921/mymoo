@@ -39,3 +39,23 @@ test("production subpath uses its own assets and API; capture real browser views
  await page.screenshot({path:testInfo.outputPath("tools.png"),animations:"disabled"});
  expect(bad).toEqual([]);
 });
+
+test("rich answer and multiline composer render at production widths",async({page},testInfo)=>{
+ await page.goto("http://may.test:4182/may-ai/");
+ await page.getByRole("button",{name:"新对话",exact:true}).last().click();
+ const input=page.getByRole("textbox",{name:"消息",exact:true});
+ await input.fill("排版验收\n请展示标题、段落、表格、公式和代码。\n保留缩进：\n    示例");
+ await expect(page.locator(".compose-line.expanded")).toBeVisible();
+ await page.screenshot({path:testInfo.outputPath("multiline-input.png"),animations:"disabled"});
+ await page.getByRole("button",{name:"发送",exact:true}).click();
+ await expect(page.getByText("排版验收结束。",{exact:true})).toBeVisible();
+ await expect(page.locator(".katex")).toHaveCount(2);
+ await expect(page.locator(".markdown table")).toBeVisible();
+ await expect(page.getByRole("button",{name:"复制代码"})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+ const scroll=page.locator(".conversation");
+ await scroll.evaluate(n=>{n.scrollTop=0});
+ await page.screenshot({path:testInfo.outputPath("rich-answer-top.png"),animations:"disabled"});
+ await scroll.evaluate(n=>{n.scrollTop=n.scrollHeight});
+ await page.screenshot({path:testInfo.outputPath("rich-answer-bottom.png"),animations:"disabled"});
+});

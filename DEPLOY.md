@@ -114,3 +114,7 @@ CI 在构建后运行 npm run test:production，使用临时数据库与本机�
 ## 子路径部署（v0.14.1）
 
 若在 `/may-ai/` 部署，完整反代该目录及其 API、assets；Nginx `location = /may-ai { return 308 /may-ai/; }`，`location ^~ /may-ai/ { proxy_pass http://127.0.0.1:8765/; proxy_buffering off; proxy_request_buffering off; proxy_read_timeout 180s; client_max_body_size 6m; gzip off; }`，并在此位置配置访问控制（个人模式不可向公众开放）。结尾斜杠必须保留，不能让其他项目的根 `/api/` 或 `/assets/` 接管。重新构建；保留已有数据库。测试 `/may-ai/api/auth`、`/may-ai/api/config` 及页面引用的 `/may-ai/assets/`。CI 截图可在运行详情下载，使用测试数据，不能当成线上实拍。
+
+## v0.14.2 视觉验收
+
+CI 截图包含首页、短聊天、工具菜单、多行输入、长回复顶部/底部。检查手机及桌面；另在真实手机键盘和真实模型下验收。不得把模拟回复当作实际模型质量证明。

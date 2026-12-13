@@ -40,3 +40,22 @@
  .may-add-menu{max-height:min(340px,calc(var(--may-visible-height,100dvh) * .45))}
  .app .sidebar{top:var(--may-visible-top,0px);height:var(--may-visible-height,100dvh);bottom:auto}
 }
+
+/* v0.14.2: production screenshot audit. */
+.desktop-thread-title{display:none;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;color:var(--muted);font-weight:500}
+@media(min-width:701px){.app>main>header .chat-brand{display:none}.desktop-thread-title{display:block}.app>main>header{padding:0 20px}.sidebar .new{margin-bottom:15px}.history-title{padding-left:10px}.history-row .history-more{opacity:0}.history-row:hover .history-more,.history-row.selected .history-more,.history-row:focus-within .history-more{opacity:1}}
+.history-row{border-radius:6px}.history-title{font-size:14px}.side-settings+.side-settings{margin-top:0}
+.message.user{margin-bottom:16px}.user-message .user-actions{margin-top:2px}.user-message .user-actions .icon{width:29px;height:29px}
+@media(min-width:701px) and (hover:hover){.user-message .user-actions{opacity:0;transition:opacity .12s}.user-message:hover .user-actions,.user-message:focus-within .user-actions{opacity:1}}
+@media(max-width:700px){.user-actions .user-edit{display:none}.user-message .user-actions .icon{width:32px;height:29px}.user-message{max-width:91%}.app>main>header .product-brand{gap:6px}.chat-brand b{font-size:18px}.assistant-label{margin-bottom:7px}.message.user{margin-bottom:13px}}
+.compose-line{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:end}
+.compose-line.expanded{position:relative;display:grid;grid-template-columns:1fr}
+.compose-line.expanded .may-add{position:absolute;left:7px;bottom:7px;z-index:1;width:36px;height:36px;margin:0;background:#f3f4f5}
+.compose-line.expanded .composebox{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;min-height:84px;padding:8px 7px 7px 12px;border-radius:20px}
+.compose-line.expanded textarea{grid-column:1/-1;width:100%;min-height:52px;padding:4px 3px 7px}
+.compose-line.expanded .send{grid-column:2;justify-self:end}.compose-line.expanded .voice-input{grid-column:1;justify-self:end}
+.compose-line:not(.expanded) .composebox textarea{min-width:0}
+.composebox textarea{max-height:176px;scrollbar-width:thin}
+.composer-wrap{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.markdown .code-frame{max-width:100%}.markdown table{font-size:14px}.markdown th{font-weight:600;background:#f7f8fa}.markdown hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+@media(max-width:360px){.compose-line{grid-template-columns:38px minmax(0,1fr);gap:5px}.compose-line:not(.expanded) .may-add{width:38px;height:38px}.messages{padding-left:13px;padding-right:13px}}

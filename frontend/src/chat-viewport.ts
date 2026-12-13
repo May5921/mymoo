@@ -23,6 +23,6 @@ export function useChatScroll(active:string,hasMessages:boolean,container:RefObj
   const observer=typeof ResizeObserver==="function"?new ResizeObserver(adjust):null;observer?.observe(n);if(c)observer?.observe(c);window.addEventListener("resize",adjust);adjust();
   return()=>{cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener("resize",adjust)}
  },[active,hasMessages,container,content]);
- function followLatest(){follow.current=true;setShowBottom(false)}
+ function followLatest(){follow.current=true;positions.current.set(active,{top:container.current?.scrollTop||0,follow:true});setShowBottom(false)}
  return {showBottom,onScroll,bottom,followLatest}
 }
