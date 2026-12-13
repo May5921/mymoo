@@ -36,6 +36,7 @@ test("production subpath uses its own assets and API; capture real browser views
  await page.screenshot({path:testInfo.outputPath("chat.png"),animations:"disabled"});
  await page.getByRole("button",{name:"添加内容或工具"}).click();
  await expect(page.getByRole("group",{name:"添加内容与工具"})).toBeVisible();
+ await expect(page.getByRole("group",{name:"添加内容与工具"})).toHaveCSS("opacity","1");
  await page.screenshot({path:testInfo.outputPath("tools.png"),animations:"disabled"});
  expect(bad).toEqual([]);
 });
@@ -58,4 +59,27 @@ test("rich answer and multiline composer render at production widths",async({pag
  await page.screenshot({path:testInfo.outputPath("rich-answer-top.png"),animations:"disabled"});
  await scroll.evaluate(n=>{n.scrollTop=n.scrollHeight});
  await page.screenshot({path:testInfo.outputPath("rich-answer-bottom.png"),animations:"disabled"});
+});
+
+
+test("composer stays stable at wrap boundary and after viewport resize",async({page},testInfo)=>{
+ await page.goto("http://may.test:4182/may-ai/");
+ await page.getByRole("button",{name:"新对话",exact:true}).last().click();
+ const input=page.getByRole("textbox",{name:"消息",exact:true});
+ const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));
+ await input.fill("短消息");await expect(page.locator(".compose-line")).not.toHaveClass(/expanded/);
+ const wrapped="中文输入边界测试".repeat(8);
+ await input.fill(wrapped);
+ await expect(input).toHaveValue(wrapped);
+ const line=page.locator(".compose-line");
+ const before=await line.getAttribute("class");
+ await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+ expect(await line.getAttribute("class")).toBe(before);
+ await input.fill("第一行\n    第二行\n"+"长文本".repeat(150));
+ await expect(line).toHaveClass(/expanded/);
+ const original=page.viewportSize()!;await page.setViewportSize({width:original.width,height:Math.min(original.height,400)});
+ await expect(page.getByRole("button",{name:"发送",exact:true})).toBeInViewport();
+ await page.screenshot({path:testInfo.outputPath("short-viewport-draft.png"),animations:"disabled"});
+ await page.setViewportSize(original);await input.fill("短消息");await expect(line).not.toHaveClass(/expanded/);
+ expect(errors).toEqual([]);
 });

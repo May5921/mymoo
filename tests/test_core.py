@@ -18,6 +18,15 @@ class CoreTest(unittest.TestCase):
     def test_reasoning_not_exposed(self):
         r=Response(b'data: {"choices":[{"delta":{"reasoning_content":"secret"}}]}\ndata: [DONE]\n')
         self.assertEqual(list(read_response(r)),[{"type":"transport","mode":"sse"}])
+    def test_length_limit_preserves_partial_reply(self):
+        r=Response(b'data: {"choices":[{"delta":{"content":"partial"},"finish_reason":"length"}]}\n\n')
+        events=read_response(r)
+        self.assertEqual(next(events),{"type":"transport","mode":"sse"})
+        self.assertEqual(next(events),{"type":"delta","text":"partial"})
+        with self.assertRaisesRegex(ModelError,"输出长度上限"):next(events)
+    def test_oversized_event(self):
+        r=Response(b'data: {"choices":[]}\n\n'+b'data: '+b'x'*2097152+b'\n')
+        with self.assertRaisesRegex(ModelError,"响应过长"):list(read_response(r))
     def test_user_role(self):
         with self.assertRaises(ValueError): validate_messages([{"role":"system","content":"x"}])
         self.assertEqual(validate_messages([{"role":"user","content":"hello"}]),[{"role":"user","content":"hello"}])

@@ -48,7 +48,7 @@ def read_response(response):
         from itertools import chain
         yield {"type":"transport","mode":"sse"}
         finished=False;total=0
-        for line in chain((first,),response):
+        for line in chain((first,),iter(lambda:response.readline(2097153),b"")):
             if len(line)>2097152:raise ModelError("响应过长")
             line=line.lstrip(b"\xef\xbb\xbf \t\r\n")
             if not line.startswith(b"data:"):continue
@@ -64,12 +64,15 @@ def read_response(response):
             if not isinstance(choices,list) or not isinstance(choices[0],dict):raise ModelError("模型响应格式异常")
             choice=choices[0];delta=choice.get("delta") or {}
             if not isinstance(delta,dict):raise ModelError("模型增量格式异常")
-            if choice.get("finish_reason"):finished=True
+            reason=choice.get("finish_reason")
+            if reason:finished=True
             chunk=content_text(delta.get("content"))
             if chunk:
                 total+=len(chunk)
                 if total>200000:raise ModelError("回复过长")
                 yield {"type":"delta","text":chunk}
+            if reason=="length":raise ModelError("模型达到输出长度上限，已保留部分回复")
+            if reason=="content_filter":raise ModelError("模型未能完整返回回复")
         if not finished:raise ModelError("模型连接提前结束")
     else:
         yield {"type":"transport","mode":"json"}

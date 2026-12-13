@@ -242,7 +242,29 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   setThreads(p=>[...imported,...p]);setNotice("旧记录已加入，等待同步");setSettings(false);
  }
  useEffect(()=>{setAddOpen(false);setImageMode(false);setMore(null);setEdit(null);composing.current=false},[active]);
- useLayoutEffect(()=>{const n=textarea.current;if(!n)return;n.style.height="auto";const height=n.scrollHeight;n.style.height=Math.min(height,176)+"px";const expand=input.includes("\n")||height>54||input.length>85;setExpandedComposer(old=>old===expand?old:expand)},[input,active,expandedComposer]);
+ useLayoutEffect(()=>{
+  const n=textarea.current,line=n?.closest(".compose-line");if(!n||!line)return;
+  let width=-1;
+  function measure(){
+   if(!n||!line)return;
+   const wasExpanded=line.classList.contains("expanded"),scrollTop=n.scrollTop;
+   // Always measure at the compact width, not the width produced by the previous decision.
+   line.classList.remove("expanded");n.style.height="auto";
+   const expand=n.value.includes("\n")||n.scrollHeight>54;
+   line.classList.toggle("expanded",expand);
+   n.style.height="auto";n.style.height=Math.min(n.scrollHeight,176)+"px";
+   n.scrollTop=scrollTop;
+   // Restore React's current class until its synchronous layout-state update.
+   line.classList.toggle("expanded",wasExpanded);
+   setExpandedComposer(old=>old===expand?old:expand);
+  }
+  measure();
+  const resize=()=>{const next=line.getBoundingClientRect().width;if(next!==width){width=next;measure()}};
+  width=line.getBoundingClientRect().width;
+  const observer=typeof ResizeObserver==="function"?new ResizeObserver(resize):null;
+  observer?.observe(line);window.addEventListener("resize",resize);
+  return()=>{observer?.disconnect();window.removeEventListener("resize",resize)};
+ },[input,active,expandedComposer,busy,speechAvailable]);
  useEffect(()=>{if(!addOpen)return;const close=(e:PointerEvent)=>{if(e.target instanceof Element&&!e.target.closest(".may-add-menu,.may-add"))setAddOpen(false)};document.addEventListener("pointerdown",close,true);return()=>document.removeEventListener("pointerdown",close,true)},[addOpen]);
  const mutate=(id:string,fn:(t:Thread)=>Thread)=>setThreads(prev=>prev.map(t=>t.id===id?fn(t):t));
  const patch=(tid:string,mid:string,fn:(m:Message)=>Message)=>mutate(tid,t=>({...t,messages:t.messages.map(m=>m.id===mid?fn(m):m)}));
@@ -286,8 +308,8 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
     else if(e.type==="done")done=true;
    }
    try{
-    while(true){const next=await reader.read();if(next.done)break;buffer+=decoder.decode(next.value,{stream:true});let i:number;while((i=buffer.indexOf("\n"))>=0){receive(buffer.slice(0,i));buffer=buffer.slice(i+1)}}
-    buffer+=decoder.decode();if(buffer.trim())receive(buffer);
+    while(!done){const next=await reader.read();if(next.done)break;buffer+=decoder.decode(next.value,{stream:true});let i:number;while(!done&&(i=buffer.indexOf("\n"))>=0){receive(buffer.slice(0,i));buffer=buffer.slice(i+1)}}
+    if(!done){buffer+=decoder.decode();if(buffer.trim())receive(buffer);}
     if(!done)throw Error("连接提前结束，请重试");
     if(!reply.trim()&&!componentsReceived)throw Error("模型没有返回正文，请重试");
    }finally{flush();await reader.cancel().catch(()=>{});reader.releaseLock()}
