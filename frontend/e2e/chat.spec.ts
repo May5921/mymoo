@@ -67,6 +67,7 @@ test("opens without secure-context randomUUID or modern Object.hasOwn",async({pa
  await page.addInitScript(()=>{
   Object.defineProperty(Crypto.prototype,"randomUUID",{value:undefined,configurable:true});
   Object.defineProperty(Object,"hasOwn",{value:undefined,configurable:true});
+  Object.defineProperty(Array.prototype,"at",{value:undefined,configurable:true});
  });
  await page.reload();
  const input=page.getByRole("textbox",{name:"消息",exact:true});
