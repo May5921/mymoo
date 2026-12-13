@@ -1,5 +1,5 @@
 """Same-origin personal AI server. Model keys never leave the backend."""
-import hmac, json, os, threading, mimetypes, logging, time
+import hmac, json, os, threading, mimetypes, logging, time, gzip, re
 from http.cookies import SimpleCookie, CookieError
 from .storage import Store, Conflict
 from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets
@@ -30,11 +30,17 @@ class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
         self.connection.settimeout(120)
-    def send_data(self,status,body,ctype="application/json; charset=utf-8",cookie=None,download=None):
+    def send_data(self,status,body,ctype="application/json; charset=utf-8",cookie=None,download=None,cache="no-store"):
+        compressible=not download and (ctype.startswith(("text/","application/json","application/javascript","image/svg+xml")))
+        accepts=any(part.strip().split(";")[0].strip()=="gzip" and not re.search(r";\s*q=0(?:\.0+)?\s*$",part) for part in self.headers.get("Accept-Encoding","").split(","))
+        compressed=compressible and accepts and len(body)>1024
+        if compressed:body=gzip.compress(body,compresslevel=4,mtime=0)
         self.send_response(status)
         self.send_header("Content-Type",ctype)
         self.send_header("Content-Length",str(len(body)))
-        self.send_header("Cache-Control","no-store")
+        self.send_header("Cache-Control",cache)
+        if compressible:self.send_header("Vary","Accept-Encoding")
+        if compressed:self.send_header("Content-Encoding","gzip")
         self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Referrer-Policy","no-referrer")
         if cookie: self.send_header("Set-Cookie",cookie)
@@ -119,7 +125,8 @@ class Handler(BaseHTTPRequestHandler):
         if not file.is_relative_to(ROOT.resolve()) or not file.is_file():
             return self.json(404,{"error":"页面不存在，请先构建前端"})
         mime={".js":"application/javascript; charset=utf-8",".mjs":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".html":"text/html; charset=utf-8",".svg":"image/svg+xml"}.get(file.suffix.lower(),mimetypes.guess_type(file)[0] or "application/octet-stream")
-        self.send_data(200,file.read_bytes(),mime)
+        hashed=file.parent==ROOT.resolve()/"assets" and bool(re.search(r"-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$",file.name))
+        self.send_data(200,file.read_bytes(),mime,cache="public, max-age=31536000, immutable" if hashed else "no-store")
     def do_POST(self):
         if self.headers.get("X-May-Request")!="1" or not self.headers.get("Content-Type","").startswith("application/json"):
             return self.json(403,{"error":"无效请求来源"})

@@ -137,13 +137,14 @@ test("opens a fresh chat despite a malformed historical interactive message",asy
 });
 
 
-test("first-paint May logo disappears when connection completes",async({page})=>{
+test("first-paint shell is visible before slow authentication completes",async({page})=>{
  let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve});
  await page.route("**/api/auth",async route=>{await gate;await route.fulfill({json:{user:{id:"test",username:"may"},singleUser:true,registration:false}})});
  try{
   await page.reload({waitUntil:"domcontentloaded"});
-  await expect(page.locator("#may-splash")).toBeVisible();
-  await expect(page.locator("#may-splash svg path")).toHaveCount(1);
+  await expect(page.locator(".startup-chat")).toBeVisible();
+  await expect(page.locator("#may-splash")).toHaveCount(0);
+  await expect(page.getByRole("textbox",{name:"连接中，暂不能发送"})).toBeDisabled();
  }finally{release()}
  await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
  await expect(page.locator("#may-splash")).toHaveCount(0);

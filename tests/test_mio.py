@@ -23,7 +23,7 @@ class MioTest(unittest.TestCase):
         from pathlib import Path
         from backend.storage import Store
         with tempfile.TemporaryDirectory() as d:
-            store=Store(Path(d)/"test.db");u=store.owner()["id"]
+            store=Store(Path(d)/"test.db");u=store.bootstrap_personal()["id"]
             v=store.create("other","longpassword")["id"]
             def article(i,title):
                 return {"id":str(i),"title":title,"summary":"","sourceUrl":"https://example.org/"+str(i),"source":"source","publishedAt":"2026-12-14","category":"AI","cover":""}
