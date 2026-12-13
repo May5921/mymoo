@@ -37,6 +37,12 @@ def validate_threads(threads):
             mids.add(m["id"])
             for k in ("model","error"):
                 if k in m and (not isinstance(m[k],str) or len(m[k])>300): raise ValueError("无效的消息属性")
+            if "versions" in m:
+                versions=m["versions"]
+                if m["role"]!="assistant" or not isinstance(versions,list) or len(versions)>4 or type(m.get("version")) is not int or not 0<=m["version"]<=len(versions):raise ValueError("无效回复版本")
+                for v in versions:
+                    if not isinstance(v,dict) or not isinstance(v.get("content"),str) or len(v["content"])>200000:raise ValueError("无效回复版本内容")
+                    if "components" in v:v["components"]=validate_many(v["components"])
             if "components" in m:
                 if m["role"]!="assistant":raise ValueError("无效交互组件")
                 m["components"]=validate_many(m["components"])
