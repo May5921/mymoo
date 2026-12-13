@@ -17,6 +17,9 @@ test("production bundle loads and restores actual SQLite history over insecure H
    return j.threads.some((t:any)=>t.messages.some((m:any)=>m.content===q)&&t.messages.some((m:any)=>m.content==="生产包测试通过"&&!m.stopped));
  }).toBeTruthy();
  await page.reload();
+ await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+ const historyMenu=page.getByRole("button",{name:"历史对话",exact:true});if(await historyMenu.isVisible())await historyMenu.click();
+ await page.getByRole("button",{name:q.slice(0,30),exact:true}).click();
  await expect(page.locator(".user-bubble").filter({hasText:q})).toBeVisible();
  await expect(page.getByText("生产包测试通过",{exact:true}).last()).toBeVisible();
  expect(errors).toEqual([]);

@@ -116,3 +116,21 @@ test("common LaTeX formats render and code stays literal",async({page})=>{
  await expect(page.locator(".katex")).toHaveCount(2);
  await expect(page.locator(".code-frame pre")).toContainText("\\(literal\\)");
 });
+
+
+test("opens a fresh chat despite a malformed historical interactive message",async({page})=>{
+ const history=[{id:"legacy",title:"历史记录",updated:1,messages:[{id:"old-user",role:"user",content:"旧问题"},{id:"old-reply",role:"assistant",content:"原有回复",components:[{type:"choice",title:"旧组件"}]}]}];
+ const writes:unknown[]=[];
+ await page.route("**/api/threads",route=>{if(route.request().method()==="POST"){writes.push(route.request().postDataJSON());return route.fulfill({json:{revision:2}})}return route.fulfill({json:{revision:1,threads:history}})});
+ await page.reload();
+ await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+ await expect(page.getByText("和 May 聊聊",{exact:true})).toBeVisible();
+ const menu=page.getByRole("button",{name:"历史对话",exact:true});if(await menu.isVisible())await menu.click();
+ await page.getByRole("button",{name:"历史记录",exact:true}).click();
+ await expect(page.getByText("原有回复",{exact:true})).toBeVisible();
+ await expect(page.getByText("这条消息的部分内容无法显示，原记录仍保留。",{exact:true})).toBeVisible();
+ await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"新对话",exact:true}).last().click();
+ await expect(page.getByText("和 May 聊聊",{exact:true})).toBeVisible();
+ expect(writes).toEqual([]);
+});
