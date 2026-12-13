@@ -1,6 +1,7 @@
 import {owns} from "./compat";
 import {useState} from "react";
 import {Copy,Check,BarChart3,FileText,FolderOpen} from "lucide-react";
+import type {Kind} from "./records";
 type Option={id:string;label:string};
 type Field={id:string;label:string;type:"text"|"number"|"select"|"checkbox";required:boolean;options?:string[]};
 type Choice={type:"choice";title:string;options:Option[];multiple:boolean;submit:string};
@@ -11,16 +12,18 @@ type Expr=number|{ref:string}|{op:"add"|"sub"|"mul"|"div"|"pow"|"min"|"max";args
 type Calculator={type:"calculator";title:string;inputs:{id:string;label:string;min:number;max:number;step:number;value:number}[];expression:Expr;unit:string};
 type Memory={type:"memory";title:string;body:string};
 type Document={type:"document";title:string;body:string;submit:string};
-export type Component=Choice|Checklist|Form|Chart|Document|Calculator|Memory;
-type Props={item:Component;disabled:boolean;onSubmit:(value:string)=>void;onOpenDocument?:(seed:{title:string;body:string;language:"markdown"})=>void;onSaveMemory?:(body:string)=>Promise<void>};
+export type RecordProposal={type:"record";title:string;action:"create"|"update";record:{kind:Kind;id?:string;revision?:number;title?:string;body?:string;date?:string;time?:string;end_time?:string;done?:boolean}};
+export type Component=Choice|Checklist|Form|Chart|Document|Calculator|Memory|RecordProposal;
+type Props={item:Component;disabled:boolean;onSubmit:(value:string)=>void;onOpenDocument?:(seed:{title:string;body:string;language:"markdown"})=>void;onSaveMemory?:(body:string)=>Promise<void>;onOpenRecord?:(item:RecordProposal)=>Promise<void>};
 const encode=(title:string,value:unknown)=>"关于「"+title+"」，我的提交如下：\n"+JSON.stringify(value,null,2);
-export function ComponentView({item,disabled,onSubmit,onOpenDocument,onSaveMemory}:Props){
+export function ComponentView({item,disabled,onSubmit,onOpenDocument,onSaveMemory,onOpenRecord}:Props){
  switch(item.type){
   case "choice":return <Choices item={item} disabled={disabled} onSubmit={onSubmit}/>;
   case "checklist":return <Choices item={item} disabled={disabled} onSubmit={onSubmit}/>;
   case "form":return <Fields item={item} disabled={disabled} onSubmit={onSubmit}/>;
   case "chart":return <ChartView item={item}/>;
   case "calculator":return <CalculatorView item={item}/>;
+  case "record":return <RecordProposalView item={item} disabled={disabled} open={onOpenRecord}/>;
   case "memory":return <MemoryView item={item} disabled={disabled} save={onSaveMemory}/>;
   case "document":return <DocumentView item={item} disabled={disabled} onSubmit={onSubmit} onOpenDocument={onOpenDocument}/>;
   default:return null;
@@ -79,4 +82,11 @@ function MemoryView({item,disabled,save}:{item:Memory;disabled:boolean;save?:Pro
  async function submit(){if(!save||state!=="idle"||!body.trim())return;setState("saving");setError("");try{await save(body);setState("saved")}catch(e){setError(e instanceof Error?e.message:"保存失败");setState("idle")}}
  if(state==="dismissed")return null;
  return <section className="gen-component"><h4>{item.title}</h4>{state==="saved"?<p className="muted">已保存到记忆。</p>:<><textarea className="gen-document" aria-label="待保存记忆" rows={3} maxLength={500} value={body} onChange={e=>setBody(e.target.value)} disabled={state==="saving"}/><div className="gen-footer"><button className="outline" disabled={state==="saving"} onClick={()=>setState("dismissed")}>不保存</button><button className="gen-submit" disabled={disabled||!save||state==="saving"||!body.trim()} onClick={()=>void submit()}>保存记忆</button></div>{error&&<p className="error" role="alert">{error}</p>}</>}</section>
+}
+
+function RecordProposalView({item,disabled,open}:{item:RecordProposal;disabled:boolean;open?:Props["onOpenRecord"]}){
+ const [working,setWorking]=useState(false),[error,setError]=useState("");
+ const x=item.record,kind={note:"笔记",task:"待办",event:"日程"}[x.kind];
+ async function review(){if(!open||working)return;setWorking(true);setError("");try{await open(item)}catch(e){setError(e instanceof Error?e.message:"无法打开记录")}finally{setWorking(false)}}
+ return <section className="memo-proposal" aria-label="Memo 待确认草稿"><div className="memo-proposal-label"><FileText size={16}/>{item.action==="create"?"新建":"修改"}{kind} · 待确认</div>{x.title!==undefined&&<b>{x.title||"未命名笔记"}</b>}{x.date!==undefined&&<p>{x.date||"未定日期"} {x.time||""}{x.end_time?" – "+x.end_time:""}</p>}{x.done!==undefined&&x.kind==="task"&&<p>{x.done?"已完成":"未完成"}</p>}{x.body!==undefined&&x.body&&<p className="memo-proposal-body">{x.body}</p>}{error&&<p role="alert">{error}</p>}<button type="button" className="text-link" disabled={disabled||working||!open} onClick={()=>void review()}>{working?"读取中…":"查看并保存"}</button></section>
 }

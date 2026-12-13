@@ -127,3 +127,19 @@ test("integrated navigation has no divider, labels or disclaimer",async({page},t
  await expect(page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true})).toHaveAttribute("aria-current","page");
  await page.screenshot({path:testInfo.outputPath("integrated-nav-mio.png"),animations:"disabled"});
 });
+
+
+test("Memo chat proposal is only persisted after user confirms in real editor",async({page},testInfo)=>{
+ await page.goto("http://may.test:4182/may-ai/");
+ const input=page.getByRole("textbox",{name:"消息",exact:true});await expect(input).toBeVisible();
+ await input.fill("帮我记下 Memo联动验收");await page.getByRole("button",{name:"发送",exact:true}).click();
+ const proposal=page.getByRole("region",{name:"Memo 待确认草稿"});await expect(proposal).toBeVisible();
+ const url="http://127.0.0.1:4181/api/records";const before=await (await page.request.get(url)).json();
+ await page.screenshot({path:testInfo.outputPath("memo-proposal.png"),animations:"disabled"});
+ await proposal.getByRole("button",{name:"查看并保存"}).click();
+ await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("通过对话创建的测试记录");
+ expect((await (await page.request.get(url)).json()).items.length).toBe(before.items.length);
+ await page.getByRole("button",{name:"保存",exact:true}).click();
+ await expect(page.getByText("已保存到 Memo",{exact:true})).toBeVisible();
+ expect((await (await page.request.get(url)).json()).items.length).toBe(before.items.length+1);
+});

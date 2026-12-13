@@ -12,7 +12,10 @@ class Upstream(BaseHTTPRequestHandler):
         self.send_header("Content-Type","text/event-stream")
         self.end_headers()
         question=data["messages"][-1]["content"]
-        if isinstance(question,str) and "排版验收" in question:
+        if isinstance(question,str) and "Memo联动验收" in question and "帮我记下" in question:
+            proposal={"type":"record","title":"新建笔记","action":"create","record":{"kind":"note","title":"Memo联动验收笔记","body":"通过对话创建的测试记录"}}
+            chunks=["我整理好了，确认后保存。<may-ui>"+json.dumps(proposal,ensure_ascii=False)+"</may-ui>"]
+        elif isinstance(question,str) and "排版验收" in question:
             fixture="# 聊天排版验收\n\n普通段落需要清晰易读，重点信息使用 **加粗**，而不是每句话都单独加标题。\n\n## 内容结构\n\n- 列表第一项：信息分组。\n- 列表第二项：保留适当行距。\n\n| 项目 | 数值 |\n| --- | ---: |\n| 响应 | 120 ms |\n| 精度 | 98.5% |\n\n行内公式 \\(E=mc^2\\)，独立公式：\n\n\\[\\frac{1}{n}\\sum_{i=1}^{n}x_i\\]\n\n## 代码示例\n\n"+chr(96)*3+"python\nfor i in range(3):\n    print(i)\n"+chr(96)*3+"\n\n排版验收结束。"
             chunks=[fixture[i:i+19] for i in range(0,len(fixture),19)]
         else:chunks=("生产包","测试通过")

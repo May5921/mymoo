@@ -103,6 +103,10 @@ def validate(v):
             ids.add(i);inputs.append({"id":i,"label":text(item.get("label"),120),"min":lo,"max":hi,"step":step,"value":value})
         out.update(inputs=inputs,expression=expression(v.get("expression"),ids),unit=text(v.get("unit",""),32,True))
         return out
+    elif kind=="record":
+        from .memo_assistant import normalize
+        out.update(normalize(v))
+        return out
     elif kind=="memory":
         out["body"]=text(v.get("body"),500)
         return out
