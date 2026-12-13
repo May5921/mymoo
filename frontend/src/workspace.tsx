@@ -1,5 +1,5 @@
 import {apiUrl} from "./api-url";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,type ReactNode} from "react";
 import {RichText} from "./richtext";
 import {HtmlPreview} from "./preview";
 import {ArrowLeft,Plus,Save,Download,Trash2,Copy,Send,FileText} from "lucide-react";
@@ -7,12 +7,12 @@ type Language="markdown"|"text"|"python"|"javascript"|"typescript"|"html"|"css"|
 export type WorkSeed={title:string;body:string;language:Language};
 type Item=WorkSeed&{id?:string;revision?:number;updated?:number};
 type Meta=Omit<Item,"body">&{id:string};
-type Props={seed?:WorkSeed;api:(path:string,payload?:unknown)=>Promise<any>;close:()=>void;useInChat:(body:string)=>void};
+type Props={seed?:WorkSeed;api:(path:string,payload?:unknown)=>Promise<any>;close:()=>void;useInChat:(body:string)=>void;nav?:ReactNode};
 const languages:Language[]=["markdown","text","python","javascript","typescript","html","css","json","sql","shell"];
 const ext:Record<Language,string>={markdown:"md",text:"txt",python:"py",javascript:"js",typescript:"ts",html:"html",css:"css",json:"json",sql:"sql",shell:"sh"};
 function codeMarkdown(language:Language,body:string){const fence="\x60".repeat(Math.max(3,...Array.from(body.matchAll(/\x60+/g),m=>m[0].length+1)));return fence+language+"\n"+body+"\n"+fence}
 const blank=():Item=>({title:"未命名文档",body:"",language:"markdown"});
-export function Workspace({seed,api,close,useInChat}:Props){
+export function Workspace({seed,api,close,useInChat,nav}:Props){
  const [items,setItems]=useState<Meta[]>([]);
  const [item,setItem]=useState<Item|null>(seed||null);
  const [saved,setSaved]=useState(seed?"":JSON.stringify(null));
@@ -78,5 +78,5 @@ export function Workspace({seed,api,close,useInChat}:Props){
  {mode==="edit"?<textarea className="workspace-editor" aria-label="文档内容" value={item.body} maxLength={100000} disabled={working} onChange={e=>setItem({...item,body:e.target.value})} spellCheck={item.language==="markdown"||item.language==="text"}/>:<div className="workspace-preview markdown">{item.language==="markdown"?<RichText text={item.body}/>:item.language==="html"?<HtmlPreview body={item.body}/>:<RichText text={codeMarkdown(item.language,item.body)}/>}</div>}
  {item.language==="python"&&<div className="execution-panel"><div className="workspace-heading"><span>Python 计算</span>{sandboxAvailable?<button className="outline" disabled={working||!item.body.trim()||item.body.length>24000} onClick={()=>void execute()}>{working?"处理中":"运行代码"}</button>:<small className="muted">计算环境未启用</small>}</div>{execution&&<><p className="muted">{execution.timedOut?"超时":execution.truncated?"输出已截断":"退出状态 "+execution.exitCode}</p><pre>{execution.output||"（无输出）"}</pre><button className="text-link" onClick={()=>useInChat("Python 实际运行结果：\n"+execution.output)}>将结果用于对话</button></>}</div>}
  <div className="workspace-footer"><button className="icon" aria-label="复制" onClick={()=>void copy()}><Copy size={19}/></button><button className="icon" aria-label="下载" onClick={download}><Download size={19}/></button><button className="icon" aria-label="删除" disabled={working||!item.id} onClick={()=>void remove()}><Trash2 size={19}/></button><span className="spacer"/><button className="outline" disabled={working||!item.body.trim()} onClick={()=>{if(dirty&&!confirm("文档修改尚未保存，仍要将内容放入聊天？"))return;useInChat("关于文档「"+item.title+"」：\n"+item.body)}}><Send size={15}/>用于对话</button><button className="auth-submit" disabled={working||!dirty||!item.title.trim()} onClick={()=>void save()}>保存</button></div><div className="workspace-export"><select aria-label="导出格式" value={exportKind} onChange={e=>setExportKind(e.target.value)}><option value="docx">Word</option><option value="pdf">PDF</option><option value="xlsx">Excel（CSV 内容）</option></select><button className="outline" disabled={working||!item.body.trim()} onClick={()=>void exportFile()}>导出文件</button></div><p className="muted">HTML 预览仅执行 May 内置交互；Python 仅在独立计算环境启用时手动运行。Excel 将 CSV 文本转换为工作表。</p>
- </>}</div></section>
+ </>}</div>{!item&&nav}</section>
 }

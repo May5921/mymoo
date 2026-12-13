@@ -148,3 +148,17 @@ test("first-paint May logo disappears when connection completes",async({page})=>
  await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
  await expect(page.locator("#may-splash")).toHaveCount(0);
 });
+
+
+test("primary destinations preserve draft and reuse a historical attachment",async({page})=>{
+ const file={id:"a".repeat(64),name:"资料.txt",size:1024,chars:10,truncated:false};
+ await page.route("**/api/threads",route=>route.fulfill({json:{revision:1,threads:[{id:"source",title:"来源对话",updated:1,messages:[{id:"msg",role:"user",content:"资料",files:[file]}]}]}}));
+ await page.reload();
+ const input=page.getByRole("textbox",{name:"消息",exact:true});await input.fill("保留草稿");
+ const nav=()=>page.getByRole("navigation",{name:"主导航"}).filter({visible:true}).last();
+ await nav().getByRole("button",{name:"工作区",exact:true}).click();await expect(page.getByRole("region",{name:"工作区"})).toBeVisible();
+ await nav().getByRole("button",{name:"资料库",exact:true}).click();await expect(page.getByRole("region",{name:"资料库"})).toBeVisible();
+ await page.getByRole("textbox",{name:"搜索资料"}).fill("资料.txt");
+ await page.getByRole("button",{name:"添加到当前对话 资料.txt",exact:true}).click();
+ await expect(input).toHaveValue("保留草稿");await expect(page.locator(".document-tray")).toContainText("资料.txt");
+});
