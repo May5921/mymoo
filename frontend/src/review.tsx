@@ -1,37 +1,43 @@
-import {useMemo,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import {ArrowUpRight,Search} from "lucide-react";
 export type ReviewThread={id:string;title:string;updated:number;archived?:boolean;messages:{id:string;role:"user"|"assistant";content:string;sentAt?:number;images?:string[];files?:unknown[];generatedImages?:string[]}[]};
-type Turn={key:string;thread:string;message?:string;title:string;question:string;answer:string;at:number;legacy:boolean;count?:number};
+type Session={id:string;title:string;at:number;excerpt:string;search:string;version:string;count:number};
 const compact=(s:string,n:number)=>{const x=s.replace(/\s+/g," ").trim();return x.length>n?x.slice(0,n)+"…":x};
-const valid=(t:unknown):t is number=>typeof t==="number"&&Number.isFinite(t)&&t>0&&t<=8640000000000000;
 const day=(t:number)=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-export function reviewTurns(threads:ReviewThread[]):Turn[]{
- const result:Turn[]=[];
- for(const t of threads){
-  const old:typeof t.messages=[];
-  for(let i=0;i<t.messages.length;i++){
-   const m=t.messages[i];if(m.role!=="user")continue;
-   if(!m.content.trim()&&!m.images?.length&&!m.files?.length)continue;
-   const a=t.messages[i+1]?.role==="assistant"?t.messages[i+1]:undefined;
-   if(!valid(m.sentAt)){old.push(m);continue}
-   result.push({key:t.id+":"+m.id,thread:t.id,message:m.id,title:t.title,question:m.content||"图片或文件对话",answer:a?.content|| (a?.generatedImages?.length?"已生成图片":""),at:m.sentAt,legacy:false});
-  }
-  if(old.length&&valid(t.updated)){
-   const m=old[old.length-1],i=t.messages.indexOf(m),a=t.messages[i+1]?.role==="assistant"?t.messages[i+1]:undefined;
-   result.push({key:t.id+":legacy",thread:t.id,message:m.id,title:t.title,question:m.content||"图片或文件对话",answer:a?.content||"",at:t.updated,legacy:true,count:old.length});
-  }
- }
- return result.sort((a,b)=>b.at-a.at);
+export function reviewSessions(threads:ReviewThread[]):Session[]{
+ return threads.filter(t=>t.messages.length&&Number.isFinite(t.updated)&&t.updated>0&&t.updated<=8640000000000000).map(t=>{
+  const questions=t.messages.filter(m=>m.role==="user"&&m.content.trim());
+  const first=questions[0]?.content||"",last=questions.at(-1)?.content||"";
+  const answer=[...t.messages].reverse().find(m=>m.role==="assistant"&&m.content.trim())?.content||"";
+  const excerpt=[first&&compact(first,65),last&&last!==first?compact(last,65):"",answer&&compact(answer,100)].filter(Boolean).join("；")||"图片或文件对话";
+  return {id:t.id,title:t.title||"未命名对话",at:t.updated,count:t.messages.length,version:t.updated+":"+t.messages.length,excerpt,search:[t.title,...t.messages.map(m=>m.content)].join("\n").toLowerCase()};
+ }).sort((a,b)=>b.at-a.at);
 }
-export function Review({threads,open}:{threads:ReviewThread[];open:(thread:string,message?:string)=>void}){
- const [query,setQuery]=useState(""),[limit,setLimit]=useState(30);
- const turns=useMemo(()=>reviewTurns(threads),[threads]);
- const matching=useMemo(()=>{const q=query.trim().toLowerCase();return turns.filter(x=>!q||(x.title+" "+x.question+" "+x.answer).toLowerCase().includes(q))},[turns,query]);
- const groups=new Map<string,Turn[]>();
- for(const t of matching.slice(0,limit)){const key=day(t.at);const list=groups.get(key)||[];list.push(t);groups.set(key,list)}
+export function Review({threads,open,api,summaryReady}:{threads:ReviewThread[];open:(thread:string,message?:string)=>void;api:(path:string,payload?:unknown,timeout?:number)=>Promise<any>;summaryReady:boolean}){
+ const [query,setQuery]=useState(""),[limit,setLimit]=useState(10),[summaries,setSummaries]=useState<Record<string,{version:string;summary:string}>>({});
+ const attempted=useRef(new Set<string>()),inFlight=useRef(false),mounted=useRef(true);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
+ const sessions=useMemo(()=>reviewSessions(threads),[threads]);
+ const matching=useMemo(()=>{const q=query.trim().toLowerCase();return sessions.filter(x=>!q||x.search.includes(q)||summaries[x.id]?.summary.toLowerCase().includes(q))},[sessions,query,summaries]);
+ const displayed=matching.slice(0,limit);
+ const signature=JSON.stringify(displayed.map(x=>[x.id,x.version]));
+ useEffect(()=>{
+  if(!summaryReady||inFlight.current)return;
+  const pending=displayed.filter(x=>!attempted.current.has(x.id+":"+x.version)).slice(0,10);
+  if(!pending.length)return;
+  const keys=pending.map(x=>x.id+":"+x.version);keys.forEach(x=>attempted.current.add(x));inFlight.current=true;
+  api("review/summary",{sessions:pending.map(x=>({id:x.id,updated:x.at,count:x.count}))},115000).then(data=>{
+   if(!mounted.current||!Array.isArray(data.items))return;
+   const next:Record<string,{version:string;summary:string}>={};
+   for(const item of data.items){const expected=pending.find(x=>x.id===item.id);if(expected&&item.version===expected.version&&typeof item.summary==="string"&&item.summary.trim())next[item.id]={version:item.version,summary:item.summary}}
+   setSummaries(old=>({...old,...next}));
+  }).catch(()=>{}).finally(()=>{inFlight.current=false});
+ },[signature,summaryReady]);
+ const groups=new Map<string,Session[]>();
+ for(const t of displayed){const key=day(t.at);const list=groups.get(key)||[];list.push(t);groups.set(key,list)}
  const today=day(Date.now()),yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
- return <section aria-label="对话时间线"><label className="history-search library-search"><Search size={18}/><input aria-label="搜索回顾" placeholder="搜索对话内容" value={query} onChange={e=>{setQuery(e.target.value);setLimit(30)}}/></label>
- {!turns.length?<p className="record-empty">与 May 的对话会自动出现在这里。</p>:!matching.length?<p className="record-empty">没有匹配的回顾</p>:<div className="review-timeline">{Array.from(groups,([date,list])=><section key={date} className="review-day"><h3>{date===today?"今天":date===day(yesterday.getTime())?"昨天":date}</h3>{list.map(x=><button type="button" className="review-entry" key={x.key} onClick={()=>open(x.thread,x.message)}><span className="review-dot"/><span className="review-text"><small>{x.legacy?"旧对话 · 最后更新时间 · "+x.count+" 次提问":new Date(x.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",hour12:false})}{x.title&&" · "+x.title}</small><b>{compact(x.question,160)}</b>{x.answer&&<p>{compact(x.answer,210)}</p>}<span className="review-link">回到对话 <ArrowUpRight size={13}/></span></span></button>)}</section>)}</div>}
- {matching.length>limit&&<button className="text-link review-more" onClick={()=>setLimit(n=>n+30)}>查看更多</button>}
+ return <section aria-label="对话时间线"><label className="history-search library-search"><Search size={18}/><input aria-label="搜索回顾" placeholder="搜索对话内容" value={query} onChange={e=>{setQuery(e.target.value);setLimit(10)}}/></label>
+ {!sessions.length?<p className="record-empty">与 May 的对话会自动出现在这里。</p>:!matching.length?<p className="record-empty">没有匹配的回顾</p>:<div className="review-timeline">{Array.from(groups,([date,list])=><section key={date} className="review-day"><h3>{date===today?"今天":date===day(yesterday.getTime())?"昨天":date}</h3>{list.map(x=>{const summary=summaries[x.id]?.version===x.version?summaries[x.id]?.summary:undefined;return <button type="button" className="review-entry" key={x.id} onClick={()=>open(x.id)}><span className="review-dot"/><span className="review-text"><small>{new Date(x.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",hour12:false})} · 最后更新</small><b>{x.title}</b><p>{summary||x.excerpt}</p><span className="review-link">{summary?"会话摘要":"对话摘录"} · 回到对话 <ArrowUpRight size={13}/></span></span></button>})}</section>)}</div>}
+ {matching.length>limit&&<button className="text-link review-more" onClick={()=>setLimit(n=>n+10)}>查看更多</button>}
  </section>
 }

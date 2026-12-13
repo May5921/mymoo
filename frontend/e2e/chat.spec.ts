@@ -217,12 +217,13 @@ test("MIO interest description persists and article feedback hides a source",asy
 });
 
 
-test("Memo review shows real conversation turns and opens original conversation",async({page})=>{
+test("Memo review summarizes each conversation once and opens original conversation",async({page})=>{
  await page.route("**/api/records",r=>r.fulfill({json:{items:[]}}));
  const input=page.getByRole("textbox",{name:"消息",exact:true});await expect(input).toBeVisible();await input.fill("回顾验收问题");await page.getByRole("button",{name:"发送",exact:true}).click();
  await expect(page.locator(".markdown").first()).toContainText("回答");
+ await input.fill("同一会话的第二个问题");await page.getByRole("button",{name:"发送",exact:true}).click();await expect(page.locator(".markdown").last()).toContainText("回答");
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();await page.getByRole("button",{name:"回顾",exact:true}).click();
- const timeline=page.getByRole("region",{name:"对话时间线"});await expect(timeline.getByRole("button",{name:/回顾验收问题/})).toContainText("回答");
+ const timeline=page.getByRole("region",{name:"对话时间线"});await expect(timeline.locator(".review-entry")).toHaveCount(1);await expect(timeline.getByRole("button",{name:/回顾验收问题/})).toContainText("回答");
  await timeline.getByRole("textbox",{name:"搜索回顾"}).fill("不存在关键词");await expect(timeline).toContainText("没有匹配的回顾");await timeline.getByRole("textbox",{name:"搜索回顾"}).fill("回顾验收问题");
- await timeline.getByRole("button",{name:/回顾验收问题/}).click();await expect(page.locator(".user-bubble")).toContainText("回顾验收问题");
+ await timeline.getByRole("button",{name:/回顾验收问题/}).click();await expect(page.locator(".user-bubble").first()).toContainText("回顾验收问题");
 });

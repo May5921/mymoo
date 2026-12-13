@@ -79,6 +79,7 @@ class Store:
             c.executescript("""
             CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, salt BLOB NOT NULL, digest BLOB NOT NULL);
             CREATE TABLE IF NOT EXISTS sessions(digest TEXT PRIMARY KEY, uid TEXT NOT NULL REFERENCES accounts(id), expires INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS review_summaries(uid TEXT NOT NULL REFERENCES accounts(id), thread_id TEXT NOT NULL, fingerprint TEXT NOT NULL, summary TEXT NOT NULL, PRIMARY KEY(uid,thread_id));
             CREATE TABLE IF NOT EXISTS history(uid TEXT PRIMARY KEY REFERENCES accounts(id), rev INTEGER NOT NULL, body TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS custom_models(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, name TEXT NOT NULL, endpoint TEXT NOT NULL, model TEXT NOT NULL, secret BLOB NOT NULL, vision INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(uid,id));
             CREATE TABLE IF NOT EXISTS images(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, mime TEXT NOT NULL, body BLOB NOT NULL, PRIMARY KEY(uid,id));
@@ -161,6 +162,9 @@ class Store:
         with self.db() as c:
             r=c.execute("UPDATE history SET rev=rev+1,body=? WHERE uid=? AND rev=?",(body,uid,revision))
             if r.rowcount!=1:raise Conflict("历史已被其他设备更新，请先导出本机记录再重新加载")
+            keep={t["id"] for t in threads}
+            for (mid,) in c.execute("SELECT thread_id FROM review_summaries WHERE uid=?",(uid,)).fetchall():
+                if mid not in keep:c.execute("DELETE FROM review_summaries WHERE uid=? AND thread_id=?",(uid,mid))
         return revision+1
     def charge(self,uid,limit):
         day=int(time.time())//86400

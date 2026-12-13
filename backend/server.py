@@ -2,7 +2,7 @@
 import hmac, json, os, threading, mimetypes, logging, time, gzip, re
 from http.cookies import SimpleCookie, CookieError
 from .storage import Store, Conflict
-from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets, memo_assistant, tools, asset_search
+from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets, memo_assistant, tools, asset_search, review
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, quote
@@ -163,6 +163,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200,mio.personalized(STORE,user["id"],p.get("stream"),1,DEFAULT_MODEL,refresh=True,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT)))
             except mio.Unavailable as exc:return self.json(503,{"error":str(exc)})
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+        if path=="/api/review/summary":
+            if not SLOTS.acquire(blocking=False):return self.json(200,{"items":[]})
+            try:return self.json(200,review.summaries(STORE,user["id"],self.payload(8192),DEFAULT_MODEL,lambda:STORE.charge(user["id"],DAILY_LIMIT)))
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+            finally:SLOTS.release()
         if path=="/api/assets/search":
             try:return self.json(200,{"items":asset_search.search(STORE,user["id"],self.payload(4096).get("query"))})
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)})
