@@ -1,5 +1,5 @@
 """OpenAI-compatible transport, adapted from Memo's SSE reader."""
-import json, os, urllib.request, urllib.error
+import json, os, re, urllib.request, urllib.error
 from urllib.parse import urlsplit
 
 class ModelError(Exception): pass
@@ -16,12 +16,12 @@ def providers():
         p=urlsplit(url)
         if p.scheme not in ("https","http") or not p.hostname or p.username or p.password or p.fragment:
             raise ValueError("Invalid provider endpoint")
-        if not isinstance(id,str) or not id or id in result: raise ValueError("Invalid model id")
+        if not isinstance(id,str) or not id or id.startswith("custom:") or id in result: raise ValueError("Invalid model id")
         result[id]=dict(row,key=os.getenv(row.get("key_env","MAY_API_KEY"),""))
     return result
 
 def public_models(rows):
-    return [{"id":k,"name":v.get("name",v["model"])} for k,v in rows.items()]
+    return [{"id":k,"name":v.get("name",v["model"]),"vision":v.get("vision") is True} for k,v in rows.items()]
 
 def read_response(response):
     """Emit actual deltas, not simulated streaming of complete JSON."""
@@ -88,6 +88,10 @@ def validate_messages(value):
             raise ValueError("无效的消息")
         size+=len(item["content"])
         if size>120000: raise ValueError("对话过长，请新建对话")
-        result.append({"role":item["role"],"content":item["content"]})
+        ids=item.get("images",[])
+        if not isinstance(ids,list) or len(ids)>4 or any(not isinstance(x,str) or not re.fullmatch(r"[a-f0-9]{64}",x) for x in ids) or (ids and item["role"]!="user"):raise ValueError("无效图片")
+        row={"role":item["role"],"content":item["content"]}
+        if ids:row["images"]=ids
+        result.append(row)
     if result[-1]["role"]!="user": raise ValueError("最后一条消息必须来自用户")
     return result
