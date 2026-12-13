@@ -1,5 +1,7 @@
 """Same-origin personal AI server. Model keys never leave the backend."""
-import base64, hmac, json, os, threading, mimetypes, logging
+import hmac, json, os, threading, mimetypes, logging, time
+from http.cookies import SimpleCookie, CookieError
+from .storage import Store, Conflict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -9,6 +11,12 @@ from .search import search_ready, search_web_queries
 ROOT=Path(__file__).resolve().parents[1]/"frontend"/"dist"
 MODELS=providers()
 PASSWORD=os.getenv("MAY_PASSWORD","")
+INVITE=os.getenv("MAY_INVITE_CODE","")
+SECURE_COOKIE=os.getenv("MAY_COOKIE_SECURE","1")!="0"
+DAILY_LIMIT=max(1,int(os.getenv("MAY_DAILY_LIMIT","100")))
+STORE=None
+AUTH_LOCK=threading.Lock()
+AUTH_ATTEMPTS={}
 SLOTS=threading.BoundedSemaphore(4)
 SYSTEM=os.getenv("MAY_SYSTEM","你是 May，一个准确、直接的 AI 助手。先回答问题，避免废话。对不确定的信息明确说明。")
 
@@ -16,48 +24,92 @@ class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
         self.connection.settimeout(120)
-    def send_data(self,status,body,ctype="application/json; charset=utf-8"):
+    def send_data(self,status,body,ctype="application/json; charset=utf-8",cookie=None):
         self.send_response(status)
         self.send_header("Content-Type",ctype)
         self.send_header("Content-Length",str(len(body)))
         self.send_header("Cache-Control","no-store")
         self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Referrer-Policy","no-referrer")
+        if cookie: self.send_header("Set-Cookie",cookie)
         self.end_headers()
         self.wfile.write(body)
-    def json(self,status,value):
-        self.send_data(status,json.dumps(value,ensure_ascii=False).encode())
-    def auth(self):
-        if not PASSWORD: return True
-        expected="Basic "+base64.b64encode(("may:"+PASSWORD).encode()).decode()
-        if hmac.compare_digest(self.headers.get("Authorization","").encode(),expected.encode()): return True
-        self.send_response(401)
-        self.send_header("WWW-Authenticate",'Basic realm="May", charset="UTF-8"')
-        self.send_header("Cache-Control","no-store")
-        self.send_header("Content-Length","0")
-        self.end_headers()
-        return False
+    def json(self,status,value,cookie=None):
+        self.send_data(status,json.dumps(value,ensure_ascii=False).encode(),cookie=cookie)
+    def token(self):
+        try:
+            jar=SimpleCookie();jar.load(self.headers.get("Cookie",""))
+            return jar["may_session"].value if "may_session" in jar else ""
+        except CookieError:return ""
+    def cookie(self,token):
+        return "may_session="+token+"; Path=/; HttpOnly; SameSite=Strict; Max-Age="+str(30*86400 if token else 0)+("; Secure" if SECURE_COOKIE else "")
+    def user(self):
+        return STORE.session(self.token())
+    def auth_limit(self):
+        key=self.client_address[0]
+        now=time.monotonic()
+        with AUTH_LOCK:
+            for ip,(start,count) in list(AUTH_ATTEMPTS.items()):
+                if now-start>60:AUTH_ATTEMPTS.pop(ip,None)
+            start,count=AUTH_ATTEMPTS.get(key,(now,0))
+            if count>=10 or (key not in AUTH_ATTEMPTS and len(AUTH_ATTEMPTS)>=1024):return False
+            AUTH_ATTEMPTS[key]=(start,count+1)
+        return True
+    def payload(self,limit=1048576):
+        n=int(self.headers.get("Content-Length","0"))
+        if n<=0 or n>limit:raise ValueError("请求过大或为空")
+        p=json.loads(self.rfile.read(n))
+        if not isinstance(p,dict):raise ValueError("无效请求")
+        return p
     def do_GET(self):
-        if not self.auth(): return
         path=urlsplit(self.path).path
-        if path=="/api/config":
-            return self.json(200,{"models":public_models(MODELS),"search":search_ready()})
+        if path=="/api/auth":
+            return self.json(200,{"user":self.user(),"registration":bool(INVITE)})
         if path.startswith("/api/"):
+            user=self.user()
+            if not user:return self.json(401,{"error":"请先登录"})
+            if path=="/api/config":
+                return self.json(200,{"models":public_models(MODELS),"search":search_ready()})
+            if path=="/api/threads":
+                return self.json(200,STORE.get(user["id"]))
             return self.json(404,{"error":"未找到接口"})
         file=(ROOT/(path.lstrip("/") or "index.html")).resolve()
         if not file.is_relative_to(ROOT.resolve()) or not file.is_file():
             return self.json(404,{"error":"页面不存在，请先构建前端"})
         self.send_data(200,file.read_bytes(),mimetypes.guess_type(file)[0] or "application/octet-stream")
     def do_POST(self):
-        if not self.auth(): return
-        if self.path!="/api/chat": return self.json(404,{"error":"未找到接口"})
         if self.headers.get("X-May-Request")!="1" or not self.headers.get("Content-Type","").startswith("application/json"):
             return self.json(403,{"error":"无效请求来源"})
+        path=self.path
+        if path in ("/api/login","/api/register"):
+            if not self.auth_limit():return self.json(429,{"error":"尝试次数过多，请稍后再试"})
+            try:
+                p=self.payload(4096)
+                if path=="/api/register":
+                    invite=p.get("invite")
+                    if not INVITE or not isinstance(invite,str) or not hmac.compare_digest(invite.encode(),INVITE.encode()):
+                        return self.json(403,{"error":"注册未开放或邀请码错误"})
+                    user=STORE.create(p.get("username"),p.get("password"))
+                else:
+                    user=STORE.login(p.get("username"),p.get("password"))
+                    if not user:return self.json(401,{"error":"用户名或密码错误"})
+                return self.json(200,{"user":user},self.cookie(STORE.issue(user)))
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+        user=self.user()
+        if not user:return self.json(401,{"error":"请先登录"})
+        if path=="/api/logout":
+            STORE.revoke(self.token())
+            return self.json(200,{"ok":True},self.cookie(""))
+        if path=="/api/threads":
+            try:
+                p=self.payload(5*1024*1024)
+                revision=STORE.save(user["id"],p.get("revision"),p.get("threads"))
+                return self.json(200,{"revision":revision})
+            except Conflict as exc:return self.json(409,{"error":str(exc)})
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+        if path!="/api/chat":return self.json(404,{"error":"未找到接口"})
         try:
-            n=int(self.headers.get("Content-Length","0"))
-            if n<=0 or n>1048576: raise ValueError("请求过大或为空")
-            p=json.loads(self.rfile.read(n))
-            if not isinstance(p,dict): raise ValueError("无效请求")
+            p=self.payload()
             row=MODELS.get(p.get("model"))
             if not row: raise ValueError("请先配置并选择模型")
             messages=validate_messages(p.get("messages"))
@@ -67,6 +119,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(400,{"error":str(exc)[:200]})
         if not SLOTS.acquire(blocking=False):
             return self.json(429,{"error":"并发已满，请稍后再试"})
+        if not STORE.charge(user["id"],DAILY_LIMIT):
+            SLOTS.release()
+            return self.json(429,{"error":"今日模型调用次数已达上限"})
         iterator=None
         try:
             self.send_response(200)
@@ -104,9 +159,13 @@ class Handler(BaseHTTPRequestHandler):
             SLOTS.release()
 
 def main():
+    global STORE
+    os.umask(0o077)
+    STORE=Store(os.getenv("MAY_DB","data/may.sqlite3"))
+    STORE.bootstrap(PASSWORD)
     host=os.getenv("MAY_HOST","127.0.0.1")
-    if host not in ("127.0.0.1","::1","localhost") and not PASSWORD:
-        raise RuntimeError("Public binding requires MAY_PASSWORD")
+    if host not in ("127.0.0.1","localhost"):
+        raise RuntimeError("May must bind to loopback; use HTTPS reverse proxy")
     port=int(os.getenv("MAY_PORT","8765"))
     print("May listening on %s:%s"%(host,port),flush=True)
     ThreadingHTTPServer((host,port),Handler).serve_forever()

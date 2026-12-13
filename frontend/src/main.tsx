@@ -16,11 +16,61 @@ const empty=():Thread=>({id:uid(),title:"新对话",messages:[],updated:Date.now
 function load():Thread[]{
   try { const v=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(v)?v.filter(x=>x&&typeof x.id==="string"&&Array.isArray(x.messages)):[]; } catch{return []}
 }
-const initial=load();
-const start=initial[0]||empty();
-function App(){
- const [threads,setThreads]=useState<Thread[]>(initial.length?initial:[start]);
- const [active,setActive]=useState(start.id);
+type User={id:string;username:string};
+type Snapshot={revision:number;threads:Thread[]};
+async function api(path:string,payload?:unknown){
+ const response=await fetch("/api/"+path,payload===undefined?{cache:"no-store"}:{method:"POST",headers:{"Content-Type":"application/json","X-May-Request":"1"},body:JSON.stringify(payload)});
+ const result=await response.json();
+ if(!response.ok)throw Object.assign(Error(result.error||"请求失败"),{status:response.status});
+ return result;
+}
+function Root(){
+ const [user,setUser]=useState<User|null>(null);
+ const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
+ const [registration,setRegistration]=useState(false);
+ const [register,setRegister]=useState(false);
+ const [loading,setLoading]=useState(true);
+ const [working,setWorking]=useState(false);
+ const [error,setError]=useState("");
+ const [username,setUsername]=useState("");
+ const [password,setPassword]=useState("");
+ const [invite,setInvite]=useState("");
+ async function open(u:User){
+  const data=await api("threads") as Snapshot;
+  setUser(u);setSnapshot(data);
+ }
+ useEffect(()=>{api("auth").then(async a=>{setRegistration(a.registration);if(a.user)await open(a.user)}).catch(e=>setError(e.message)).finally(()=>setLoading(false))},[]);
+ async function submit(e:React.FormEvent){
+  e.preventDefault();setWorking(true);setError("");
+  try{const a=await api(register?"register":"login",{username,password,invite});await open(a.user);setPassword("");setInvite("")}catch(e){setError(e instanceof Error?e.message:"登录失败")}finally{setWorking(false)}
+ }
+ if(user&&snapshot)return <App user={user} snapshot={snapshot}/>;
+ return <main className="auth-page"><section className="auth-form">
+ <svg width="48" height="48" viewBox="0 0 64 64" fill="none"><path d="M10 46L22 18l10 23 10-23 12 28" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+ <h1>{register?"创建账号":"登录 May"}</h1><p className="muted">你的对话，随时继续。</p>
+ {loading?<p className="muted">正在连接服务…</p>:<form onSubmit={submit}>
+ <label>用户名<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" required minLength={3} maxLength={32}/></label>
+ <label>密码<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete={register?"new-password":"current-password"} required minLength={8} maxLength={128}/></label>
+ {register&&<label>邀请码<input type="password" value={invite} onChange={e=>setInvite(e.target.value)} required autoComplete="off"/></label>}
+ {error&&<p className="error" role="alert">{error}</p>}
+ <button type="submit" className="auth-submit" disabled={working}>{working?"正在连接":register?"注册":"登录"}</button>
+ {registration&&<button className="text-link" type="button" onClick={()=>{setRegister(v=>!v);setError("")}}>{register?"已有账号，登录":"使用邀请码注册"}</button>}
+ </form>}
+ </section></main>
+}
+function App({user,snapshot}:{user:User;snapshot:Snapshot}){
+ const [threads,setThreads]=useState<Thread[]>(()=>snapshot.threads.length?snapshot.threads:[empty()]);
+ const [active,setActive]=useState(threads[0].id);
+ const revision=useRef(snapshot.revision);
+ const saved=useRef(JSON.stringify(snapshot.threads.filter(t=>t.messages.length)));
+ const saving=useRef(false);
+ const blocked=useRef(false);
+ const [syncTick,setSyncTick]=useState(0);
+ const [syncError,setSyncError]=useState("");
+ const [syncStatus,setSyncStatus]=useState("已同步");
+ const latest=useRef(saved.current);
+ latest.current=JSON.stringify(threads.filter(t=>t.messages.length));
+ const modelKey="may:model:"+user.id;
  const [config,setConfig]=useState<Config>({models:[],search:false});
  const [model,setModel]=useState("");
  const [input,setInput]=useState("");
@@ -38,9 +88,43 @@ function App(){
  const stick=useRef(true);
  const thread=threads.find(t=>t.id===active)||threads[0];
  const messages=thread?.messages||[];
- useEffect(()=>{fetch("/api/config").then(async r=>{if(!r.ok)throw Error("无法连接 May 服务");return r.json()}).then((c:Config)=>{setConfig(c);let saved="";try{saved=localStorage.getItem("may:model")||""}catch{}setModel(c.models.some(m=>m.id===saved)?saved:c.models[0]?.id||"");setReady(true)}).catch(e=>setConfigError(e.message))},[]);
- useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(threads))}catch{setNotice("浏览器存储空间不足，部分对话可能无法保存")}},[threads]);
- useEffect(()=>{try{localStorage.setItem("may:model",model)}catch{}},[model]);
+ useEffect(()=>{fetch("/api/config").then(async r=>{if(!r.ok)throw Error("无法连接 May 服务");return r.json()}).then((c:Config)=>{setConfig(c);let saved="";try{saved=localStorage.getItem(modelKey)||""}catch{}setModel(c.models.some(m=>m.id===saved)?saved:c.models[0]?.id||"");setReady(true)}).catch(e=>setConfigError(e.message))},[]);
+ useEffect(()=>{
+  if(busy||blocked.current||saving.current||latest.current===saved.current)return;
+  const timer=window.setTimeout(async()=>{
+   if(saving.current||blocked.current)return;
+   saving.current=true;
+   const body=latest.current;
+   setSyncStatus("同步中");setSyncError("");
+   let succeeded=false;
+   try{
+    const result=await api("threads",{revision:revision.current,threads:JSON.parse(body)});
+    revision.current=result.revision;saved.current=body;succeeded=true;setSyncStatus("已同步");
+   }catch(e){blocked.current=true;setSyncStatus("未同步");setSyncError(e instanceof Error?e.message:"同步失败")}
+   finally{saving.current=false;if(succeeded&&latest.current!==saved.current)setSyncTick(v=>v+1)}
+  },250);
+  return ()=>window.clearTimeout(timer);
+ },[threads,busy,syncTick]);
+ useEffect(()=>{
+  const unload=(e:BeforeUnloadEvent)=>{if(latest.current!==saved.current){e.preventDefault();e.returnValue=""}};
+  window.addEventListener("beforeunload",unload);
+  return ()=>window.removeEventListener("beforeunload",unload);
+ },[]);
+ function retrySync(){blocked.current=false;setSyncError("");setSyncTick(v=>v+1)}
+ async function logout(){
+  if(busy||saving.current||latest.current!==saved.current){setNotice("还有未同步的对话，请先同步或导出");return}
+  try{await api("logout",{});window.location.reload()}catch(e){setNotice(e instanceof Error?e.message:"退出失败")}
+ }
+ function importOld(){
+  if(busy||latest.current!==saved.current)return;
+  const old=load().filter(t=>t.messages.length);
+  if(!old.length){setNotice("没有旧版浏览器记录");return}
+  if(!confirm("确认这些旧版记录属于你，并导入当前账号？"))return;
+  const ids=new Set(threads.map(t=>t.id));
+  const imported=old.filter(t=>!ids.has(t.id));
+  setThreads(p=>[...imported,...p]);setNotice("旧记录已加入，等待同步");setSettings(false);
+ }
+ useEffect(()=>{try{localStorage.setItem(modelKey,model)}catch{}},[model]);
  useEffect(()=>{if(stick.current&&scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight},[messages,status]);
  useEffect(()=>{stick.current=true;if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight},[active]);
  useEffect(()=>{if(textarea.current){textarea.current.style.height="auto";textarea.current.style.height=Math.min(textarea.current.scrollHeight,150)+"px"}},[input]);
@@ -106,9 +190,9 @@ function App(){
       {!(busy&&i===messages.length-1)&&<div className="actions"><button className="icon" aria-label="复制回复" disabled={!m.content} onClick={()=>copy(m.content)}><Copy size={17}/></button>{i===messages.length-1&&<button className="icon" aria-label="重新生成" disabled={busy} onClick={()=>retry(i)}><RotateCcw size={17}/></button>}</div>}</>}
      </article>)}{busy&&status&&messages.at(-1)?.content&&<p className="thinking">{status}</p>}</div>}
    </div>
-   <div className="composer-wrap">{notice&&<div role="status" className="notice">{notice}</div>}<form className="composer" onSubmit={e=>{e.preventDefault();send()}}><textarea ref={textarea} rows={1} value={input} onChange={e=>setInput(e.target.value)} placeholder="给 May 发消息" aria-label="消息" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&!window.matchMedia("(max-width: 700px)").matches){e.preventDefault();send()}}}/><div className="composer-tools"><button type="button" className={"tool "+(search?"on":"")} aria-pressed={search} title={config.search?"联网搜索":"服务器未配置搜索"} disabled={!config.search||busy} onClick={()=>setSearch(v=>!v)}><Globe size={19}/>联网</button><div className="spacer"/>{busy?<button className="send" type="button" aria-label="停止生成" onClick={()=>controller.current?.abort()}><Square size={16} fill="currentColor"/></button>:<button className="send" type="submit" aria-label="发送" disabled={!input.trim()||!model}><ArrowUp size={22}/></button>}</div></form><p className="footnote">AI 可能出错，请核实重要信息。</p></div>
+   <div className="composer-wrap">{syncError&&<div className="sync-warning" role="alert">{syncError} <button type="button" onClick={retrySync}>重试</button><button type="button" onClick={()=>{if(confirm("未同步记录将丢失，请先在设置中导出。确认重新加载？"))window.location.reload()}}>重新加载</button></div>}{notice&&<div role="status" className="notice">{notice}</div>}<form className="composer" onSubmit={e=>{e.preventDefault();send()}}><textarea ref={textarea} rows={1} value={input} onChange={e=>setInput(e.target.value)} placeholder="给 May 发消息" aria-label="消息" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&!window.matchMedia("(max-width: 700px)").matches){e.preventDefault();send()}}}/><div className="composer-tools"><button type="button" className={"tool "+(search?"on":"")} aria-pressed={search} title={config.search?"联网搜索":"服务器未配置搜索"} disabled={!config.search||busy} onClick={()=>setSearch(v=>!v)}><Globe size={19}/>联网</button><div className="spacer"/>{busy?<button className="send" type="button" aria-label="停止生成" onClick={()=>controller.current?.abort()}><Square size={16} fill="currentColor"/></button>:<button className="send" type="submit" aria-label="发送" disabled={!input.trim()||!model}><ArrowUp size={22}/></button>}</div></form><p className="footnote">AI 可能出错，请核实重要信息。</p></div>
   </main>
-  {settings&&<div className="modal-backdrop" onClick={()=>setSettings(false)}><section role="dialog" aria-modal="true" aria-label="设置" className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>设置</h2><button className="icon" onClick={()=>setSettings(false)} aria-label="关闭"><X/></button></div><h3>模型</h3><p>{config.models.length?config.models.map(m=>m.name).join("、"):"未配置模型"}</p><p className="muted">模型与 API 密钥由服务器管理。</p><hr/><h3>数据</h3><p>聊天记录仅保存于当前浏览器，不会跨设备同步。</p><button className="outline" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}>导出对话</button><hr/><p className="muted">May · 0.1.0</p></section></div>}
+  {settings&&<div className="modal-backdrop" onClick={()=>setSettings(false)}><section role="dialog" aria-modal="true" aria-label="设置" className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>设置</h2><button className="icon" onClick={()=>setSettings(false)} aria-label="关闭"><X/></button></div><h3>模型</h3><p>{config.models.length?config.models.map(m=>m.name).join("、"):"未配置模型"}</p><p className="muted">模型与 API 密钥由服务器管理。</p><hr/><h3>账号</h3><p>{user.username} · {syncStatus}</p><button className="outline" disabled={busy||latest.current!==saved.current} onClick={logout}>退出登录</button><hr/><h3>数据</h3><p>历史记录保存至服务器，登录同一账号可在其他设备读取。跨设备修改冲突时不会自动覆盖。</p><button className="outline" disabled={busy} onClick={importOld}>导入旧版浏览器记录</button> <button className="outline" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}>导出对话</button><hr/><p className="muted">May · 0.2.0</p></section></div>}
  </div>
 }
-createRoot(document.getElementById("root")!).render(<App/>);
+createRoot(document.getElementById("root")!).render(<Root/>);
