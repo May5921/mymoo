@@ -1,6 +1,7 @@
 import React, {useState,useEffect,useLayoutEffect,useRef,useCallback} from "react";
 import {createRoot} from "react-dom/client";
 import {newId,owns} from "./compat";
+import {finishSplash} from "./splash";
 import {apiUrl} from "./api-url";
 import {useVisualViewport,useChatScroll} from "./chat-viewport";
 import {RichText} from "./richtext";
@@ -63,6 +64,7 @@ function Root(){
   finally{setLoading(false)}
  }
  useEffect(()=>{void connect()},[]);
+ useEffect(()=>{if(!loading||user&&snapshot)finishSplash(!!error)},[loading,user,snapshot,error]);
  async function submit(e:React.FormEvent){
   e.preventDefault();setWorking(true);setError("");
   try{const a=await api(register?"register":"login",{username,password,invite});await open(a.user);setPassword("");setInvite("")}catch(e){setError(e instanceof Error?e.message:"登录失败")}finally{setWorking(false)}
@@ -413,7 +415,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   {preview&&<div className="modal-backdrop" onClick={()=>setPreview(null)}><section className="modal file-preview" role="dialog" aria-modal="true" aria-label="文件文本预览" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>{preview.name}</h2><button className="icon" aria-label="关闭" onClick={()=>setPreview(null)}><X size={20}/></button></div><p className="muted">提取的文字{preview.truncated?"（已截断）":""}</p><pre>{preview.text}</pre></section></div>}
   {workspace&&<Workspace seed={workspace.seed} api={api} close={()=>setWorkspace(null)} useInChat={body=>{setInput(p=>p+(p?"\n\n":"")+body);setWorkspace(null);requestAnimationFrame(()=>textarea.current?.focus())}}/>}
   {settings&&<section className="settings-screen" aria-label="设置"><header><button className="icon" aria-label="返回" onClick={()=>settingsPage==="home"?setSettings(false):setSettingsPage("home")}><ArrowLeft size={23}/></button><b>{({home:"设置",reply:"回复方式",memory:"个性化与记忆",account:"账号",data:"数据管理"})[settingsPage]}</b><span className="settings-header-spacer"/></header><div className="settings-content">
-  {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.14.4</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="outline" disabled={busy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}
+  {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.14.5</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="outline" disabled={busy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}
   </div></section>}
 
  </div>
@@ -429,9 +431,9 @@ class MessageBoundary extends React.Component<{message:Message;retry:()=>void;ca
 class StartupBoundary extends React.Component<{children:React.ReactNode},{failed:boolean}>{
  state={failed:false};
  static getDerivedStateFromError(){return {failed:true}}
- componentDidCatch(error:Error){console.error("May render failed:",error.name,error.message)}
+ componentDidCatch(error:Error){finishSplash(true);console.error("May render failed:",error.name,error.message)}
  render(){
-  if(this.state.failed)return <main className="auth-page"><section className="auth-form"><MayMark size={42}/><h1>May 暂时无法显示</h1><p role="alert">页面初始化或渲染失败。你的历史记录没有因此被删除。</p><button className="outline" onClick={()=>this.setState({failed:false})}>重试进入</button><button className="text-link" onClick={()=>window.location.reload()}>重新加载</button><details><summary>诊断信息</summary><p className="muted">May 0.14.4 · 页面渲染异常。请将浏览器控制台首条错误交给部署者。</p></details></section></main>;
+  if(this.state.failed)return <main className="auth-page"><section className="auth-form"><MayMark size={42}/><h1>May 暂时无法显示</h1><p role="alert">页面初始化或渲染失败。你的历史记录没有因此被删除。</p><button className="outline" onClick={()=>this.setState({failed:false})}>重试进入</button><button className="text-link" onClick={()=>window.location.reload()}>重新加载</button><details><summary>诊断信息</summary><p className="muted">May 0.14.5 · 页面渲染异常。请将浏览器控制台首条错误交给部署者。</p></details></section></main>;
   return this.props.children;
  }
 }

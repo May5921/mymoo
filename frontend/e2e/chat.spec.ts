@@ -91,6 +91,7 @@ test("failed entry bundle keeps visible startup shell",async({page})=>{
  await page.route("**/src/main.tsx*",route=>route.abort());
  await page.reload();
  await expect(page.getByText("前端资源加载失败",{exact:false})).toBeVisible();
+ await expect(page.locator("#may-splash")).toHaveCount(0);
 });
 
 test("input preserves indentation, line breaks and IME confirmation",async({page})=>{
@@ -133,4 +134,17 @@ test("opens a fresh chat despite a malformed historical interactive message",asy
  await page.getByRole("button",{name:"新对话",exact:true}).last().click();
  await expect(page.getByText("和 May 聊聊",{exact:true})).toBeVisible();
  expect(writes).toEqual([]);
+});
+
+
+test("first-paint May logo disappears when connection completes",async({page})=>{
+ let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve});
+ await page.route("**/api/auth",async route=>{await gate;await route.fulfill({json:{user:{id:"test",username:"may"},singleUser:true,registration:false}})});
+ try{
+  await page.reload({waitUntil:"domcontentloaded"});
+  await expect(page.locator("#may-splash")).toBeVisible();
+  await expect(page.locator("#may-splash svg path")).toHaveCount(1);
+ }finally{release()}
+ await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+ await expect(page.locator("#may-splash")).toHaveCount(0);
 });
