@@ -114,3 +114,5 @@ May 是内置 AI 助手，不开放用户切换模型或添加 API。服务器�
 ## v0.13.3
 
 在动态导入 React 与 Markdown 依赖前补齐缺失的 Object.hasOwn 与 Array.prototype.at，覆盖第三方依赖使用现代浏览器 API 的情况。v0.13.1 测试曾发现旧浏览器可以打开页面但无法渲染代码，本版针对该回归修复。
+
+部署者可运行 `python scripts/check_deployment.py --port 8765` 检查本机运行中的生产静态资源及 API 是否匹配。不会调用模型或打印历史记录。
