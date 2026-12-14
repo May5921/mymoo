@@ -314,7 +314,9 @@ def run_worker(store,row):
             mio_live.collect()
             from . import mio_tavily
             mio_tavily.warm(store)
-            collect_editorial(store,row)
+            from . import mio_market
+            if mio_market.enabled():mio_market.collect(store)
+            else:collect_editorial(store,row)
         except Exception:
             import logging
             logging.exception("MIO background collection failed")
