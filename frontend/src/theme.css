@@ -110,3 +110,21 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 .memo-tag-editor{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
 .memo-tag-editor input{min-width:0;flex:1;border:0;background:transparent;color:inherit;font:inherit;font-size:13px;padding:5px 0}
 .record-actions,.mio-actions{flex-wrap:wrap;row-gap:8px}
+
+/* Secondary capabilities are disclosed in context, not added as permanent destinations. */
+.memo-note-more{position:relative;font-size:13px;color:var(--muted)}
+.memo-note-more summary{cursor:pointer;list-style:none;padding:7px 3px;color:var(--accent)}
+.memo-note-more summary::-webkit-details-marker{display:none}
+.memo-note-more-actions{display:flex;flex-direction:column;gap:5px;padding:4px 0}
+.memo-note-more-actions .text-link{justify-content:flex-start;white-space:nowrap}
+.memo-repeat{display:flex;align-items:center;gap:8px;font-size:13px;padding:10px 0;color:var(--muted);border-bottom:1px solid var(--line)}
+.memo-repeat select{margin-left:auto;border:0;background:transparent;font:inherit;color:inherit}
+.memo-daily-review,.memo-versions{padding:12px 0;border-bottom:1px solid var(--line)}
+.memo-review-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
+.memo-review-head small{font-size:11px;font-weight:400;margin-left:5px}
+.memo-review-stats{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:12px;color:var(--muted)}
+.memo-review-stats b{font-weight:600;color:var(--fg,inherit)}
+.memo-daily-review>.text-link{display:block;text-align:left;padding:4px 0}
+.memo-version-row{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:10px 0}
+.memo-version-row>span{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.memo-version-row small{font-size:11px;color:var(--muted)}
