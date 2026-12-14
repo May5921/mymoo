@@ -46,6 +46,8 @@ def clean(s,limit=3000):
 def make(title,url,source,summary="",published="",category="发现",cover="",**extras):
     title=clean(title,300);url=safe(url)
     if not title or not url:return None
+    if os.getenv("MAY_SINGLE_USER","1")!="1" and extras.get("readerMode")=="public_post":
+        extras.pop("readerBody",None);extras.pop("readerMode",None)
     return dict(id=hashlib.sha256(url.encode()).hexdigest(),title=title,sourceUrl=url,source=source,summary=clean(summary),publishedAt=date(published),category=category,cover=safe(cover),**extras)
 def hotboard(key):
     if key not in HOT:raise ValueError("unknown hotboard")
