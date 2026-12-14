@@ -97,8 +97,8 @@ export function Mio({api,nav,ask,save,disabled,visible,close,openSaved,changeVer
  function changeStream(kind:Stream){if(stream===kind)return;setFullBoard(null);const cached=snapshots.current[kind];if(cached)applySnapshot(cached);else{setItems([]);setBoards([]);setSelection("");setTotal(0);setEmptyReason("");setPage(1)}setUpdating(false);setLoading(true);feedTop.current=0;setStream(kind);if(contentRef.current)contentRef.current.scrollTop=0}
  function boardRows(board:Board,full=false){
   return <section className={"mio-board"+(full?" mio-board-full":" mio-board-preview")} key={board.id} data-board-id={board.id}>
-   {!full&&<button className="mio-board-head mio-board-open" onClick={()=>openBoard(board,true)} aria-label={board.title+" 更多"}><h2 className="mio-board-title">{board.title}</h2><ChevronRight size={15}/></button>}
-   {board.status==="stale"&&<p className="mio-board-status">上次榜单</p>}
+   {!full&&<button className="mio-board-head mio-board-open" onClick={()=>openBoard(board,true)} aria-label={board.title+" 更多"}><h2 className="mio-board-title">{board.title}</h2>{board.status==="stale"&&<span className="mio-board-stale" title="当前展示上次成功获取的榜单">上次</span>}<ChevronRight size={14}/></button>}
+   {full&&board.status==="stale"&&<p className="mio-board-status">上次榜单</p>}
    <ol className="mio-ranking">{board.items.slice(0,full?30:3).map((x,i)=><li key={x.id} className="mio-rank-item" data-article-id={x.id} data-board-id={board.id}>
     <button className="mio-rank-row" onClick={()=>{articleBoard.current=board.id;articleMotion(x,true)}}><span className={"mio-rank-number"+(i<3?" top":"")}>{x.rank??i+1}</span><b>{x.title}</b>{full&&<ChevronRight size={15}/>}</button>
    </li>)}</ol>
