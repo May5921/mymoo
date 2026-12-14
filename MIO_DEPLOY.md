@@ -41,3 +41,13 @@ X 搜索只接纳实际 status 链接并走已有官方嵌入逻辑，搜索覆�
 - Nginx 的聊天 NDJSON 路由确认 proxy_buffering off、proxy_cache off、gzip off、proxy_http_version 1.1，连接复用与超时按实际代理配置；不要随意关闭现有认证、TLS 或全站缓存策略。静态带 hash 的资产允许 immutable 缓存，API/HTML 不做公共缓存。
 - 从服务日志提取 chat_timing：prepare_ms、search_ms、before_model_ms、model_first_text_ms、first_text_ms、total_ms、rounds、search_mode。仅记录耗时，不记录问题、正文或密钥。前端体感首字还包括 HTTPS/Tailscale/浏览器渲染。普通聊天、自动联网、显式联网分别采样，比较 p50/p95。现阶段不承诺实测延时数值。
 - 观察 Altare 的 RSS、CPU、磁盘和 SQLite WAL，至少分别测试聊天与 MIO 刷新并行时的响应。若考虑自建 RSSHub，另测资源与容器支持，不能假定 Altare 允许 Docker。
+
+## MIO 内容入口、历史推荐与 PWA（2026-12-14）
+
+在 Altare 保留 MAY_MIO_PUBLIC_SOURCES=1、MAY_MIO_WORKER=1、已有 Tavily 密钥及 MAY_MIO_TAVILY=1，启用 MAY_MIO_MARKET=1；MAY_MIO_MANUAL_SEARCH_DAILY=30。市场模式的发现和推荐完全不调用 May 模型。先从随代码发布的 mio_seed_recent.json 和 mio_seed_older.json 导入 264 条真实去重链接（22 份 website-hot-hub 公开归档样本，2026-06-15 至 2026-12-13；不是完整半年逐日数据）。历史热门入选不是精确点击量，归档日不是发表日期。后续六小时分批补近30天公开归档、B站每周必看与中文维基月度阅读排行；周榜、维基源仍需要实网验收。每次后台采集记录实际热度/排名，跨日从上一日观察记录中去重沉淀最多12条。发现优先公共热度、新鲜度、平台多样性；兴趣仅做小幅调整，避免极客主题垄断。源数据允许的情况才显示播放量等，来源无数字时不捏造。
+
+MIO 页面内搜索直接使用 Tavily（不经模型），也接纳安全公开网址并复用既有阅读器。未获授权的正文保留标题、可用摘要及原文入口，不保证所有平台可站内阅读。推荐页先有历史内容，不必等待网络。旧数据库和旧归档均保留，不改 DNS/Tailscale/Nginx/模型配置。新开关关闭时回到旧版信息流。
+
+PWA：构建后确认 HTTPS 的 /manifest.webmanifest、/sw.js 和两枚图标正常返回；Android Chrome 安装（已有旧版本安装可能需要重新安装才能注册新分享目标）。在 X、B站、小红书实际分享链接/文字到 May，验证进入已有 Memo 笔记编辑器、用户确认保存、取消不会写入数据库。分享正文由 service worker 接收并暂存在本地 IndexedDB，不进入 URL 查询参数或代理日志，不由 AI 处理。iOS、不同浏览器及第三方 App 分享支持有差异；不承诺均可用。未安装也能使用普通网页。严禁为 PWA 缓存私人 API 响应。
+
+部署验收：/api/mio/featured/1 冷启动应至少有20条；总数初始264（后台采集后可变）。检查每条 sourceArchive；测试市场发现分页、站内搜索、点击阅读、收藏到 Memo；测试跨日归档及分享目标。GitHub CI 无真实 Tavily Key，不能用 mock 宣称线上搜索通过。推广前确认账号隔离、入口认证和额度，不得直接暴露单用户数据。
