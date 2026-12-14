@@ -56,8 +56,6 @@ def listing(store,uid):
         entries=[{**json.loads(body),"key":key,"later":bool(saved),"savedAt":saved,"openedAt":opened} for key,body,saved,opened in rows]
         later=sorted((x for x in entries if x["later"]),key=lambda x:(x["savedAt"],x["key"]),reverse=True)
         history=sorted((x for x in entries if x["openedAt"]),key=lambda x:(x["openedAt"],x["key"]),reverse=True)
-        # Restore only trusted snapshots that are no longer in the bounded feed cache.
-        c.executemany("INSERT OR IGNORE INTO mio_articles VALUES(?,?,?,?)",[(uid,x["key"],json.dumps(snapshot(x,x["key"]),ensure_ascii=False),now) for x in entries])
         return {"later":later,"history":history,"historyEnabled":enabled(c,uid),"saveLimit":SAVE_LIMIT,"sources":follows(c,uid)}
 def change(store,uid,p):
     if not isinstance(p,dict):raise ValueError("无效阅读操作")
@@ -81,7 +79,7 @@ def change(store,uid,p):
             from . import mio_market
             key=p.get("key")
             if not isinstance(key,str) or not re.fullmatch(r"[0-9a-f]{64}",key):raise ValueError("无效文章编号")
-            row=c.execute("SELECT body FROM mio_articles WHERE uid=? AND id=?",(uid,key)).fetchone()
+            row=c.execute("SELECT body FROM mio_articles WHERE uid=? AND id=?",(uid,key)).fetchone() or c.execute("SELECT body FROM mio_shelf WHERE uid=? AND id=?",(uid,key)).fetchone()
             if not row:raise ValueError("文章不存在")
             item=json.loads(row[0]);source=mio_market.source_group(item)
             if not source or len(source)>200:raise ValueError("无效来源")
