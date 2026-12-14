@@ -48,7 +48,7 @@ def run(row, system, upstream, runtime, memo_original, question, *, charge, emit
     for round_index in range(3):
         calls=[];round_text=[];parser=ui.Parser();native_calls=[];reasoning=""
         messages=[{"role":"system","content":system}]+conversation
-        iterator=stream_fn(row,messages,native=True) if native and round_index<2 else stream_fn(row,messages)
+        iterator=stream_fn(row,messages,native=True,allow_tools=round_index<2) if native else stream_fn(row,messages)
         try:
             for event in iterator:
                 if event.get("type")=="delta":
