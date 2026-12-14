@@ -20,7 +20,7 @@ class SystemToolTests(unittest.TestCase):
             self.assertEqual(mio.preferences(s,v)["brief"],"")
             item={"id":"x","title":"真实文章","summary":"内容","sourceUrl":"https://example.org/x","source":"来源","publishedAt":"2026-12-14","category":"科技","cover":""}
             with patch("backend.mio.feed",return_value={"items":[item],"total":1}):
-                result,_=call("mio.read",{"stream":"today"})
+                result,_=call("mio.read",{"stream":"discover"})
                 key=result["items"][0]["key"]
             saved,event=call("mio.save",{"key":key})
             self.assertEqual(event["target"],"record")
