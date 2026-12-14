@@ -38,13 +38,31 @@ def bridge_feed(stream,page):
         raise Unavailable("MIO 信息源暂时无法连接，请稍后重试。") from exc
 
 
+# Keep pagination on the same provider when the bridge is empty on page one.
+_PROVIDER={}
 def feed(stream,page):
-    try:return bridge_feed(stream,page)
-    except Unavailable:
-        if not os.getenv("MAY_MIO_RSS","").strip():raise
-        from . import feed_sources
-        try:return feed_sources.feed(stream,page)
-        except (ValueError,OSError) as exc:raise Unavailable("MIO 信息源暂时不可用："+str(exc)) from exc
+    if stream not in ("today","discover") or not 1<=page<=100:raise ValueError("无效信息流")
+    from . import feed_sources
+    import time
+    key=(stream,os.getenv("MAY_MIO_URL",""),os.getenv("MAY_MIO_RSS",""))
+    previous=_PROVIDER.get(key)
+    bridge=None;bridge_error=None
+    if page==1 or not previous or previous[1]<time.monotonic()-600 or previous[0]=="bridge":
+        try:
+            bridge=bridge_feed(stream,page)
+            if bridge["items"] or page>1:
+                _PROVIDER[key]=("bridge",time.monotonic())
+                return {**bridge,"provider":"bridge"}
+        except Unavailable as exc:bridge_error=exc
+    try:
+        data=feed_sources.feed(stream,page)
+        if data["items"] or bridge is None:
+            _PROVIDER[key]=("rss",time.monotonic())
+            return data
+    except (ValueError,OSError) as exc:
+        if bridge is None:raise Unavailable("MIO 信息源暂时不可用，请检查服务器网络或订阅源。") from exc
+    if bridge is not None:return {**bridge,"provider":"bridge"}
+    raise bridge_error or Unavailable("MIO 信息源暂时不可用")
 
 # A small, account-scoped selection layer. Only source-backed items can be returned.
 from datetime import datetime,timezone
@@ -153,7 +171,8 @@ def personalized(store,uid,kind,page,row=None,refresh=False,charge=None):
             cached=c.execute("SELECT body FROM mio_digest WHERE uid=? AND stream=? AND day=? AND rev=?",(uid,kind,day,state["revision"])).fetchone()
         return json.loads(cached[0]) if cached else None
     cached=cache()
-    if cached and not refresh:return {**cached,"items":visible(cached["items"]),"total":len(visible(cached["items"]))}
+    if cached and cached.get("items") and not refresh and time.time()-cached.get("fetched_at",0)<600:
+        shown=visible(cached["items"]);return {**cached,"items":shown,"total":len(shown)}
     if not DIGEST_LOCK.acquire(blocking=False):
         if cached:return {**cached,"items":visible(cached["items"]),"total":len(visible(cached["items"]))}
         raise Unavailable("精选正在更新，请稍后重试")
@@ -164,10 +183,12 @@ def personalized(store,uid,kind,page,row=None,refresh=False,charge=None):
         items=[x for x in candidates(kind) if votes.get(x["key"])!="hide"]
         model_ok=bool(row and (row.get("key") or row.get("allow_no_key")))
         picked=rank(row,state["brief"],items,liked,hidden) if items and model_ok and (charge is None or charge()) else None
-        result={"items":picked if picked is not None else local_rank(state["brief"],items,liked,hidden),"selection":"ai" if picked is not None else "keywords","day":day}
-        with store.db() as c:
-            c.execute("INSERT INTO mio_digest VALUES(?,?,?,?,?) ON CONFLICT(uid,stream) DO UPDATE SET day=excluded.day,rev=excluded.rev,body=excluded.body",(uid,kind,day,state["revision"],json.dumps(result,ensure_ascii=False)))
-        return {**result,"items":visible(result["items"]),"total":len(visible(result["items"]))}
+        result={"items":picked if picked is not None else local_rank(state["brief"],items,liked,hidden),"selection":"ai" if picked is not None else "keywords","day":day,"fetched_at":time.time()}
+        if result["items"]:
+            with store.db() as c:
+                c.execute("INSERT INTO mio_digest VALUES(?,?,?,?,?) ON CONFLICT(uid,stream) DO UPDATE SET day=excluded.day,rev=excluded.rev,body=excluded.body",(uid,kind,day,state["revision"],json.dumps(result,ensure_ascii=False)))
+        shown=visible(result["items"])
+        return {**result,"items":shown,"total":len(shown),"empty_reason":"no_match" if items and not shown else "no_source_items" if not items else ""}
     except Unavailable:
         if cached:return {**cached,"items":visible(cached["items"]),"total":len(visible(cached["items"])),"stale":True}
         raise
