@@ -68,13 +68,18 @@ def read(url):
         with urllib.request.build_opener(NoRedirect()).open(urllib.request.Request(url,headers={"User-Agent":"May/1.0","Accept":"application/rss+xml,application/atom+xml,application/xml,text/xml"}),timeout=5) as response:body=response.read(1024*1024+1)
         return parse(body,url)
     except (OSError,ValueError,ET.ParseError):return None
+def request_refresh():
+    # Coalesce repeated refresh taps across clients, without discarding good cached data.
+    with LOCK:
+        if time.monotonic()-CACHE["time"]>=60:CACHE["time"]=0
+
 def feed(stream,page):
     if stream not in ("today","discover") or not 1<=page<=100:raise ValueError("无效信息流")
     urls=configured_urls()
     if not urls:raise OSError("RSS 信息源已关闭")
     config=json.dumps(urls)
     with LOCK:
-        if CACHE["config"]!=config or time.monotonic()-CACHE["time"]>600:
+        if CACHE["config"]!=config or not CACHE["time"] or time.monotonic()-CACHE["time"]>(600 if CACHE["items"] else 60):
             previous=CACHE.get("groups",{}) if CACHE["config"]==config else {}
             with ThreadPoolExecutor(max_workers=7) as pool:results=list(pool.map(read,urls))
             groups={url:(result if result is not None else previous.get(url,[])) for url,result in zip(urls,results)}
