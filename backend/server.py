@@ -451,6 +451,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     global STORE
     os.umask(0o077)
+    logging.basicConfig(level=logging.WARNING,format="%(asctime)s %(levelname)s %(name)s %(message)s")
     logging.getLogger("may.performance").setLevel(logging.INFO)
     STORE=Store(os.getenv("MAY_DB","data/may.sqlite3"))
     if SINGLE_USER:STORE.bootstrap_personal(PASSWORD)
