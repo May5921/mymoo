@@ -6,8 +6,11 @@ import {finishSplash} from "./splash";
 import {apiUrl} from "./api-url";
 import {useVisualViewport,useChatScroll} from "./chat-viewport";
 import {RichText} from "./richtext";
-import {SquarePen,ArrowUp,Square,Globe,Copy,RotateCcw,Trash2,X,Settings,MessageCircle,Plus,GitBranch,Pencil,Search,Image,ArrowDown,FileText,MoreHorizontal,ArrowLeft,ChevronRight,ChevronDown,Quote,FolderOpen,ChevronLeft,Volume2,Mic,Pin,ImagePlus,Archive} from "lucide-react";
+import {SquarePen,ArrowUp,Square,Globe,Copy,RotateCcw,Trash2,X,Settings,MessageCircle,Plus,GitBranch,Pencil,Search,Image,ArrowDown,FileText,MoreHorizontal,ArrowLeft,ChevronRight,ChevronDown,Quote,FolderOpen,ChevronLeft,Volume2,Mic,Pin,ImagePlus,Archive,Palette} from "lucide-react";
 import "./style.css";
+import "./theme.css";
+import {ThemeSheet,readTheme,applyTheme,themeFor,themeKey,type ThemeId} from "./theme";
+applyTheme(readTheme());
 import {MayMark} from "./brand";
 import {prepareImage} from "./attachments";
 import {MemorySettings} from "./memory";
@@ -184,6 +187,10 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const [drawer,setDrawer]=useState(false);
  function moveDrawer(open:boolean){if(drawer===open)return;sharedMotion(()=>setDrawer(open),[{name:"may-brand",from:()=>motionNode(open?".may-brand-menu .product-brand":"#may-sidebar .sidehead .product-brand"),to:()=>motionNode(open?"#may-sidebar .sidehead .product-brand":".may-brand-menu .product-brand")}])}
  const [addOpen,setAddOpen]=useState(false);
+ const [theme,setTheme]=useState<ThemeId>(readTheme),[themeOpen,setThemeOpen]=useState(false);
+ useLayoutEffect(()=>{applyTheme(theme)},[theme]);
+ useEffect(()=>{const sync=(e:StorageEvent)=>{if(e.key===themeKey||e.key===null)setTheme(readTheme())};window.addEventListener("storage",sync);return()=>window.removeEventListener("storage",sync)},[]);
+ function changeTheme(id:ThemeId){applyTheme(id);setTheme(id);try{localStorage.setItem(themeKey,id)}catch{setNotice("本机主题保存失败，刷新后将恢复默认主题")}}
  const [settings,setSettings]=useState(false);
  const [settingsPage,setSettingsPage]=useState<"home"|"reply"|"memory"|"account"|"data">("home");
  const [running,setRunning]=useState<Record<string,string>>({});
@@ -489,6 +496,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
    <div className="section-label history-heading"><span>{showArchived?"已归档":"历史对话"}</span><button className="text-link" type="button" onClick={()=>setShowArchived(v=>!v)}>{showArchived?"返回历史":"归档"}</button></div>
    <div className="history">{historyGroups(threads.filter(t=>(t.messages.length||owns(drafts,t.id))&&!!t.archived===showArchived&&(!historyQuery.trim()||(t.title+" "+t.messages.map(m=>m.content).join(" ")).toLowerCase().includes(historyQuery.trim().toLowerCase())))).map(group=><section className="history-group" key={group.label}><div className="history-group-label">{group.label}</div>{group.items.map(t=><div key={t.id} className={"history-row "+(t.id===active?"selected":"")}><button className="history-title" disabled={uploading||listening} onClick={()=>{setActive(t.id);setDrawer(false);setNotice("")}}><span>{t.title}</span>{owns(running,t.id)&&<span className="running-dot" aria-label="正在生成"/>}</button>{t.pinned&&<Pin size={13} className="pinned-indicator"/>}<button className="icon history-more" aria-label={"对话操作 "+t.title} onClick={()=>setHistoryAction(t.id)}><MoreHorizontal size={19}/></button></div>)}</section>)}</div>
    <button className="side-settings" onClick={()=>{setSettingsPage("home");setSettings(true);setDrawer(false)}}><Settings size={19}/>设置</button>
+   <button className="side-settings theme-entry" type="button" aria-label="主题颜色" aria-haspopup="dialog" aria-expanded={themeOpen} onClick={()=>setThemeOpen(true)}><Palette size={19}/>主题颜色<span className="theme-entry-value"><i aria-hidden="true" style={{background:themeFor(theme).accent}}/>{themeFor(theme).label}<ChevronRight size={14}/></span></button>
   </aside>
   <main>
    <header><button type="button" className="mobile-only may-brand-menu" aria-label="历史对话" aria-expanded={drawer} aria-controls="may-sidebar" onClick={()=>moveDrawer(true)}><span className="product-brand"><MayMark key={active} size={24} motion="draw"/><b>May</b></span><ChevronRight className="may-menu-glyph" size={16} aria-hidden="true"/></button><span className="desktop-thread-title" title={thread?.title}>{messages.length?thread?.title||"新对话":"May"}</span><button className="icon" aria-label="新对话" onClick={fresh} disabled={uploading||listening}><SquarePen size={23}/></button></header>
@@ -522,6 +530,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.24.0</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="outline" disabled={busy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}
   </div></section>}
 
+  {themeOpen&&<ThemeSheet value={theme} change={changeTheme} close={()=>setThemeOpen(false)}/>}
   {confirmations.length>0&&<div className="modal-backdrop confirmation-backdrop"><section className="modal confirmation-dialog" role="dialog" aria-modal="true" aria-label="确认操作"><div className="confirmation-heading"><h2>{confirmations[0].label}</h2><p>确认后才会修改数据。</p></div><div className="confirmation-scroll" key={confirmations[0].token}><ConfirmationPreview raw={confirmations[0].preview}/></div><div className="confirmation-footer"><button className="confirmation-cancel" disabled={confirming} onClick={()=>void resolveConfirmation(confirmations[0],"cancel")}>取消</button><button className="confirmation-accept" disabled={confirming} onClick={()=>void resolveConfirmation(confirmations[0],"confirm")}>{confirming?"处理中…":"确认"}</button></div></section></div>}
  </div>
 }
