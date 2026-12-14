@@ -2,7 +2,7 @@
 import hmac, json, os, threading, mimetypes, logging, time, gzip, re
 from http.cookies import SimpleCookie, CookieError
 from .storage import Store, Conflict
-from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets, memo_assistant, tools, asset_search, review, system_tools, confirmations, agent_runtime
+from . import mio_delivery, images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets, memo_assistant, tools, asset_search, review, system_tools, confirmations, agent_runtime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, quote
@@ -100,7 +100,7 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/mio/"):
                 try:
                     _,_,_,stream_name,page=path.split("/")
-                    return self.json(200,mio.personalized(STORE,user["id"],stream_name,int(page),DEFAULT_MODEL,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT)))
+                    return self.json(200,mio_delivery.load(STORE,user["id"],stream_name,int(page),DEFAULT_MODEL,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT)))
                 except mio.Unavailable as exc:return self.json(503,{"error":str(exc)})
                 except (ValueError,TypeError):return self.json(400,{"error":"无效信息流请求"})
             if path=="/api/confirmations/pending":
@@ -168,7 +168,7 @@ class Handler(BaseHTTPRequestHandler):
                 p=self.payload(8192)
                 if path.endswith("/preferences"):return self.json(200,mio.set_preferences(STORE,user["id"],p))
                 if path.endswith("/feedback"):return self.json(200,mio.feedback(STORE,user["id"],p))
-                return self.json(200,mio.personalized(STORE,user["id"],p.get("stream"),1,DEFAULT_MODEL,refresh=True,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT)))
+                return self.json(200,mio_delivery.load(STORE,user["id"],p.get("stream"),1,DEFAULT_MODEL,refresh=True,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT)))
             except mio.Unavailable as exc:return self.json(503,{"error":str(exc)})
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path=="/api/review/summary":
