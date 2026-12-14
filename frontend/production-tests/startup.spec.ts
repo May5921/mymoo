@@ -154,8 +154,8 @@ test("all primary pages and personal space subpages render",async({page},testInf
  await memo.getByRole("button",{name:"计划",exact:true}).click();await shot("audit-plan");
  await memo.getByRole("button",{name:"日历",exact:true}).click();await expect(memo.locator(".record-calendar")).toBeVisible();await shot("audit-calendar");
  await memo.getByRole("button",{name:"回顾",exact:true}).click();await expect(memo.getByRole("region",{name:"对话时间线"})).toBeVisible();await shot("audit-review");
- await nav().getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:/测试开源资讯/}).click();await shot("audit-article");
- await page.getByRole("button",{name:"返回发现"}).click();await shot("audit-feed");
+ await nav().getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:"发现",exact:true}).click();await page.getByRole("button",{name:/测试开源资讯/}).click();await shot("audit-article");
+ await page.getByRole("button",{name:"返回信息流"}).click();await shot("audit-feed");
  await page.getByRole("button",{name:"信息偏好"}).click();await expect(page.getByRole("textbox",{name:"我的信息偏好"})).toBeVisible();await shot("audit-interest");await page.getByRole("button",{name:"返回信息流"}).click();
  await nav().getByRole("button",{name:"May",exact:true}).click();
  const menu=page.getByRole("button",{name:"历史对话",exact:true});const sidebar=async()=>{if(await menu.isVisible())await menu.click()};
@@ -219,7 +219,7 @@ test("May controls MIO preferences through model-selected tools and updates the 
  await expect(page.locator(".memo-saved-inline").last()).toContainText("已更新 MIO 信息偏好");
  expect((await (await page.request.get(url)).json()).brief).toBe("关注开源项目和设计");
  await page.locator(".memo-saved-inline").last().getByRole("button",{name:"查看",exact:true}).click();
- await page.getByRole("button",{name:"信息偏好"}).click();
+ await page.getByRole("button",{name:"发现",exact:true}).click();await page.getByRole("button",{name:"信息偏好"}).click();
  await expect(page.getByRole("textbox",{name:"我的信息偏好"})).toHaveValue("关注开源项目和设计");
 });
 
