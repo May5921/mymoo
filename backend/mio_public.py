@@ -17,11 +17,14 @@ BOARD_SPECS=[
  ("douyin","抖音热搜",""),
  ("douban","豆瓣电影热门榜","https://movie.douban.com/chart"),
 ]
-AGG_IDS={"baidu":"baidu","weibo":"weibo","zhihu":"zhihu","douyin":"douyin","bilibili":"bilibili-hot-search"}
+AGG_IDS={"baidu":"baidu","weibo":"weibo","zhihu":"zhihu","douyin":"douyin","bilibili":"bilibili-ranking"}
+DAILY_IDS={"baidu":"baidu","weibo":"weibo","zhihu":"zhihu","douyin":"douyin","bilibili":"bilibili","douban":"douban-movie"}
+import logging
+LOG=logging.getLogger("may.mio")
 def fetch(url,referer=""):
-    headers={"User-Agent":"Mozilla/5.0 (compatible; May-MIO/1.0)","Accept":"application/json,text/html"}
+    headers={"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36","Accept":"application/json,text/html,*/*","Accept-Language":"zh-CN,zh;q=0.9,en;q=0.7"}
     if referer:headers["Referer"]=referer
-    with urllib.request.build_opener(NoRedirect()).open(urllib.request.Request(url,headers=headers),timeout=7) as r:
+    with urllib.request.build_opener(NoRedirect()).open(urllib.request.Request(url,headers=headers),timeout=5) as r:
         body=r.read(2*1024*1024+1)
     if len(body)>2*1024*1024:raise ValueError("oversized source")
     return body.decode("utf-8","replace")
@@ -61,28 +64,55 @@ def parse_direct(key,raw,label):
         return [item(x.get("name"),"https://store.steampowered.com/app/"+str(x["id"])+"/",label,cover=x.get("large_capsule_image") or x.get("small_capsule_image")) for x in data["top_sellers"]["items"] if x.get("id")]
     raise ValueError("unsupported")
 
-def aggregate(key,label):
-    base=os.getenv("MAY_MIO_NEWSNOW_URL","").strip().rstrip("/")
-    if not base or not mio.safe_url(base) or key not in AGG_IDS:return []
+def aggregate(key,label,provider="newsnow"):
     from urllib.parse import urlsplit
+    if provider=="newsnow":
+        base=os.getenv("MAY_MIO_NEWSNOW_URL","").strip().rstrip("/")
+        source=AGG_IDS.get(key)
+        suffix="/api/s?"+urlencode({"id":source}) if source else ""
+    else:
+        base=os.getenv("MAY_MIO_DAILYHOT_URL","").strip().rstrip("/")
+        source=DAILY_IDS.get(key)
+        suffix="/"+source if source else ""
+    if not base or not mio.safe_url(base) or not suffix:return []
     if urlsplit(base).query or urlsplit(base).fragment:return []
-    data=json.loads(fetch(base+"/api/s?"+urlencode({"id":AGG_IDS[key]})))
-    return [item(x.get("title"),x.get("url") or x.get("mobileUrl"),label,(x.get("extra") or {}).get("info","")) for x in data.get("items",[]) if isinstance(x,dict)]
+    data=json.loads(fetch(base+suffix))
+    if not isinstance(data,dict):raise ValueError("invalid aggregator response")
+    if provider=="newsnow":
+        if data.get("status") not in (None,"success","cache"):raise ValueError("aggregator unavailable")
+        rows=data.get("items",[])
+    else:
+        if data.get("code") not in (None,200):raise ValueError("aggregator unavailable")
+        rows=data.get("data",[])
+    if not isinstance(rows,list):raise ValueError("invalid aggregator rows")
+    return [item(x.get("title"),x.get("url") or x.get("mobileUrl"),label,x.get("desc") or (x.get("extra") or {}).get("info",""),x.get("cover"),x.get("hot")) for x in rows if isinstance(x,dict)]
 
 def read_board(spec):
     key,label,url=spec
-    try:
-        rows=parse_direct(key,fetch(url,"https://www.bilibili.com/v/popular/rank/all" if key=="bilibili" else ""),label) if url else []
-    except (OSError,ValueError,KeyError,TypeError,AttributeError,IndexError):rows=[]
-    if not any(rows):
-        try:rows=aggregate(key,label)
-        except (OSError,ValueError,KeyError,TypeError,AttributeError,IndexError):rows=[]
-    seen=set();out=[]
-    for x in rows:
-        if not x or x["id"] in seen:continue
-        seen.add(x["id"]);out.append({**x,"rank":len(out)+1})
-        if len(out)>=30:break
-    return {"id":key,"title":label,"items":out,"updated":int(time.time()),"status":"live" if out else "unavailable"}
+    referers={"bilibili":"https://www.bilibili.com/","weibo":"https://weibo.com/","zhihu":"https://www.zhihu.com/","baidu":"https://top.baidu.com/"}
+    # Prefer maintained operator-configured collectors; direct endpoints remain a fallback.
+    attempts=[]
+    if os.getenv("MAY_MIO_NEWSNOW_URL") and key in AGG_IDS:attempts.append(("newsnow",lambda:aggregate(key,label,"newsnow")))
+    if os.getenv("MAY_MIO_DAILYHOT_URL") and key in DAILY_IDS:attempts.append(("dailyhot",lambda:aggregate(key,label,"dailyhot")))
+    if url:attempts.append(("direct",lambda:parse_direct(key,fetch(url,referers.get(key,"")),label)))
+    if key=="zhihu":attempts.append(("direct-alternate",lambda:parse_direct(key,fetch("https://www.zhihu.com/api/v3/feed/topstory/hot-list-web?limit=20&desktop=true",referers[key]),label)))
+    failures=[]
+    for provider,reader in attempts:
+        try:
+            rows=reader();seen=set();out=[]
+            for x in rows:
+                if not x or x["id"] in seen:continue
+                seen.add(x["id"]);out.append({**x,"rank":len(out)+1})
+                if len(out)>=30:break
+            if out:
+                LOG.info("board=%s provider=%s count=%d",key,provider,len(out))
+                return {"id":key,"title":label,"items":out,"updated":int(time.time()),"status":"live","provider":provider}
+            failures.append(provider+":empty")
+        except (OSError,ValueError,KeyError,TypeError,AttributeError,IndexError) as exc:
+            # Log status/type only, never response bodies or credentials.
+            failures.append(provider+":"+str(getattr(exc,"code",type(exc).__name__)))
+    LOG.warning("board=%s unavailable attempts=%s",key,",".join(failures) or "no configured collector")
+    return {"id":key,"title":label,"items":[],"updated":0,"status":"unavailable"}
 
 def tables(store):
     with store.db() as c:
@@ -99,14 +129,14 @@ def boards(store,refresh=False):
             tick=c.execute("SELECT updated FROM mio_public_state WHERE name='boards'").fetchone()
         return old,tick
     old,tick=snapshot()
-    if tick and now-tick[0]<(60 if refresh else 900) and all(k in old for k,_,_ in BOARD_SPECS):
+    if tick and now-tick[0]<(60 if refresh or any(not v.get("items") for v in old.values()) else 900) and all(k in old for k,_,_ in BOARD_SPECS):
         return [old[k] for k,_,_ in BOARD_SPECS]
     if not LOCK.acquire(blocking=False):
         # Never block a request behind a network refresh; report per-board cache status.
         return [{**old[k],"status":"stale"} if k in old and old[k].get("items") else {"id":k,"title":label,"items":[],"updated":0,"status":"loading"} for k,label,_ in BOARD_SPECS]
     try:
         old,tick=snapshot()
-        if tick and now-tick[0]<(60 if refresh else 900) and all(k in old for k,_,_ in BOARD_SPECS):
+        if tick and now-tick[0]<(60 if refresh or any(not v.get("items") for v in old.values()) else 900) and all(k in old for k,_,_ in BOARD_SPECS):
             return [old[k] for k,_,_ in BOARD_SPECS]
         with ThreadPoolExecutor(max_workers=7) as pool:results=list(pool.map(read_board,BOARD_SPECS))
         for i,b in enumerate(results):
