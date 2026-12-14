@@ -2,7 +2,7 @@
 import hmac, json, os, threading, mimetypes, logging, time, gzip, re
 from http.cookies import SimpleCookie, CookieError
 from .storage import Store, Conflict
-from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets, memo_assistant, tools, asset_search, review, system_tools, confirmations, agent_runtime, watch, generation
+from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets, memo_assistant, tools, asset_search, review, system_tools, confirmations, agent_runtime, watch, generation, checkpoints
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, quote
@@ -134,7 +134,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not row:return self.json(404,{"error":"图片不存在"})
                 return self.send_data(200,row[1],row[0])
             if path=="/api/threads":
-                return self.json(200,STORE.get(user["id"]))
+                return self.json(200,checkpoints.recover(STORE,user["id"],STORE.get(user["id"])))
             return self.json(404,{"error":"未找到接口"})
         file=(ROOT/(path.lstrip("/") or "index.html")).resolve()
         if not file.is_relative_to(ROOT.resolve()) or not file.is_file():
@@ -325,6 +325,7 @@ class Handler(BaseHTTPRequestHandler):
         if not charged:
             SLOTS.release()
             return self.json(429,{"error":"今日模型调用次数已达上限"})
+        checkpoint=checkpoints.ReplyCheckpoint(STORE,user["id"],thread_id,message_id)
         heartbeat_stop=threading.Event();heartbeat_thread=None;write_lock=threading.Lock();disconnected=threading.Event()
         try:
             self.send_response(200)
@@ -338,6 +339,7 @@ class Handler(BaseHTTPRequestHandler):
                     if disconnected.is_set():raise BrokenPipeError("client disconnected")
                     if event.get("type")=="heartbeat" and heartbeat_stop.is_set():return
                     if event.get("type") in ("done","error"):heartbeat_stop.set()
+                    checkpoint.observe(event)
                     self.wfile.write((json.dumps(event,ensure_ascii=False)+"\n").encode())
                     self.wfile.flush()
             def heartbeat():
@@ -403,6 +405,7 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             heartbeat_stop.set()
             if heartbeat_thread is not None:heartbeat_thread.join(timeout=2)
+            checkpoint.flush()
             SLOTS.release()
 
 def main():
