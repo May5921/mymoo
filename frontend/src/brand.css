@@ -145,3 +145,18 @@
 .records-screen .memo-search-field .icon{width:28px;height:28px}
 @media(max-width:700px){.records-screen .memo-search-field input{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.memo-search-panel,.memo-search-panel.is-open{transition:none}}
+
+/* Material 3: primary action floats above navigation, search remains a top app bar action. */
+.records-screen .memo-header-actions .icon{width:48px;height:48px}
+.records-screen .memo-fab-anchor{position:relative;flex:0 0 0;align-self:center;width:100%;max-width:1024px;z-index:3;pointer-events:none}
+.records-screen .memo-fab{position:absolute;right:24px;bottom:16px;display:grid;place-items:center;width:56px;height:56px;border:0;border-radius:16px;background:#d3e3fd;color:#041e49;box-shadow:0 2px 6px #00000026,0 1px 2px #00000020;pointer-events:auto;transition:background-color .18s ease,box-shadow .18s ease,transform .18s cubic-bezier(.2,0,0,1)}
+.records-screen .memo-fab:hover:not(:disabled){background:#c4d8f7;box-shadow:0 4px 8px #00000026,0 2px 3px #00000020}
+.records-screen .memo-fab:active:not(:disabled){transform:scale(.96);background:#b6cdef}
+.records-screen .memo-fab:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.records-screen .memo-fab-menu{position:absolute;right:24px;bottom:84px;display:flex;flex-direction:column;min-width:148px;padding:6px 0;background:#f5f8ff;color:#202124;border-radius:12px;box-shadow:0 3px 12px #00000024;pointer-events:auto;animation:memoFabMenu .18s cubic-bezier(.2,0,0,1) both;transform-origin:bottom right}
+.records-screen .memo-fab-menu button{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:48px;text-align:left}
+.records-screen .memo-fab-menu button:hover{background:#e5edf9}
+.records-screen:has(.memo-fab-anchor)>.workspace-content{padding-bottom:84px}
+@keyframes memoFabMenu{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+@media(max-width:700px){.records-screen .memo-fab,.records-screen .memo-fab-menu{right:max(16px,env(safe-area-inset-right))}}
+@media(prefers-reduced-motion:reduce){.records-screen .memo-fab{transition:none}.records-screen .memo-fab-menu{animation:none}}
