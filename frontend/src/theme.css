@@ -146,21 +146,6 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 .mio-screen .mio-board-grid .mio-rank-number.top{color:var(--muted)}
 @media(min-width:700px){.mio-screen .mio-board-grid{column-gap:28px;row-gap:22px}.mio-screen .mio-board-grid .mio-rank-row b{font-size:14px}.mio-screen .mio-board-preview .mio-board-title{font-size:15px}}
 
-/* Auxiliary tools only. Core module tabs and shared bottom navigation are untouched. */
-.module-brand-trigger{display:inline-flex;align-items:center;gap:5px;padding:0;min-width:0;text-align:left;color:inherit}
-.module-brand-chevron{flex:none;color:var(--muted)}
-.module-drawer{position:fixed;inset:0 auto 0 0;margin:0;padding:0;border:0;width:min(300px,85vw);max-width:100%;height:100%;max-height:none;background:#fafafa;color:#202124;overflow:hidden;animation:moduleDrawerIn .18s ease both}
-.module-drawer::backdrop{background:#0005}
-.module-drawer-panel{display:flex;flex-direction:column;height:100%;padding:14px 12px max(12px,env(safe-area-inset-bottom))}
-.module-drawer-header{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:0 10px}
-.module-drawer-content{overflow:auto;flex:1;padding-top:14px}
-.module-drawer-group+.module-drawer-group{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
-.module-drawer-row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 10px;border-radius:9px;text-align:left;font-size:14px}
-.module-drawer-row svg{flex:none;color:var(--muted)}
-.module-drawer-row:hover:not(:disabled){background:#eff0f2}
-@keyframes moduleDrawerIn{from{transform:translateX(-100%)}to{transform:translateX(0)}}
-@media(prefers-reduced-motion:reduce){.module-drawer{animation:none}}
-
 /* Two equal peer tabs, not the old three-column indicator. */
 .mio-screen .mio-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;gap:0;border-bottom:1px solid var(--line)}
 .mio-screen .mio-tabs button{position:relative;width:100%;text-align:center;border:0;border-radius:0;background:transparent}
@@ -178,3 +163,18 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 .mio-interest-settings>p{margin:0 0 12px 25px;font-size:12px}
 .mio-interest-settings>p .text-link{margin-left:8px}
 .mio-discover-end{text-align:center;font-size:12px;padding:16px 0}
+
+/* Contextual tools live on the same existing information line, never in a drawer. */
+.records-screen .memo-list-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;border-bottom:1px solid var(--line)}
+.records-screen .memo-list-toolbar .memo-tag-filter{flex:1 1 0;min-width:0;border:0;padding:0;gap:12px;overflow-x:auto;scrollbar-width:none}
+.records-screen .memo-list-toolbar .memo-tag-filter::-webkit-scrollbar{display:none}
+.records-screen .memo-list-toolbar .memo-tag-filter button{flex:none;min-height:36px;padding:0 1px}
+.records-screen .memo-note-count{min-width:0;color:var(--muted);font-size:12px;white-space:nowrap}
+.records-screen .memo-inline-tools,.mio-screen .mio-inline-tools{display:flex;align-items:center;gap:12px;flex:none;min-width:0}
+.records-screen .memo-inline-tools button,.mio-screen .mio-inline-tools .text-link{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 2px;min-height:40px;white-space:nowrap;font-size:12px;color:var(--muted)}
+.records-screen .memo-inline-tools button:active,.mio-screen .mio-inline-tools .text-link:active{color:var(--accent)}
+.mio-screen .mio-inline-tools .mio-inline-refresh{display:grid;place-items:center;min-width:40px;min-height:40px;width:40px;height:40px;padding:0;color:var(--muted)}
+.mio-screen .mio-board-date,.mio-screen .mio-discover-toolbar{min-height:40px;margin:0 0 6px;padding:0;flex-shrink:0}
+.mio-screen .mio-discover-toolbar>span{min-width:0}
+.mio-screen .mio-header-actions{display:flex;align-items:center;flex-shrink:0}
+@media(max-width:340px){.records-screen .memo-inline-tools,.mio-screen .mio-inline-tools{gap:6px}.records-screen .memo-list-toolbar{gap:6px}}
