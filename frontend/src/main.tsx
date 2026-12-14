@@ -1,4 +1,4 @@
-import React, {useState,useEffect,useLayoutEffect,useRef,useCallback} from "react";
+import React, {useState,useEffect,useLayoutEffect,useRef,useCallback,useMemo} from "react";
 import {createRoot} from "react-dom/client";
 import {sharedMotion,motionNode,animateFromRect,motionReduced} from "./motion";
 import {newId,owns} from "./compat";
@@ -160,7 +160,8 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  }
  const openCode=useCallback((seed:WorkSeed)=>setWorkspace({seed}),[]);
  const revision=useRef(snapshot.revision);
- const saved=useRef(JSON.stringify(snapshot.threads.filter(t=>t.messages.length)));
+ const initialHistory=useMemo(()=>JSON.stringify(snapshot.threads.filter(t=>t.messages.length)),[snapshot]);
+ const saved=useRef(initialHistory);
  const saving=useRef(false);
  const blocked=useRef(false);
  const [syncTick,setSyncTick]=useState(0);
@@ -198,7 +199,10 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const [running,setRunning]=useState<Record<string,string>>({});
  const busy=owns(running,active),status=running[active]||"";
  const anyBusy=Object.keys(running).length>0;
- latest.current=JSON.stringify(threads.filter(t=>t.messages.length).map(t=>owns(running,t.id)?{...t,messages:t.messages.map((m,i)=>i===t.messages.length-1&&m.role==="assistant"?{...m,stopped:true}:m)}:t));
+ const serialized=useRef(new WeakMap<Thread,{normal?:string;interrupted?:string}>());
+ // Unchanged conversations are never re-serialized when another one streams.
+ const runningIds=Object.keys(running).sort().join(",");
+ latest.current=useMemo(()=>{const parts:string[]=[];for(const t of threads){if(!t.messages.length)continue;const active=owns(running,t.id),mode=active?"interrupted":"normal";let memo=serialized.current.get(t);if(!memo){memo={};serialized.current.set(t,memo)}if(memo[mode]===undefined)memo[mode]=JSON.stringify(active?{...t,messages:t.messages.map((m,i)=>i===t.messages.length-1&&m.role==="assistant"?{...m,stopped:true}:m)}:t);parts.push(memo[mode]!)}return "["+parts.join(",")+"]"},[threads,runningIds]);
  const [notice,setNotice]=useState("");
  const [configError,setConfigError]=useState("");
  const [ready,setReady]=useState(false);
@@ -225,9 +229,10 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  function speak(text:string){if(!("speechSynthesis" in window)){setNotice("此浏览器不支持朗读");return}window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text.slice(0,30000));utterance.lang=navigator.language||"zh-CN";window.speechSynthesis.speak(utterance)}
  async function refreshConfig(){
   try{
+   const capabilities=api("capabilities").then(x=>x.imageGeneration===true,()=>false);
    const c=await api("config") as Config;
    setConfig(c);setReady(true);setConfigError("");
-   try{const capabilities=await api("capabilities");setImageAvailable(capabilities.imageGeneration===true)}catch{setImageAvailable(false)}
+   setImageAvailable(await capabilities)
   }catch(e){setConfigError(e instanceof Error?e.message:"无法连接 May 服务");throw e}
  }
  useEffect(()=>{void refreshConfig().catch(()=>{})},[]);
@@ -362,7 +367,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   let processingMs=0,processingSince:number|undefined=Date.now(),monotonicStart:number|undefined=performance.now();
   const setStatus=(text:string)=>setRunning(p=>owns(p,tid)?{...p,[tid]:text}:p);
   function startProcessing(text:string){if(monotonicStart===undefined){monotonicStart=performance.now();processingSince=Date.now();patch(tid,mid,m=>({...m,processingMs,processingSince}))}setStatus(text)}
-  function stopProcessing(){if(monotonicStart!==undefined){processingMs+=Math.max(0,performance.now()-monotonicStart);monotonicStart=undefined;processingSince=undefined;patch(tid,mid,m=>({...m,processingMs:Math.round(processingMs),processingSince:undefined}))}setStatus("")}
+  function stopProcessing(){if(monotonicStart===undefined)return;if(monotonicStart!==undefined){processingMs+=Math.max(0,performance.now()-monotonicStart);monotonicStart=undefined;processingSince=undefined;patch(tid,mid,m=>({...m,processingMs:Math.round(processingMs),processingSince:undefined}))}setStatus("")}
   setRunning(p=>({...p,[tid]:"正在连接"}));setNotice("");followLatest();
   const old=previous?allVersions(previous).slice(-4):[];
   const variant=old.length?{versions:old,version:old.length}:{};
@@ -383,7 +388,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
     if(!line.trim())return;
     let e:any;try{e=JSON.parse(line)}catch{throw Error("响应格式错误：服务没有返回有效的流式 JSON")}
     if(!e||typeof e!=="object"||typeof e.type!=="string")throw Error("响应事件格式错误");
-    if(e.type==="delta"&&typeof e.text==="string"){if(e.text.trim())stopProcessing();reply+=e.text;schedule()}
+    if(e.type==="delta"&&typeof e.text==="string"){if(e.text.trim())stopProcessing();const first=!reply;reply+=e.text;if(first)flush();else schedule()}
     else if(e.type==="status"&&typeof e.text==="string"){startProcessing(e.text);patch(tid,mid,m=>({...m,steps:[...new Set([...(m.steps||[]),e.text.slice(0,150)])].slice(0,16)}))}
     else if(e.type==="sources")patch(tid,mid,m=>({...m,sources:e.items}));
     else if(e.type==="component"&&e.item&&typeof e.item==="object"){componentsReceived++;patch(tid,mid,m=>({...m,components:[...(m.components||[]),e.item]}))}
