@@ -127,6 +127,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const [assetTarget,setAssetTarget]=useState<string|undefined>();
  const [recordChange,setRecordChange]=useState(0);
  const [confirmations,setConfirmations]=useState<PendingConfirmation[]>([]);
+ useEffect(()=>{let alive=true;api("confirmations/pending").then(result=>{if(!alive||!Array.isArray(result.items))return;const items:PendingConfirmation[]=result.items.filter((x:any)=>typeof x?.token==="string"&&typeof x?.label==="string"&&typeof x?.preview==="string"&&typeof x?.tid==="string"&&typeof x?.mid==="string");setConfirmations(old=>[...old,...items.filter(x=>!old.some(y=>y.token===x.token))])}).catch(()=>{});return()=>{alive=false}},[]);
  const [confirming,setConfirming]=useState(false);
  const confirmationLock=useRef(false);
  async function resolveConfirmation(item:PendingConfirmation,decision:"confirm"|"cancel"){
@@ -338,7 +339,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   if(newThread){setThreads(p=>[update(newThread),...p.filter(t=>t.messages.length||drafts[t.id])]);setActive(tid)}
   else mutate(tid,update);
   try{
-   const response=await fetch(apiUrl("chat"),{method:"POST",headers:{"Content-Type":"application/json","X-May-Request":"1"},body:JSON.stringify({search,memory:useMemory,interactive,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,messages:history.filter(m=>!m.error&&(m.content||m.images?.length||m.files?.length||m.components?.length)).map(({role,content,images,components,files,refs})=>({role,refs,content:content+(components?.length?"\n[此前展示的交互内容："+components.map(c=>c.title).join("；")+"]":""),images,files:files?.map(f=>f.id)}))}),signal:ctrl.signal});
+   const response=await fetch(apiUrl("chat"),{method:"POST",headers:{"Content-Type":"application/json","X-May-Request":"1"},body:JSON.stringify({thread_id:tid,message_id:mid,search,memory:useMemory,interactive,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,messages:history.filter(m=>!m.error&&(m.content||m.images?.length||m.files?.length||m.components?.length)).map(({role,content,images,components,files,refs})=>({role,refs,content:content+(components?.length?"\n[此前展示的交互内容："+components.map(c=>c.title).join("；")+"]":""),images,files:files?.map(f=>f.id)}))}),signal:ctrl.signal});
    if(!response.ok){const j=await response.json().catch(()=>({}));throw Error(j.error||"请求失败 "+response.status)}
    if(!response.body)throw Error("浏览器不支持流式响应");
    if(!(response.headers.get("content-type")||"").includes("application/x-ndjson"))throw Error("聊天接口响应格式异常，请检查反向代理及后端版本");
@@ -371,7 +372,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
     if(!done){buffer+=decoder.decode();if(buffer.trim())receive(buffer);}
     if(!done)throw Error("连接提前结束，请重试");
     if(!reply.trim()&&!componentsReceived)throw Error("模型没有返回正文，请重试");
-    if(proposed.length)setConfirmations(p=>[...p,...proposed]);
+    if(proposed.length)setConfirmations(p=>[...p,...proposed.filter(x=>!p.some(y=>y.token===x.token))]);
    }finally{flush();await reader.cancel().catch(()=>{});reader.releaseLock()}
   }catch(e){
    if(ctrl.signal.aborted)patch(tid,mid,m=>({...m,stopped:true}));
