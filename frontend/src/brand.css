@@ -131,3 +131,17 @@
 .records-screen .review-text small{font-variant-numeric:tabular-nums}
 .records-screen .review-text p{line-height:1.55}
 .records-screen .review-link{gap:4px}
+
+/* Memo home uses the same brand-first header as MIO. Search is a transient surface. */
+.records-screen>header .product-brand{gap:7px}
+.records-screen>header .product-brand b{font-size:18px;font-weight:600;letter-spacing:-.4px}
+.memo-header-actions{display:flex;align-items:center;gap:2px;flex:none}
+.memo-search-panel{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .2s cubic-bezier(.2,0,0,1),opacity .16s ease,visibility 0s .2s}
+.memo-search-panel.is-open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .2s cubic-bezier(.2,0,0,1),opacity .16s ease,visibility 0s}
+.memo-search-inner{min-height:0;overflow:hidden}
+.records-screen .memo-search-field{margin:0 0 8px;padding:3px 0;gap:8px;min-height:36px;border-bottom:1px solid var(--line)}
+.records-screen .memo-search-field:focus-within{border-bottom-color:var(--blue)}
+.records-screen .memo-search-field input{flex:1;min-width:0;padding:6px 0;font-size:15px;line-height:20px}
+.records-screen .memo-search-field .icon{width:28px;height:28px}
+@media(max-width:700px){.records-screen .memo-search-field input{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.memo-search-panel,.memo-search-panel.is-open{transition:none}}
