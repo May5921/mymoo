@@ -89,6 +89,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200,{"imageGeneration":bool(imagegen.config()),"webRead":bool(research.search.TAVILY_KEY)})
             if path=="/api/memory":
                 return self.json(200,memory.view(STORE,user["id"]))
+            if path=="/api/mio/following":
+                from . import mio_library
+                return self.json(200,mio_library.following(STORE,user["id"]))
             if path=="/api/mio/library":
                 from . import mio_library
                 return self.json(200,mio_library.listing(STORE,user["id"]))
