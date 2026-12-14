@@ -34,3 +34,33 @@
 .plain-reply{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
 .user-bubble{white-space:pre-wrap;tab-size:4;overflow-wrap:anywhere;line-height:1.58}
 @media(max-width:700px){.markdown{font-size:15px;line-height:1.7}.messages{padding-left:16px;padding-right:16px}}
+
+/* Chat rhythm: group a message with its actions, separate turns without empty rows. */
+.messages{padding-top:18px;padding-bottom:20px}
+.messages>.message{margin:0 0 16px}
+.messages>.message:last-child{margin-bottom:0}
+.messages .assistant-label{display:flex;align-items:center;gap:7px;width:fit-content;margin:0 0 5px;min-height:22px}
+.messages .assistant-info{margin:0;padding:0}
+.messages .assistant-info>summary{list-style:none;cursor:pointer;user-select:none}
+.messages .assistant-info>summary::-webkit-details-marker{display:none}
+.messages .assistant-info>summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:3px}
+.messages .assistant-disclosure{color:var(--muted);opacity:.7;transition:transform .15s}
+.messages .assistant-info[open] .assistant-disclosure{transform:rotate(180deg)}
+.messages .assistant-info-body{margin:2px 0 9px 2px;padding:1px 0 1px 12px;border-left:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.5}
+.messages .assistant-info-body h4{font-size:12px;font-weight:550;margin:4px 0 3px}
+.messages .assistant-info-body p{margin:2px 0;overflow-wrap:anywhere}
+.messages .assistant-info-body>div+div{margin-top:8px}
+.messages .reply-warning{margin:5px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
+.messages .message .actions{gap:0;margin-top:2px;margin-left:-5px}
+.messages .message .actions .icon{width:30px;height:30px;padding:0}
+.messages .message .actions .icon svg{width:16px;height:16px}
+.messages .user-message .actions{margin-top:1px;margin-left:0;margin-right:-4px}
+.messages .user-message .user-bubble{padding:9px 13px}
+.messages .gen-components:empty{display:none;margin:0}
+.messages .gen-components{margin:8px 0;gap:8px}
+@media(max-width:700px){
+ .messages{padding-top:14px;padding-bottom:14px}
+ .messages>.message{margin-bottom:12px}
+ .messages .message .actions .icon{width:32px;height:32px}
+ .messages .assistant-label{margin-bottom:4px}
+}
