@@ -163,6 +163,11 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/api/memory":
             try:return self.json(200,memory.change(STORE,user["id"],self.payload(8192)))
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+        if path=="/api/mio/search":
+            from . import mio_search
+            try:return self.json(200,mio_search.run(STORE,user["id"],self.payload(4096).get("query")))
+            except mio.Unavailable as exc:return self.json(503,{"error":str(exc)})
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path in ("/api/mio/preferences","/api/mio/feedback","/api/mio/refresh"):
             try:
                 p=self.payload(8192)
