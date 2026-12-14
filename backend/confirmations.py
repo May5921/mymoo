@@ -93,14 +93,14 @@ def resolve(store,uid,token,decision,row,charge):
         c.execute("UPDATE agent_approvals SET state='executing' WHERE uid=? AND token=?",(uid,token))
     if decision=="cancel":
         finish(store,uid,token,"denied",entry)
-        return {"cancelled":True,"resume":bool(entry["view"].get("resume"))}
+        return {"cancelled":True,**({"resume":True} if entry["view"].get("resume") else {})}
     try:
         receipt=execute_confirmed(store,uid,token,entry,row,charge)
     except Exception:
         finish(store,uid,token,"failed")
         raise
     finish(store,uid,token,"completed",entry,receipt)
-    return {**receipt,"resume":bool(entry["view"].get("resume"))}
+    return {**receipt,**({"resume":True} if entry["view"].get("resume") else {})}
 
 def execute_confirmed(store,uid,token,entry,row,charge):
     kind,data=entry["kind"],entry["data"]
