@@ -91,6 +91,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200,memory.view(STORE,user["id"]))
             if path=="/api/mio/preferences":
                 return self.json(200,mio.preferences(STORE,user["id"]))
+            if path.startswith("/api/mio/read/"):
+                from . import mio_reader
+                try:
+                    data=mio_reader.read(STORE,user["id"],path.rsplit("/",1)[-1],private=SINGLE_USER)
+                    return self.json(200,data) if data is not None else self.json(404,{"error":"文章不存在"})
+                except ValueError as exc:return self.json(400,{"error":str(exc)})
             if path.startswith("/api/mio/"):
                 try:
                     _,_,_,stream_name,page=path.split("/")
