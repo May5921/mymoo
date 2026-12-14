@@ -109,3 +109,10 @@ def select(rows,pref,source_group,now):
         sources[g]+=1;out.append(x)
         if len(out)>=LIMIT:break
     return out
+
+def curate(data,pref):
+    from datetime import datetime,timezone
+    from urllib.parse import urlsplit
+    items=select([x for x in data.get("items",[]) if pref.get("votes",{}).get(x.get("key"))!="hide"],pref,lambda x:urlsplit(x.get("sourceUrl","")).hostname or "",datetime.now(timezone.utc))
+    reason="" if items else "no_match" if pref.get("brief") or pref.get("mayTopics") or pref.get("memoTopics") else "no_interests"
+    return {**data,"items":items,"total":len(items),"selection":"personal","empty_reason":reason}
