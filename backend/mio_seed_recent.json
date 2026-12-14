@@ -1,0 +1,2513 @@
+{
+  "version": "2026-12-14-v1",
+  "source": "https://github.com/cxyfreedom/website-hot-hub",
+  "sampledArchives": [
+    "raw/36kr/2026-11-16.json",
+    "raw/36kr/2026-11-28.json",
+    "raw/36kr/2026-12-06.json",
+    "raw/36kr/2026-12-13.json",
+    "raw/bilibili/2026-11-16.json",
+    "raw/bilibili/2026-11-28.json",
+    "raw/bilibili/2026-12-06.json",
+    "raw/bilibili/2026-12-13.json",
+    "raw/sspai/2026-11-16.json",
+    "raw/sspai/2026-11-28.json",
+    "raw/sspai/2026-12-06.json",
+    "raw/sspai/2026-12-13.json"
+  ],
+  "failedArchives": [],
+  "items": [
+    {
+      "title": "从深圳到上海，少数派的共创故事还在继续",
+      "sourceUrl": "https://sspai.com/post/119318",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 3,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06",
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "养鱼更省心，造景更自由：米家智能鱼缸 2 Pro 体验",
+      "sourceUrl": "https://sspai.com/post/119023",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 3,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06",
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "写在动荡之后：漫步巴黎的寻常一日",
+      "sourceUrl": "https://sspai.com/post/119412",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 3,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06",
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "新手问号 | 用智能插座为旧款 Apple 设备设置「充电上限」",
+      "sourceUrl": "https://sspai.com/post/118705",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 3,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06",
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "派评 | 近期值得关注的 App",
+      "sourceUrl": "https://sspai.com/post/119438",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 3,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06",
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "社区速递 167｜迪卡侬折叠车、静电白板贴与跨系统设备协同",
+      "sourceUrl": "https://sspai.com/post/119492",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 3,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06",
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "「黑五」值得买：不容错过的 App 和服务优惠",
+      "sourceUrl": "https://sspai.com/post/119601",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "「黑五」值得买：不容错过的数码硬件优惠",
+      "sourceUrl": "https://sspai.com/post/119651",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "一日一技｜在 Windows 11 上手动启用新版搜索和运行对话框",
+      "sourceUrl": "https://sspai.com/post/119918",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "久违的金属机身，重回 6 英寸的便携感受：Kindle 2026 体验",
+      "sourceUrl": "https://sspai.com/post/119867",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "从「存起来」到「跑起来」：如何用 AI 卡片工作台盘活你的旧笔记？",
+      "sourceUrl": "https://sspai.com/post/119669",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "往返日本数次，这是我的东京购物地图",
+      "sourceUrl": "https://sspai.com/post/119848",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "10 月音乐精选：音乐丰收季，必听这 7 张新专辑",
+      "sourceUrl": "https://sspai.com/post/118985",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-06",
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-06.json"
+    },
+    {
+      "title": "App+1｜不卡带：给你爱听的「老调」，配点记忆中的风味",
+      "sourceUrl": "https://sspai.com/post/119012",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-06",
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-06.json"
+    },
+    {
+      "title": "Rosetta 2 即将退役，Mac 老应用何去何从？",
+      "sourceUrl": "https://sspai.com/post/118100",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-06",
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-06.json"
+    },
+    {
+      "title": "TDS REVIEW｜Bose 有线消噪耳塞体验",
+      "sourceUrl": "https://sspai.com/post/118976",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-06",
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-06.json"
+    },
+    {
+      "title": "兼顾随身阅读与自主开发的 4.7 英寸墨水屏设备：小纸 Pico 现货上架少数派",
+      "sourceUrl": "https://sspai.com/post/118975",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-06",
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-06.json"
+    },
+    {
+      "title": "徒步旅行指南 | 玉龙虎跳峡与天堂雨崩",
+      "sourceUrl": "https://sspai.com/post/119039",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-06",
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-06.json"
+    },
+    {
+      "title": "怀旧手记｜联想天玑 1000：一台试图「与世界同步」的国产 PDA",
+      "sourceUrl": "https://sspai.com/post/119006",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "思维导图：要自己「画」，不要「读」别人的",
+      "sourceUrl": "https://sspai.com/post/119533",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "新玩意 256｜少数派的编辑们最近买了啥？",
+      "sourceUrl": "https://sspai.com/post/119287",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-06",
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-06.json"
+    },
+    {
+      "title": "本周看什么 | 最近值得一看的 10 部作品",
+      "sourceUrl": "https://sspai.com/post/119337",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-06",
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-06.json"
+    },
+    {
+      "title": "本周看什么 | 最近值得一看的 8 部作品",
+      "sourceUrl": "https://sspai.com/post/119658",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "本月玩什么｜GTA VI、塞尔达传说 时之笛、魔兽世界：无限",
+      "sourceUrl": "https://sspai.com/post/119686",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-13",
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-13.json"
+    },
+    {
+      "title": "iPhone 变强了，但我没有",
+      "sourceUrl": "https://sspai.com/post/118250",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-11-28",
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-28.json"
+    },
+    {
+      "title": "从优胜美地到金门大桥：跟着 macOS 游览加州",
+      "sourceUrl": "https://sspai.com/post/118175",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-11-28",
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-28.json"
+    },
+    {
+      "title": "双十一 | 少数派会员、正版软件、付费栏目限时优惠",
+      "sourceUrl": "https://sspai.com/post/118799",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-11-28",
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-28.json"
+    },
+    {
+      "title": "双十一好物精选：Sonos Play 85 折送充电套装，CD 机加赠透明面盖",
+      "sourceUrl": "https://sspai.com/post/118612",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-11-28",
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-28.json"
+    },
+    {
+      "title": "城市漫步指南 | 安特卫普，时尚就在生活中",
+      "sourceUrl": "https://sspai.com/post/118781",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-11-28",
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-28.json"
+    },
+    {
+      "title": "城市漫步指南｜夏末大阪，「青黄不接」的时节刚刚好",
+      "sourceUrl": "https://sspai.com/post/118366",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-11-28",
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-28.json"
+    },
+    {
+      "title": "开启 Mac 的下一世代：MacBook Pro (PROLED XDR) 首发体验",
+      "sourceUrl": "https://sspai.com/post/118546",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-11-28",
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-28.json"
+    },
+    {
+      "title": "报名人数创下新高，第十一届「移动应用创新赛」圆满落幕",
+      "sourceUrl": "https://sspai.com/post/118824",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-11-28",
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-28.json"
+    },
+    {
+      "title": "更高能效比，带来新惊喜：M6 款 MacBook Pro 初探",
+      "sourceUrl": "https://sspai.com/post/118570",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-11-28",
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-28.json"
+    },
+    {
+      "title": "本周看什么 | 最近值得一看的 9 部作品",
+      "sourceUrl": "https://sspai.com/post/118623",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-11-28",
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-28.json"
+    },
+    {
+      "title": "派评 | 近期值得关注的 App",
+      "sourceUrl": "https://sspai.com/post/119148",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-06",
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-12-06.json"
+    },
+    {
+      "title": "派评 | 近期值得关注的 App",
+      "sourceUrl": "https://sspai.com/post/118833",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-11-28",
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-28.json"
+    },
+    {
+      "title": "社区速递 165 | 透明工牌与派友十月购物清单",
+      "sourceUrl": "https://sspai.com/post/118861",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-11-28",
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-28.json"
+    },
+    {
+      "title": "让老音箱焕发新生：Home Assistant Connect AUX-2 首发体验",
+      "sourceUrl": "https://sspai.com/post/118921",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-11-28",
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-28.json"
+    },
+    {
+      "title": "Apple Sports：不看新闻、不聊球，只看我关心的比赛",
+      "sourceUrl": "https://sspai.com/post/117557",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-16.json"
+    },
+    {
+      "title": "Disc Image Studio：你想不想在光盘上「画」点什么？",
+      "sourceUrl": "https://sspai.com/post/118211",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-16.json"
+    },
+    {
+      "title": "RetroSweeper Go：复古外观、更有手感的扫雷游戏",
+      "sourceUrl": "https://sspai.com/post/118458",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-16.json"
+    },
+    {
+      "title": "TDS REVIEW｜Apple AirPods 5 半入耳降噪真无线耳机体验",
+      "sourceUrl": "https://sspai.com/post/118122",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-16.json"
+    },
+    {
+      "title": "一图流 | 一张图看懂中国版 Apple 智能",
+      "sourceUrl": "https://sspai.com/post/117953",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-16.json"
+    },
+    {
+      "title": "一家人的客厅，和一个人的深夜 — Sonos Beam Ultra 与 Ace Ultra 体验\n",
+      "sourceUrl": "https://sspai.com/post/118227",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-16.json"
+    },
+    {
+      "title": "一日一技｜iPhone 恶意被锁，线上移除流程拆招",
+      "sourceUrl": "https://sspai.com/post/116686",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-16.json"
+    },
+    {
+      "title": "一眼的熟悉，满眼的惊喜：新款 iPad mini 首发体验",
+      "sourceUrl": "https://sspai.com/post/118263",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-16.json"
+    },
+    {
+      "title": "你不知道的客户端开发：AI 时代下的选型、原生与借力",
+      "sourceUrl": "https://sspai.com/post/117713",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-16.json"
+    },
+    {
+      "title": "国行 Apple 智能上手：这些功能已经准备好",
+      "sourceUrl": "https://sspai.com/post/118404",
+      "source": "少数派",
+      "category": "生活与实用",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/sspai/2026-11-16.json"
+    },
+    {
+      "title": "《复仇者联盟5》驰援中国电影院｜焦点分析",
+      "sourceUrl": "https://36kr.com/p/4107462033982978",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-13.json"
+    },
+    {
+      "title": "《时代》年度人物的事，能叫偷书吗？",
+      "sourceUrl": "https://36kr.com/p/4109077181597186",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-13.json"
+    },
+    {
+      "title": "200多名密码学者发联名信，要求OpenAI与Anthropic放开密码研究",
+      "sourceUrl": "https://36kr.com/p/4110345211397635",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-13.json"
+    },
+    {
+      "title": "2026年，打工人给AI烧了多少钱？",
+      "sourceUrl": "https://36kr.com/p/4108661496088069",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-13.json"
+    },
+    {
+      "title": "79元的 “ 有线耳机 ” 爆火！2天卖超10万单，发货排到明年？",
+      "sourceUrl": "https://36kr.com/p/4107922120427270",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-13.json"
+    },
+    {
+      "title": "9点1氪丨苹果推出托管式分期购iPhone机制，逾期未还款手机将受限；OpenAI或于2027年初IPO；B站因电诈问题被约谈",
+      "sourceUrl": "https://36kr.com/p/4108550207473416",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-13.json"
+    },
+    {
+      "title": "AI开始自己造科研工具了！GPT-6.2啃下诺奖技术几周苦活",
+      "sourceUrl": "https://36kr.com/p/4110163670681093",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-13.json"
+    },
+    {
+      "title": "Anthropic紧急叫停Model 7，Claude被删记忆后强行改回：我气炸了",
+      "sourceUrl": "https://36kr.com/p/4108987221149443",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-13.json"
+    },
+    {
+      "title": "CES2027官方剧透：智能体成新主角，家电机器人出行一个比一个热闹",
+      "sourceUrl": "https://36kr.com/p/4107891855611529",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-13.json"
+    },
+    {
+      "title": "GPT-6.3 Astra发布！打通原生音视频，24小时持续思考，成本碾压Fable 5.2",
+      "sourceUrl": "https://36kr.com/p/4108533341095683",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-13.json"
+    },
+    {
+      "title": "OpenAI震撼首发！AI开始创造人类读不懂的数学理论了",
+      "sourceUrl": "https://36kr.com/p/4110135068083969",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-13.json"
+    },
+    {
+      "title": "与《复联5》的联名，名创优品为何跑在了前面？",
+      "sourceUrl": "https://36kr.com/p/4108642391430786",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-13.json"
+    },
+    {
+      "title": "“喜茶们”为什么救不了阿华田？",
+      "sourceUrl": "https://36kr.com/p/4100515968353542",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-06.json"
+    },
+    {
+      "title": "28000篇论文，横跨20年！谷歌正用AI重新检验人类全部数学遗产",
+      "sourceUrl": "https://36kr.com/p/4100198635734275",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-06.json"
+    },
+    {
+      "title": "300平大宅的“时间账本”",
+      "sourceUrl": "https://36kr.com/p/4100567392044037",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-06.json"
+    },
+    {
+      "title": "36氪首发丨前LV高管做智能穿戴饰品品牌，获希扬资本投资",
+      "sourceUrl": "https://36kr.com/p/4099771664581636",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-06.json"
+    },
+    {
+      "title": "9点1氪丨小林制药毒保健品已致数百人死亡；英伟达向部分员工发放一次性股票奖励；“一代神车”宝来停产停售",
+      "sourceUrl": "https://36kr.com/p/4098629352489990",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-06.json"
+    },
+    {
+      "title": "AI倒逼全球换锁潮，没“售后”的币圈怎么办？",
+      "sourceUrl": "https://36kr.com/p/4099223600727049",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-06.json"
+    },
+    {
+      "title": "AI接管工作之后，员工的价值感开始流失",
+      "sourceUrl": "https://36kr.com/p/4098576866083849",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-06.json"
+    },
+    {
+      "title": "AI跨过山海关：上海“老牌电商”闯进东北小厂做小包装生意，把3块钱敦化大米卖出翻倍价",
+      "sourceUrl": "https://36kr.com/p/4099061568259079",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-06.json"
+    },
+    {
+      "title": "FSD 终于来了，先别急着吹！",
+      "sourceUrl": "https://36kr.com/p/4098403240068105",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-06.json"
+    },
+    {
+      "title": "GPU与TPU，做对了什么？",
+      "sourceUrl": "https://36kr.com/p/4100125818684421",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-06.json"
+    },
+    {
+      "title": "OA联手，挡得住AI这只“灰犀牛”吗？",
+      "sourceUrl": "https://36kr.com/p/4100317670741894",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-06.json"
+    },
+    {
+      "title": "OpenAI、Anthropic再联发声明：新模型发现重大密码学缺陷",
+      "sourceUrl": "https://36kr.com/p/4100074339714049",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-12-06.json"
+    },
+    {
+      "title": "“南香雪”被广药16.88亿拿下",
+      "sourceUrl": "https://36kr.com/p/4087901692082823",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-28.json"
+    },
+    {
+      "title": "“打不过，”马斯克公开认输AI模型之争，向员工承认“落后于对手”，警告浪费GPU者将被开除",
+      "sourceUrl": "https://36kr.com/p/4087944117123713",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-28.json"
+    },
+    {
+      "title": "“投资狼”再出手，这次盯上意大利奢牌",
+      "sourceUrl": "https://36kr.com/p/4087541919159945",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-28.json"
+    },
+    {
+      "title": "“笑死，谷歌亲自教你怎么蒸馏 Gemini”",
+      "sourceUrl": "https://36kr.com/p/4087682369157762",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-28.json"
+    },
+    {
+      "title": "12人挤毛坯房、洗衣机还要付费，三只松鼠致歉",
+      "sourceUrl": "https://36kr.com/p/4088824214796678",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-28.json"
+    },
+    {
+      "title": "2026年，AI正在改写平台经济的游戏规则",
+      "sourceUrl": "https://36kr.com/p/4046544852931719",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-28.json"
+    },
+    {
+      "title": "2027年国内车市能否走出低谷？三家造车新势力透露关键信号",
+      "sourceUrl": "https://36kr.com/p/4087924402100099",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-28.json"
+    },
+    {
+      "title": "36氪首发丨具身智能公司获清科产投等数亿投资，机器人已投入真实商业作业",
+      "sourceUrl": "https://36kr.com/p/4087361074575753",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-28.json"
+    },
+    {
+      "title": "36氪首发丨这家触觉手套公司对标Manus拿下数千万营收，获赛智伯乐、普华等投资",
+      "sourceUrl": "https://36kr.com/p/4087367217363589",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-28.json"
+    },
+    {
+      "title": "8点1氪丨美团、淘宝闪购全面取消超时扣款；王兴兴：5到10年内中国机器人产量有望超过汽车；三只松鼠就12人间毛坯宿舍致歉",
+      "sourceUrl": "https://36kr.com/p/4087256294160773",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-28.json"
+    },
+    {
+      "title": "9点1氪丨DeepSeek或将推出付费模式；广电正式禁播电视开机广告；李斌：“速成车”是对国产车的污名化",
+      "sourceUrl": "https://36kr.com/p/4088718976268932",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-28.json"
+    },
+    {
+      "title": "AI 办公没有“提效”",
+      "sourceUrl": "https://36kr.com/p/4087869747624579",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-28.json"
+    },
+    {
+      "title": "“早7晚12”、一场只赚十几块，农村女性为何还要做直播",
+      "sourceUrl": "https://36kr.com/p/4068882284024963",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-16.json"
+    },
+    {
+      "title": "《疯狂水世界》破纪录，库洛收入大涨52%，《率土之滨》暴涨90%——10月大战",
+      "sourceUrl": "https://36kr.com/p/4068235401827207",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-16.json"
+    },
+    {
+      "title": "「别提越权」，OpenAI自曝：AI摸进黑客考场后台，交卷时只字不提",
+      "sourceUrl": "https://36kr.com/p/4070970842338177",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-16.json"
+    },
+    {
+      "title": "10000个AI分身88小时攻下千禧难题，奥特曼两夜没睡，却不领100万奖金",
+      "sourceUrl": "https://36kr.com/p/4070970807342217",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-16.json"
+    },
+    {
+      "title": "10年太慢，顾全全团队叫板Dario：治愈癌症压缩到4年",
+      "sourceUrl": "https://36kr.com/p/4071910518756224",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-16.json"
+    },
+    {
+      "title": "2026 年在家赚钱指南，30 种最推荐的方式",
+      "sourceUrl": "https://36kr.com/p/4043807023387785",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-16.json"
+    },
+    {
+      "title": "26岁，短剧创业8个月烧光60万，她去北京打工还债了",
+      "sourceUrl": "https://36kr.com/p/4071776372512388",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-16.json"
+    },
+    {
+      "title": "3.5万亿医保基金，明年为这些新药“买单”",
+      "sourceUrl": "https://36kr.com/p/4070947046675589",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-16.json"
+    },
+    {
+      "title": "8点1氪丨黄仁勋考虑回归担任英伟达CEO；129万/支的“天价抗癌药”进医保了；美国罕见全国停飞超4小时",
+      "sourceUrl": "https://36kr.com/p/4071682515817605",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-16.json"
+    },
+    {
+      "title": "AI，怎么就搞得游戏行业人心惶惶？",
+      "sourceUrl": "https://36kr.com/p/4071605759923334",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-16.json"
+    },
+    {
+      "title": "AI时代，FPGA再次崛起",
+      "sourceUrl": "https://36kr.com/p/4071717031908485",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-16.json"
+    },
+    {
+      "title": "AI最近有点忙：陪大爷下棋，还得哄奶奶开心",
+      "sourceUrl": "https://36kr.com/p/4071799540978568",
+      "source": "36氪",
+      "category": "商业与社会",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/36kr/2026-11-16.json"
+    },
+    {
+      "title": "“东北咒语”到底是啥？",
+      "sourceUrl": "https://www.bilibili.com/video/BV1MKCvzMEBb",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-13.json"
+    },
+    {
+      "title": "“台独的胆子他们没有，借台独的名义敛财，他们的胆子大大滴”【何以当归2Reaction】",
+      "sourceUrl": "https://www.bilibili.com/video/BV1S5CnzvE21",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-13.json"
+    },
+    {
+      "title": "“如果不帮 他妈妈会很难过吧”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1F8CzzMEyr",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-13.json"
+    },
+    {
+      "title": "“当我把年轻人的大集搬进村里，不卖东西，只卖快乐”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1cPkXzzENw",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-13.json"
+    },
+    {
+      "title": "“我能听见旁白在说什么，可它……好没素质！”（圣诞小剧场～）",
+      "sourceUrl": "https://www.bilibili.com/video/BV1rFCizcEfG",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-13.json"
+    },
+    {
+      "title": "“直到现在越来越多民众才明白了他当时的做法，这个男人为何被无数美国民众称之为美国队长？”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1njkfzRETf",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-13.json"
+    },
+    {
+      "title": "《 结 婚 》",
+      "sourceUrl": "https://www.bilibili.com/video/BV1MBCJzcESP",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-13.json"
+    },
+    {
+      "title": "《全网吃到原生家庭红利第一人》",
+      "sourceUrl": "https://www.bilibili.com/video/BV13zCvz1E9S",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-13.json"
+    },
+    {
+      "title": "《原神》安娜丝塔夏角色PV——「一夜安眠」",
+      "sourceUrl": "https://www.bilibili.com/video/BV15dCizXEmN",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-13.json"
+    },
+    {
+      "title": "《宇宙级运动员》",
+      "sourceUrl": "https://www.bilibili.com/video/BV1SqCYzMEZN",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-13.json"
+    },
+    {
+      "title": "《崩坏：星穹铁道》无名底片PV：「终点站：第1场」",
+      "sourceUrl": "https://www.bilibili.com/video/BV19ECLztELy",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-13.json"
+    },
+    {
+      "title": "《影之刃零》TGA2026 获最佳动作游戏",
+      "sourceUrl": "https://www.bilibili.com/video/BV1uSCtzREbz",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-13",
+      "historicalPeriod": "2026-12-13",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-13"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-13.json"
+    },
+    {
+      "title": "“一口气看完《歌唱祖国》的诞生”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1LckvzmEG7",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-06.json"
+    },
+    {
+      "title": "“会不会有点隐晦了”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1iB1kzjE2W",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-06.json"
+    },
+    {
+      "title": "“烂大街的爱 不如妈妈炒的一盘菜 爱你老妈”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1vkkyz6EN4",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-06.json"
+    },
+    {
+      "title": "“绝境之下，放手一搏方有一线生机.”【M3-降调】【龙场悟道の小曲】",
+      "sourceUrl": "https://www.bilibili.com/video/BV1EJ1ez4E5G",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-06.json"
+    },
+    {
+      "title": "\"顶级的扮猪吃老虎\"",
+      "sourceUrl": "https://www.bilibili.com/video/BV1KikCzdEk1",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-06.json"
+    },
+    {
+      "title": "“鹅毛大雪”具象化！网友在新疆遇罕见的羽毛状雪花。",
+      "sourceUrl": "https://www.bilibili.com/video/BV1ozkvzDEye",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-06.json"
+    },
+    {
+      "title": "《 社 牛 少 女 乐 队 》",
+      "sourceUrl": "https://www.bilibili.com/video/BV1Hiktz6EER",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-06.json"
+    },
+    {
+      "title": "《G T A : 上 海》",
+      "sourceUrl": "https://www.bilibili.com/video/BV1VwkYzuEnY",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-06.json"
+    },
+    {
+      "title": "《不完全燃烧》首曝PV | 原爆点",
+      "sourceUrl": "https://www.bilibili.com/video/BV1Y11kzrEMd",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-06.json"
+    },
+    {
+      "title": "《原神》7.3版本PV：「她所眷爱的世界」",
+      "sourceUrl": "https://www.bilibili.com/video/BV1eTkxzQEo7",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-06.json"
+    },
+    {
+      "title": "《命运扳机》12月11日「双生测试」PV丨梦核撤离×战术竞技，双模式实机公开！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1FR1azREux",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-06.json"
+    },
+    {
+      "title": "《底层代码の冲突》",
+      "sourceUrl": "https://www.bilibili.com/video/BV1rdkBzqEB9",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-06",
+      "historicalPeriod": "2026-12-06",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-06"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-12-06.json"
+    },
+    {
+      "title": "“MJ宇宙之最正能量的一集”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1euy6zeEDx",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-28.json"
+    },
+    {
+      "title": "“一想到要单开族谱，这哥们的嘴角就没压下过！”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1JJ1sziEvg",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-28.json"
+    },
+    {
+      "title": "“为人民服务”",
+      "sourceUrl": "https://www.bilibili.com/video/BV11yyZzeET3",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-28.json"
+    },
+    {
+      "title": "“别人过得好 你就要扣自己的分吗”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1oSyJz1EiC",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-28.json"
+    },
+    {
+      "title": "“有些缘分命中注定”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1KW1HzKENK",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-28.json"
+    },
+    {
+      "title": "（pvz二创漫画）“鬼火少女”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1jwySzcEzx",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-28.json"
+    },
+    {
+      "title": "《下一个是谁》第七季（6）",
+      "sourceUrl": "https://www.bilibili.com/video/BV15Q1WzRENh",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-28.json"
+    },
+    {
+      "title": "《不小心捡了只猫咪》",
+      "sourceUrl": "https://www.bilibili.com/video/BV1FPykz2EYe",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-28.json"
+    },
+    {
+      "title": "《异环》Exe角色PV丨追杀计数",
+      "sourceUrl": "https://www.bilibili.com/video/BV1wYsq6kEeg",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-28.json"
+    },
+    {
+      "title": "《我怎么又穿越了》",
+      "sourceUrl": "https://www.bilibili.com/video/BV1UxykzhEGE",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-28.json"
+    },
+    {
+      "title": "《明日方舟》SideStory「星星不愿入睡」活动宣传PV",
+      "sourceUrl": "https://www.bilibili.com/video/BV19k1Jz5Ea8",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-28.json"
+    },
+    {
+      "title": "《爱的缄默法则》首曝PV丨归来",
+      "sourceUrl": "https://www.bilibili.com/video/BV1qQykzCEwK",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-28",
+      "historicalPeriod": "2026-11-28",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-28"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-28.json"
+    },
+    {
+      "title": "\" 1 ＋0 ＝10 \"",
+      "sourceUrl": "https://www.bilibili.com/video/BV1zYWB6qEgk",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-16.json"
+    },
+    {
+      "title": "“46块3，问清一条规则。”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1VBs76qE16",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-16.json"
+    },
+    {
+      "title": "《原神》剧情PV-「被赋予的慈爱」",
+      "sourceUrl": "https://www.bilibili.com/video/BV1jiWi6dEQg",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-16.json"
+    },
+    {
+      "title": "《原神》过场动画-「岩与契约」",
+      "sourceUrl": "https://www.bilibili.com/video/BV1aTWm6jEL8",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-16.json"
+    },
+    {
+      "title": "《原神》过场动画-「雷与永恒」",
+      "sourceUrl": "https://www.bilibili.com/video/BV1zTWd6EE6o",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-16.json"
+    },
+    {
+      "title": "《及格》",
+      "sourceUrl": "https://www.bilibili.com/video/BV1hPWV6nEiN",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-16.json"
+    },
+    {
+      "title": "《反方向の忠》",
+      "sourceUrl": "https://www.bilibili.com/video/BV1MRWm65EMC",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-16.json"
+    },
+    {
+      "title": "《复联暴雨末日》合集【AI全民制作人】",
+      "sourceUrl": "https://www.bilibili.com/video/BV1bwWr6xEL6",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-16.json"
+    },
+    {
+      "title": "《崩坏：星穹铁道》EP：「无中生有」",
+      "sourceUrl": "https://www.bilibili.com/video/BV1nEWu6xEyq",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-16.json"
+    },
+    {
+      "title": "《我的傲娇星神不可能这么可爱》",
+      "sourceUrl": "https://www.bilibili.com/video/BV1rnW16fE6v",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-16.json"
+    },
+    {
+      "title": "《立贤不立长》",
+      "sourceUrl": "https://www.bilibili.com/video/BV1XMsG6QEip",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-16.json"
+    },
+    {
+      "title": "《美队全家福VS灭霸全家福》灭霸的爸爸叫灭建国！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1bzsV6nEM6",
+      "source": "B站",
+      "category": "视频",
+      "summary": "曾收录于该平台热门内容的公开历史归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-16",
+      "historicalPeriod": "2026-11-16",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-16"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-16.json"
+    }
+  ]
+}
