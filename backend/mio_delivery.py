@@ -9,6 +9,10 @@ def tables(c):
     c.execute("CREATE TABLE IF NOT EXISTS mio_delivery(uid TEXT,rev INTEGER,page INTEGER,body TEXT NOT NULL,updated INTEGER NOT NULL,attempted INTEGER NOT NULL,PRIMARY KEY(uid,rev,page))")
 def load(store,uid,kind,page,row=None,refresh=False,charge=None):
     if kind not in ("today","featured","discover") or not 1<=page<=100:raise ValueError("无效信息流")
+    from . import mio_market
+    if kind in ("discover","featured") and mio_market.enabled():
+        mio_market.schedule(store)
+        return mio_market.serve(store,uid,kind,page)
     if kind in ("today","featured"):
         from . import mio_public
         return mio_public.public_feed(store,uid,kind,page,row,refresh,nonblocking=True)
