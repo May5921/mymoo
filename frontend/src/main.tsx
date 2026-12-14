@@ -22,6 +22,7 @@ import {Mio} from "./mio";
 import {Records,type RecordSeed,type MemoTab} from "./records";
 import {loadDrafts, type Draft, type Drafts} from "./drafts";
 import "./theme.css";
+import {useInternalBack} from "./internal-back";
 
 applyTheme(readTheme());
 
@@ -229,6 +230,21 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  }
  useEffect(()=>{void refreshConfig().catch(()=>{})},[]);
  useEffect(()=>{try{localStorage.setItem(draftKey,JSON.stringify(drafts))}catch{setNotice("本机草稿保存失败，刷新前请复制文本")}},[draftKey,drafts]);
+ useInternalBack(!!(confirmations.length||themeOpen||settings||rename||historyAction||sourceDetail||preview||more!==null||edit||library||records||mio||workspace||assetSearch||addOpen||drawer||showArchived),()=>{
+   if(confirmations.length){if(!confirming)void resolveConfirmation(confirmations[0],"cancel");return}
+   if(themeOpen){setThemeOpen(false);return}
+   if(settings){if(settingsPage!=="home")setSettingsPage("home");else setSettings(false);return}
+   if(rename){setRename(null);return}
+   if(historyAction){setHistoryAction(null);return}
+   if(sourceDetail){setSourceDetail(null);return}
+   if(preview){setPreview(null);return}
+   if(more!==null){setMore(null);return}
+   if(edit){setEdit(null);return}
+   if(library||records||mio||workspace||assetSearch){window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));return}
+   if(addOpen){setAddOpen(false);return}
+   if(drawer){moveDrawer(false);setShowArchived(false);return}
+   if(showArchived)setShowArchived(false);
+ });
  useEffect(()=>{const esc=(e:KeyboardEvent)=>{if(e.key!=="Escape")return;if(workspace||records||library||assetSearch)return;if(mio)return;if(rename)setRename(null);else if(historyAction)setHistoryAction(null);else if(sourceDetail)setSourceDetail(null);else if(preview)setPreview(null);else if(more!==null)setMore(null);else if(edit)setEdit(null);else if(settings){if(settingsPage!=="home")setSettingsPage("home");else setSettings(false)}else if(addOpen)setAddOpen(false);else if(drawer)moveDrawer(false)};window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc)},[rename,historyAction,sourceDetail,preview,more,edit,settings,settingsPage,addOpen,drawer,workspace,library,records,mio,assetSearch]);
  const currentModel=config;
  async function uploadFiles(files:FileList|null){
