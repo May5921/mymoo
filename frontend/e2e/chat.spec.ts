@@ -227,3 +227,28 @@ test("Memo review summarizes each conversation once and opens original conversat
  await page.getByRole("region",{name:"Memo",exact:true}).getByRole("button",{name:"搜索",exact:true}).click();const search=page.getByRole("textbox",{name:"搜索回顾"});await search.fill("不存在关键词");await expect(timeline).toContainText("没有匹配的回顾");await search.fill("回顾验收问题");
  await timeline.getByRole("button",{name:/回顾验收问题/}).click();await expect(page.locator(".user-bubble").first()).toContainText("回顾验收问题");
 });
+
+test("theme selection persists and applies across May Memo and MIO",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.route("**/api/records",r=>r.fulfill({json:{items:[]}}));
+ await page.route("**/api/mio/**",r=>r.fulfill({json:{items:[],boards:[],total:0,brief:"",revision:0,votes:{}}}));
+ const root=page.locator("html"),entry=page.getByRole("button",{name:"主题颜色",exact:true});
+ await expect(root).toHaveAttribute("data-may-theme","mono");
+ const show=async()=>{const opener=page.getByRole("button",{name:"历史对话",exact:true});if(await opener.isVisible()&&!(await entry.isVisible()&&await entry.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})))await opener.click();await entry.click()};
+ await show();
+ const dialog=page.getByRole("dialog",{name:"主题颜色",exact:true});
+ await dialog.getByRole("button",{name:"淡紫主题"}).click();
+ await expect(root).toHaveAttribute("data-may-theme","purple");
+ await expect(dialog.getByRole("button",{name:"淡紫主题"})).toHaveAttribute("aria-pressed","true");
+ await dialog.getByRole("button",{name:"关闭主题颜色"}).click();
+ const close=page.locator("#may-sidebar").getByRole("button",{name:"关闭",exact:true});if(await close.isVisible())await close.click();
+ await page.getByRole("textbox",{name:"消息",exact:true}).fill("主题测试");
+ await expect(page.getByRole("button",{name:"发送",exact:true})).toHaveCSS("background-color","rgb(118, 83, 166)");
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();
+ await expect(page.getByRole("button",{name:"新建笔记",exact:true})).toHaveCSS("background-color","rgb(234, 221, 255)");
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ await expect(page.locator(".mio-tabs button.current")).toHaveCSS("color","rgb(118, 83, 166)");
+ await page.reload();await expect(root).toHaveAttribute("data-may-theme","purple");
+ await show();await dialog.getByRole("button",{name:"默认主题"}).click();
+ await expect(root).toHaveAttribute("data-may-theme","mono");
+});
