@@ -85,3 +85,14 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 @media(max-width:380px){.mio-board-grid{column-gap:14px;row-gap:18px}.mio-board-preview .mio-board-title{font-size:14px}.mio-board-grid .mio-rank-row b{font-size:12.5px}}
 
 .mio-internet-search{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);margin:0 0 8px}.mio-internet-search svg{flex-shrink:0;color:var(--muted)}.mio-internet-search input{border:0;outline:none;background:transparent;flex:1;min-width:0;font:inherit;color:inherit;padding:6px 0}.mio-internet-search input:focus-visible{outline:none}.mio-internet-search:focus-within{border-color:var(--accent)}.mio-internet-search .text-link{flex-shrink:0}.mio-search-results{min-width:0}
+
+/* Chinese primary navigation: original order, marks, and shared selection indicator. */
+.primary-nav{display:flex;align-items:center;justify-content:space-around;flex-shrink:0;gap:4px;min-height:58px;padding:4px 8px max(4px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.primary-nav button{position:relative;display:flex;flex:1;min-width:0;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 0;color:var(--muted);-webkit-tap-highlight-color:transparent}
+.primary-nav-icon{position:relative;display:grid;place-items:center;min-width:44px;height:30px;z-index:1}
+.primary-nav-label{position:relative;z-index:1;font-size:11px;font-weight:450;line-height:15px;letter-spacing:.05em;white-space:nowrap;color:inherit}
+.primary-nav button.current .primary-nav-label{font-weight:600;color:var(--accent)}
+.primary-nav button.current .primary-nav-indicator{position:absolute;top:3px;left:50%;transform:translateX(-50%);width:52px;height:30px;border-radius:18px;pointer-events:none}
+.product-brand{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.product-brand .product-caption{font-size:11px;line-height:1.3;font-weight:400;letter-spacing:0;color:var(--muted);white-space:nowrap}
+@media(max-width:340px){.product-brand{gap:5px}.product-brand .product-caption{font-size:10px}}
