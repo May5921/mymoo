@@ -407,6 +407,7 @@ test("Memo and MIO expose contextual tools inline without drawers or extra tabs"
 
 test("MIO search morph expands left in the same header and restores Discover",async({page})=>{
  await page.emulateMedia({reducedMotion:"reduce"});
+ await page.setViewportSize({width:page.viewportSize()!.width,height:480});
  const item={id:"one",key:"a".repeat(64),title:"精选文章",summary:"摘要",sourceUrl:"https://example.org/a",source:"来源",publishedAt:"",category:"开源",cover:""};
  const hit={...item,id:"search",key:"b".repeat(64),title:"搜索结果文章"};
  const rows=Array.from({length:8},(_,i)=>({...item,id:"one"+i,key:String(i).repeat(64),title:i?"精选文章 "+i:"精选文章",summary:"可读摘要。".repeat(40)}));
