@@ -124,9 +124,9 @@
 .records-screen .library-filters{justify-content:flex-start;gap:24px;margin:0 0 8px}
 .records-screen .library-filters button{flex:0 0 auto;min-width:44px;padding:6px 2px 7px;font-size:14px;line-height:20px}
 .records-screen .review-timeline{padding-top:2px}
-.records-screen .review-day+.review-day{margin-top:7px}
 .records-screen .review-timeline .review-entry{padding:8px 0 14px;min-height:0;gap:11px}
-.records-screen .review-timeline .review-entry:before{top:17px;bottom:-8px}
+.records-screen .review-timeline .review-entry:before{top:18px;bottom:-18px}
+.records-screen .review-timeline .review-dot{z-index:1}
 .records-screen .review-text{gap:4px}
 .records-screen .review-text small{font-variant-numeric:tabular-nums}
 .records-screen .review-text p{line-height:1.55}
