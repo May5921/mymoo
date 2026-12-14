@@ -160,3 +160,10 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 .module-drawer-row:hover:not(:disabled){background:#eff0f2}
 @keyframes moduleDrawerIn{from{transform:translateX(-100%)}to{transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.module-drawer{animation:none}}
+
+/* Two equal peer tabs, not the old three-column indicator. */
+.mio-screen .mio-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;gap:0;border-bottom:1px solid var(--line)}
+.mio-screen .mio-tabs button{position:relative;width:100%;text-align:center;border:0;border-radius:0;background:transparent}
+.mio-screen .mio-tabs button.current{color:var(--accent);font-weight:600}
+.mio-screen .mio-tabs::after{width:50%;transform:translateX(0)}
+.mio-screen .mio-tabs.mio-tab-discover::after{transform:translateX(100%)}
