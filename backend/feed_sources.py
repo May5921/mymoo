@@ -87,17 +87,17 @@ def request_refresh():
     from . import mio_live
     mio_live.request_refresh()
 
-def feed(stream,page):
+def feed(stream,page,additional=None):
     if stream not in ("today","discover") or not 1<=page<=100:raise ValueError("无效信息流")
     urls=configured_urls()
-    if not urls and not os.getenv("MAY_MIO_PUBLIC_SOURCES")=="1":raise OSError("RSS 信息源已关闭")
+    if not urls and not additional and not os.getenv("MAY_MIO_PUBLIC_SOURCES")=="1":raise OSError("RSS 信息源已关闭")
     config=json.dumps(urls)
     with LOCK:
         if CACHE["config"]!=config or not CACHE["time"] or time.monotonic()-CACHE["time"]>(600 if CACHE["items"] else 60):
             previous=CACHE.get("groups",{}) if CACHE["config"]==config else {}
             with ThreadPoolExecutor(max_workers=7) as pool:results=list(pool.map(read,urls))
             groups={url:(result if result is not None else previous.get(url,[])) for url,result in zip(urls,results)}
-            if all(x is None for x in results) and not any(groups.values()) and os.getenv("MAY_MIO_PUBLIC_SOURCES","1")!="1":raise OSError("RSS 信息源不可用")
+            if all(x is None for x in results) and not any(groups.values()) and not additional and os.getenv("MAY_MIO_PUBLIC_SOURCES","1")!="1":raise OSError("RSS 信息源不可用")
             items={x["sourceUrl"]:x for group in groups.values() for x in group}
             CACHE.update(config=config,time=time.monotonic(),groups=groups,items=sorted(items.values(),key=lambda x:x["publishedAt"],reverse=True))
         items=list(CACHE["items"])
@@ -108,6 +108,12 @@ def feed(stream,page):
         combined={}
         for i in range(max(len(items),len(social))):
             for group in (social,items):
+                if i<len(group):combined.setdefault(group[i]["sourceUrl"],group[i])
+        items=list(combined.values())
+    if additional:
+        combined={}
+        for i in range(max(len(items),len(additional))):
+            for group in (additional,items):
                 if i<len(group):combined.setdefault(group[i]["sourceUrl"],group[i])
         items=list(combined.values())
     if stream=="today":
