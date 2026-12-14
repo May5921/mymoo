@@ -43,6 +43,7 @@ def recover(store,uid,snapshot):
             if message["role"]!="assistant" or not hit:continue
             text,status=hit
             if len(text)>len(message["content"]) and text.startswith(message["content"]):
+                snapshot["recovered"]=True
                 message["content"]=text
                 message.pop("error",None)
                 message["stopped"]=status!="completed"
