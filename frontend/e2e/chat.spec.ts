@@ -186,7 +186,7 @@ test("three original brand destinations and MIO to May and Memo",async({page})=>
  await page.getByRole("textbox",{name:"消息",exact:true}).fill("原有草稿");
  await nav.getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:/测试资讯/}).click();await page.getByRole("button",{name:"站内阅读",exact:true}).click();await page.getByRole("button",{name:"问 May"}).click();await expect(page.locator(".user-bubble")).toContainText("测试资讯");
  await expect(page.getByRole("button",{name:"返回 MIO",exact:true})).toBeVisible();await page.getByRole("button",{name:"返回 MIO",exact:true}).click();
- await expect(page.getByRole("heading",{name:"测试资讯"})).toBeVisible();await page.getByRole("button",{name:"保存到 Memo"}).click();await expect(page.getByRole("button",{name:/已保存 · 查看笔记/})).toBeVisible();await page.getByRole("button",{name:/已保存 · 查看笔记/}).click();await expect(page.getByRole("textbox",{name:"标题"})).toHaveValue("测试资讯");
+ await expect(page.getByRole("heading",{name:"测试资讯"})).toBeVisible();await page.getByRole("button",{name:"保存到 Memo"}).click();await expect(page.getByRole("button",{name:/已保存 · 查看笔记/})).toBeVisible();await page.getByRole("button",{name:/已保存 · 查看笔记/}).click();await expect(page.getByRole("button",{name:"编辑标题"})).toHaveText("测试资讯");await page.getByRole("button",{name:"编辑标题"}).click();await expect(page.getByRole("textbox",{name:"标题"})).toHaveValue("测试资讯");
 });
 
 
@@ -209,7 +209,7 @@ test("MIO interest description persists and article feedback hides a source",asy
  let brief="",hidden=false;const item={id:"one",key:"a".repeat(64),title:"开源资讯",summary:"真实摘要",sourceUrl:"https://example.org/article",source:"测试来源",publishedAt:"2026-12-14",category:"AI",cover:""};
  await page.route("**/api/mio/**",route=>{const path=new URL(route.request().url()).pathname;if(path.endsWith("/preferences")){if(route.request().method()==="POST")brief=route.request().postDataJSON().brief;return route.fulfill({json:{brief,revision:1,votes:{}}})}if(path.endsWith("/feedback")){hidden=route.request().postDataJSON().vote==="hide";return route.fulfill({json:{brief,revision:1,votes:{}}})}return route.fulfill({json:{total:hidden?0:1,items:hidden?[]:[item],selection:brief?"ai":"source"}})});
  await page.getByRole("navigation",{name:"主导航"}).getByRole("button",{name:"MIO",exact:true}).click();
- await page.getByRole("button",{name:"发现",exact:true}).click();await page.getByRole("button",{name:"信息偏好"}).click();const input=page.getByRole("textbox",{name:"我的信息偏好"});await input.fill("喜欢开源项目");
+ await page.getByRole("button",{name:"发现",exact:true}).click();await page.getByRole("button",{name:"信息偏好"}).click();const input=page.getByRole("textbox",{name:"我的长期信息偏好"});await input.fill("喜欢开源项目");
  await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.getByText("为你精选",{exact:true})).toBeVisible();
  expect(brief).toBe("喜欢开源项目");await page.getByRole("button",{name:/开源资讯/}).click();
  await page.getByRole("button",{name:"不感兴趣",exact:true}).click();await expect(page.getByText("已减少类似内容",{exact:false})).toBeVisible();await expect(page.getByRole("button",{name:/开源资讯/})).toHaveCount(0);
