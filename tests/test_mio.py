@@ -37,17 +37,17 @@ class MioTest(unittest.TestCase):
             a,b=article(1,"Python 开源工具"),article(2,"体育比赛")
             mio.set_preferences(store,u,{"brief":"Python 开源"})
             with patch("backend.mio.feed",return_value={"items":[b,a],"total":2}) as upstream:
-                result=mio.personalized(store,u,"today",1)
+                result=mio.personalized(store,u,"discover",1)
                 self.assertEqual(result["selection"],"keywords")
                 self.assertEqual(result["items"][0]["title"],a["title"])
-                self.assertEqual(mio.personalized(store,u,"today",1)["items"],result["items"])
+                self.assertEqual(mio.personalized(store,u,"discover",1)["items"],result["items"])
                 self.assertEqual(upstream.call_count,1)
                 key=mio.item_key(a)
                 mio.feedback(store,u,{"key":key,"title":a["title"],"category":"AI","vote":"hide"})
-                self.assertEqual(len(mio.personalized(store,u,"today",1)["items"]),1)
+                self.assertEqual(len(mio.personalized(store,u,"discover",1)["items"]),1)
                 self.assertEqual(mio.preferences(store,v)["brief"],"")
                 mio.feedback(store,u,{"key":key,"title":a["title"],"category":"AI","vote":"clear"})
-                self.assertEqual(len(mio.personalized(store,u,"today",1)["items"]),2)
+                self.assertEqual(len(mio.personalized(store,u,"discover",1)["items"]),2)
     def test_model_cannot_invent_items(self):
         row={"key":"test"}
         from unittest.mock import patch
@@ -70,6 +70,6 @@ class MioTest(unittest.TestCase):
             mio.set_preferences(store,u,{"brief":"开源"})
             article={"id":"1","title":"Python 开源","summary":"","sourceUrl":"https://example.org/new","source":"source","publishedAt":"2026-12-14","category":"AI","cover":""}
             with patch("backend.mio.feed",side_effect=[{"items":[],"total":0},{"items":[article],"total":1}]):
-                first=mio.personalized(store,u,"today",1)
+                first=mio.personalized(store,u,"discover",1)
                 self.assertEqual(first["empty_reason"],"no_source_items")
-                self.assertEqual(mio.personalized(store,u,"today",1)["items"][0]["title"],article["title"])
+                self.assertEqual(mio.personalized(store,u,"discover",1)["items"][0]["title"],article["title"])
