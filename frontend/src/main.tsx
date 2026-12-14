@@ -204,7 +204,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const [running,setRunning]=useState<Record<string,string>>({});
  const busy=owns(running,active),status=running[active]||"";
  const anyBusy=Object.keys(running).length>0;
- latest.current=JSON.stringify(threads.filter(t=>t.messages.length).map(t=>owns(running,t.id)?{...t,messages:t.messages.map((m,i)=>i===t.messages.length-1&&m.role==="assistant"?{...m,stopped:true}:m)}:t));
+ latest.current=JSON.stringify(threads.filter(t=>t.messages.length).map(t=>owns(running,t.id)?{...t,messages:t.messages.map((m,i)=>i===t.messages.length-1&&m.role==="assistant"?{...m,error:"页面恢复时回复尚未完成，可继续生成",stopped:undefined,processingSince:undefined}:m)}:t));
  const [notice,setNotice]=useState("");
  const [configError,setConfigError]=useState("");
  const [ready,setReady]=useState(false);
@@ -410,13 +410,13 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
    try{
     while(!done){const next=await reader.read();if(next.done)break;buffer+=decoder.decode(next.value,{stream:true});let i:number;while(!done&&(i=buffer.indexOf("\n"))>=0){receive(buffer.slice(0,i));buffer=buffer.slice(i+1)}}
     if(!done){buffer+=decoder.decode();if(buffer.trim())receive(buffer);}
-    if(!done)throw Error("连接提前结束，请重试");
+    if(!done)throw Error("连接提前结束，已保留收到的内容");
     if(!reply.trim()&&!componentsReceived)throw Error("模型没有返回正文，请重试");
     if(proposed.length)setConfirmations(p=>[...p,...proposed.filter(x=>!p.some(y=>y.token===x.token))]);
    }finally{flush();await reader.cancel().catch(()=>{});reader.releaseLock()}
   }catch(e){
    if(ctrl.signal.aborted)patch(tid,mid,m=>({...m,stopped:true}));
-   else patch(tid,mid,m=>({...m,error:e instanceof Error?e.message:"请求失败"}));
+   else patch(tid,mid,m=>({...m,error:(e instanceof Error?e.message:"连接中断，已保留收到的内容").slice(0,300)}));
   }finally{stopProcessing();if(jobs.current.get(tid)===ctrl){jobs.current.delete(tid);setRunning(p=>{const n={...p};delete n[tid];return n})}}
  }
  async function recordSeed(item:RecordProposal):Promise<RecordSeed>{
@@ -487,6 +487,12 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   const index=messages.findIndex(x=>x.id===m.id);
   if(index!==messages.length-1){if(threads.filter(t=>t.messages.length).length>=200||!confirm("更改早期回复版本将创建分支，保留后续原对话。继续？"))return;const t:Thread={id:uid(),title:"分支 · "+thread.title.slice(0,80),parent:thread.id,updated:Date.now(),messages:[...messages.slice(0,index),selected].map(x=>({...x,id:uid()}))};setThreads(p=>[t,...p]);setActive(t.id)}else patch(thread.id,m.id,()=>selected);
  }
+ function continueReply(index:number){
+  if(busy||uploading||!thread||!canGenerate(thread.id)||index!==messages.length-1)return;
+  const partial=messages[index];if(partial.role!=="assistant"||!partial.content.trim()||partial.imageTask)return;
+  const h=messages.slice(0,index+1).map((m,i)=>i===index?{...m,error:undefined}:m);
+  void generate(thread.id,[...h,{id:uid(),role:"user",content:"请从上一条未完成的回答断点继续写，不要重复已输出的内容，不要重新执行任何工具，不要保存或记录任何数据。"}]);
+ }
  function retry(index:number){
   if(busy||!thread||!canGenerate(thread.id))return;
   const h=messages.slice(0,index);if(h[h.length-1]?.role!=="user")return;
@@ -535,7 +541,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
       {m.memoSaved&&<div className="memo-saved-inline"><FileText size={17}/><span>{m.memoSaved.created===false?"已在 Memo 中":"已保存到 Memo"} · {m.memoSaved.title}</span><button className="text-link" onClick={()=>void openHit({kind:"record",id:m.memoSaved!.id,title:m.memoSaved!.title,excerpt:""}).catch(e=>setNotice(e.message))}>查看</button>{m.memoSaved.created===false?null:<button className="text-link" disabled={busy} onClick={async()=>{try{if(!confirm("确认删除这条笔记？"))return;await api("records/delete",{id:m.memoSaved!.id,revision:m.memoSaved!.revision});patch(active,m.id,x=>{const {memoSaved,...rest}=x;return rest});setRecordChange(n=>n+1);setNotice("已撤销保存")}catch(e){setNotice(e instanceof Error?e.message:"撤销失败")}}}>撤销</button>}</div>}
       {!!m.components?.length&&<div className="gen-components">{m.components.map((item,k)=><ComponentView key={m.id+":"+(m.version??0)+":"+k} item={item} disabled={busy||uploading||(item.type!=="record"&&i!==messages.length-1)||!model} onSubmit={value=>submitComponent(i,value)} onOpenDocument={seed=>setWorkspace({seed})} onSaveMemory={saveMemory} onOpenRecord={v=>openRecord(v,"chat:"+m.id+":"+(m.version??0)+":"+k)} onSaveRecord={v=>saveRecord(v,"chat:"+m.id+":"+(m.version??0)+":"+k)} recordReceiptVersion={recordChange} onRecordReceipt={async()=>!!(await api("records/receipt",{token:"chat:"+m.id+":"+(m.version??0)+":"+k})).saved}/>)}</div>}
       {!!m.sources?.length&&<details className="sources"><summary>来源 · {m.sources.length}</summary>{m.sources.map(s=><a key={s.id} href={/^https?:\/\//i.test(s.url)?s.url:"#"} target="_blank" rel="noopener noreferrer">[{s.id}] {s.title}<small>{s.provider} {s.date}</small></a>)}</details>}
-      {m.warning&&<p className="reply-warning" role="status">{m.warning}</p>}{m.error&&<div className="reply-error" role="alert"><span>{m.content?"回复未完整生成：":""}{m.error}</span>{!m.imageTask&&<button type="button" className="text-link" disabled={busy||!model} onClick={()=>retry(i)}>重试</button>}</div>}{m.stopped&&<small className="muted">已停止生成</small>}
+      {m.warning&&<p className="reply-warning" role="status">{m.warning}</p>}{m.error&&<div className="reply-error" role="alert"><span>{m.content?"回复未完整生成：":""}{m.error}</span>{!m.imageTask&&<button type="button" className="text-link" disabled={busy||!model} onClick={()=>retry(i)}>重试</button>}</div>}{m.stopped&&<small className="muted">已停止生成</small>}{!m.imageTask&&(m.stopped||m.error)&&!!m.content.trim()&&i===messages.length-1&&<button type="button" className="text-link" disabled={busy||!model} onClick={()=>continueReply(i)}>继续生成</button>}
       {!(busy&&i===messages.length-1)&&<div className="actions"><button className="icon" aria-label="复制回复" disabled={!m.content} onClick={()=>copy(m.content)}><Copy size={17}/></button><button className="icon" aria-label="更多回复操作" disabled={busy||uploading} onClick={()=>setMore(i)}><MoreHorizontal size={19}/></button>{!m.imageTask&&<button className="icon" aria-label="重新生成" disabled={busy} onClick={()=>retry(i)}><RotateCcw size={17}/></button>}{!!m.versions?.length&&<span className="version-switch"><button className="icon" aria-label="上一版" disabled={busy||m.version===0} onClick={()=>switchVersion(m,-1)}><ChevronLeft size={16}/></button><small>{(m.version??0)+1}/{m.versions.length+1}</small><button className="icon" aria-label="下一版" disabled={busy||m.version===m.versions.length} onClick={()=>switchVersion(m,1)}><ChevronRight size={16}/></button></span>}</div>}</>}
      </article>}/></MessageBoundary>)}</div>}
    </div>

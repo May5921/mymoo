@@ -314,6 +314,7 @@ class Handler(BaseHTTPRequestHandler):
             SLOTS.release()
             return self.json(429,{"error":"今日模型调用次数已达上限"})
         iterator=None
+        heartbeat_stop=threading.Event();heartbeat_thread=None;write_lock=threading.Lock();disconnected=threading.Event()
         try:
             self.send_response(200)
             self.send_header("Content-Type","application/x-ndjson; charset=utf-8")
@@ -322,8 +323,19 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("X-Content-Type-Options","nosniff")
             self.end_headers()
             def emit(event):
-                self.wfile.write((json.dumps(event,ensure_ascii=False)+"\n").encode())
-                self.wfile.flush()
+                with write_lock:
+                    if disconnected.is_set():raise BrokenPipeError("client disconnected")
+                    if event.get("type")=="heartbeat" and heartbeat_stop.is_set():return
+                    if event.get("type") in ("done","error"):heartbeat_stop.set()
+                    self.wfile.write((json.dumps(event,ensure_ascii=False)+"\n").encode())
+                    self.wfile.flush()
+            def heartbeat():
+                while not heartbeat_stop.wait(15):
+                    try:emit({"type":"heartbeat"})
+                    except OSError:
+                        disconnected.set();heartbeat_stop.set();return
+            heartbeat_thread=threading.Thread(target=heartbeat,daemon=True,name="may-chat-heartbeat")
+            heartbeat_thread.start()
             system=SYSTEM+"\n使用 Markdown 排版；数学公式使用 $...$（行内）或独立行 $$...$$（块级）；代码使用带语言名称的 Markdown 围栏。不要使用 HTML 作为排版。普通文字中的货币金额避免被误认为公式。"
             if omitted:
                 emit({"type":"context","omitted":omitted,"excerpts":len(archive)})
@@ -450,6 +462,8 @@ class Handler(BaseHTTPRequestHandler):
             try: emit({"type":"error","text":"服务异常"})
             except (OSError,UnboundLocalError): pass
         finally:
+            heartbeat_stop.set()
+            if heartbeat_thread is not None:heartbeat_thread.join(timeout=2)
             if iterator is not None: iterator.close()
             SLOTS.release()
 

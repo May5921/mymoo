@@ -81,10 +81,14 @@ def read_response(response):
         try:
             obj=json.loads(body)
             if obj.get("error"):raise ModelError("模型返回错误")
-            chunk=content_text(obj["choices"][0]["message"]["content"])
+            choice=obj["choices"][0]
+            chunk=content_text(choice["message"]["content"])
+            reason=choice.get("finish_reason")
         except (ValueError,KeyError,IndexError,TypeError,AttributeError):raise ModelError("模型响应格式异常") from None
         if not chunk or len(chunk)>200000:raise ModelError("模型没有返回有效正文")
         yield {"type":"delta","text":chunk}
+        if reason=="length":raise ModelError("模型达到输出长度上限，已保留部分回复")
+        if reason=="content_filter":raise ModelError("模型未能完整返回回复")
 
 def stream(row,messages):
     if not row.get("key") and not row.get("allow_no_key"): raise ModelError("未配置模型 API Key")
