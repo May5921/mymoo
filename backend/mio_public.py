@@ -15,7 +15,7 @@ BOARD_SPECS=[
  ("bilibili","B站热门视频","https://api.bilibili.com/x/web-interface/ranking/v2?rid=0&type=all"),
  ("steam","Steam 热销","https://store.steampowered.com/api/featuredcategories?cc=cn&l=schinese"),
  ("douyin","抖音热搜",""),
- ("douban","豆瓣电影热榜",""),
+ ("douban","豆瓣电影热门榜","https://movie.douban.com/chart"),
 ]
 AGG_IDS={"baidu":"baidu","weibo":"weibo","zhihu":"zhihu","douyin":"douyin","bilibili":"bilibili-hot-search"}
 def fetch(url,referer=""):
@@ -41,6 +41,15 @@ def parse_direct(key,raw,label):
         data=json.loads(m.group(1))
         rows=data["data"]["cards"][0]["content"]
         return [item(x.get("word"),x.get("url") or "https://www.baidu.com/s?"+urlencode({"wd":x.get("word","")}),label,x.get("desc"),x.get("img"),x.get("hotScore")) for x in rows if not x.get("isTop")]
+    if key=="douban":
+        from html.parser import HTMLParser
+        class Chart(HTMLParser):
+            def __init__(self):super().__init__();self.rows=[]
+            def handle_starttag(self,tag,attrs):
+                a=dict(attrs)
+                if tag=="a" and "nbg" in a.get("class","").split() and a.get("title") and re.match(r"^https://movie\.douban\.com/subject/\d+/?",a.get("href","")):
+                    self.rows.append(item(a["title"],a["href"],label))
+        p=Chart();p.feed(raw);return p.rows
     data=json.loads(raw)
     if key=="weibo":
         return [item(x.get("word"),"https://s.weibo.com/weibo?"+urlencode({"q":"#"+x.get("word","")+"#"}),label,metric=x.get("raw_hot") or x.get("num")) for x in data["data"]["realtime"] if x.get("word") and not x.get("is_ad")]
@@ -55,6 +64,8 @@ def parse_direct(key,raw,label):
 def aggregate(key,label):
     base=os.getenv("MAY_MIO_NEWSNOW_URL","").strip().rstrip("/")
     if not base or not mio.safe_url(base) or key not in AGG_IDS:return []
+    from urllib.parse import urlsplit
+    if urlsplit(base).query or urlsplit(base).fragment:return []
     data=json.loads(fetch(base+"/api/s?"+urlencode({"id":AGG_IDS[key]})))
     return [item(x.get("title"),x.get("url") or x.get("mobileUrl"),label,(x.get("extra") or {}).get("info","")) for x in data.get("items",[]) if isinstance(x,dict)]
 
@@ -152,6 +163,8 @@ def public_feed(store,uid,kind,page,row=None,refresh=False):
         if key:items.append({**x,"key":key})
     with store.db() as c:
         c.executemany("INSERT INTO mio_articles VALUES(?,?,?,?) ON CONFLICT(uid,id) DO UPDATE SET body=excluded.body,updated=excluded.updated",[(uid,x["key"],json.dumps(x,ensure_ascii=False),int(time.time()*1000)) for x in items])
+    with store.db() as c:
+        c.execute("DELETE FROM mio_articles WHERE uid=? AND id NOT IN (SELECT id FROM mio_articles WHERE uid=? ORDER BY updated DESC LIMIT 1000)",(uid,uid))
     data["items"]=items
     if kind=="today":
         data["boards"]=[{**b,"items":[{**x,"key":mio.item_key(x)} for x in b["items"]]} for b in data["boards"]]
