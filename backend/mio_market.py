@@ -1,6 +1,7 @@
 """Market-backed discovery and historical recommendations. No model calls."""
 import json,os,time,threading,logging,math,re
 from datetime import datetime,timezone,timedelta
+from pathlib import Path
 from urllib.parse import quote,urlsplit
 from . import mio,mio_live
 LOG=logging.getLogger("may.mio.market")
@@ -65,7 +66,10 @@ def wiki_month(data,period):
 def score(x):
     # Rank and repeat appearances are comparable only after source normalization.
     r=x.get("marketRank")
-    return 1/(1+math.log(max(1,r))) if type(r) is int and r>0 else .12
+    if type(r) is int and r>0:return 1/(1+math.log(max(1,r)))
+    appearances=x.get("archiveCount",0)
+    if type(appearances) is int and appearances>0:return .32+min(.22,.06*math.log2(appearances+1))
+    return .22 if x.get("marketEvidence")=="每周必看入选" else .12
 def put(store,rows):
     now=int(time.time())
     with store.db() as c:
@@ -83,7 +87,10 @@ def put(store,rows):
                 if prev.get("marketPeriod","").startswith("第") or re.fullmatch(r"\d{4}-\d{2}",prev.get("marketPeriod","")):
                     x["historicalPeriod"]=prev["marketPeriod"]
                 elif prev.get("historicalPeriod"):x["historicalPeriod"]=prev["historicalPeriod"]
-                elif prev.get("metricKind") and not x.get("metricKind"):
+                if prev.get("archiveDates") or x.get("archiveDates"):
+                    dates=sorted(set(prev.get("archiveDates",[])+x.get("archiveDates",[])),reverse=True)
+                    x.update(archiveDates=dates,archiveCount=len(dates),historicalPeriod=dates[0],sourceArchive=x.get("sourceArchive") or prev.get("sourceArchive"))
+                if prev.get("metricKind") and not x.get("metricKind"):
                     x={**x,**{k:prev[k] for k in ("metric","metricKind","metricValue") if k in prev}}
                 if not x.get("publishedAt") and prev.get("publishedAt"):x["publishedAt"]=prev["publishedAt"]
             c.execute("INSERT INTO mio_market VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body,score=max(mio_market.score,excluded.score),last_seen=excluded.last_seen",(key,json.dumps({**x,"key":key},ensure_ascii=False),group,score(x),now,now))
@@ -124,10 +131,30 @@ def backfill(store):
         period=month.strftime("%Y-%m")
         try:put(store,wiki_month(mio_live.fetch_json("https://wikimedia.org/api/rest_v1/metrics/pageviews/top/zh.wikipedia/all-access/"+month.strftime("%Y/%m")+"/all-days"),period))
         except (OSError,ValueError,KeyError,TypeError,AttributeError) as e:LOG.warning("wiki history %s: %s",period,type(e).__name__)
+SEED_LOCK=threading.Lock()
+def import_seed(store):
+    # Bundled metadata only: no fabricated dates, popularity counts or copied article bodies.
+    with SEED_LOCK:
+        with store.db() as c:
+            tables(c)
+            if c.execute("SELECT 1 FROM mio_market_state WHERE name='seed_20261214_v1'").fetchone():return
+        rows=[]
+        for name in ("mio_seed_recent.json","mio_seed_older.json"):
+            data=json.loads(Path(__file__).with_name(name).read_text(encoding="utf-8"))
+            for raw in data["items"]:
+                row=mio_live.make(raw["title"],raw["sourceUrl"],raw["source"],raw["summary"],"",raw["category"],raw["cover"])
+                if row:
+                    row.update({k:raw[k] for k in ("marketEvidence","marketPeriod","historicalPeriod","archiveCount","archiveDates","sourceArchive")})
+                    rows.append(row)
+        put(store,rows)
+        with store.db() as c:c.execute("INSERT OR REPLACE INTO mio_market_state VALUES('seed_20261214_v1',?)",(int(time.time()),))
+        LOG.warning("MIO historical seed imported: %d unique links",len({x["sourceUrl"] for x in rows}))
+
 def collect(store):
     from . import mio_public,feed_sources,mio_tavily
     if not enabled() or not LOCK.acquire(blocking=False):return
     try:
+        import_seed(store)
         if not claim(store,"live",600):return
         archive(store)
         boards,_=mio_public.board_state(store)
@@ -177,11 +204,12 @@ def archive(store):
             c.execute("INSERT OR IGNORE INTO mio_market_daily VALUES(?,?,?,?)",(yesterday,x["key"],json.dumps(x,ensure_ascii=False),s))
         c.execute("DELETE FROM mio_market_observed WHERE day<?",((datetime.now(CST).date()-timedelta(days=7)).isoformat(),))
 def serve(store,uid,kind,page):
+    import_seed(store)
     state=mio.preferences(store,uid);votes=state["votes"]
     with store.db() as c:
         tables(c)
         if kind=="featured":
-            historical=[json.loads(b) for b, in c.execute("SELECT body FROM mio_market WHERE score>.12 ORDER BY score DESC,last_seen DESC LIMIT 1500")]
+            historical=[json.loads(b) for b, in c.execute("SELECT body FROM mio_market WHERE score>.12 ORDER BY score DESC,last_seen DESC LIMIT 2000")]
             historical=[x for x in historical if x.get("marketEvidence") and (x.get("historicalPeriod") or x.get("marketPeriod","").startswith("第") or re.fullmatch(r"\d{4}-\d{2}",x.get("marketPeriod","")))]
             daily=[{**json.loads(b),"archiveDay":d} for d,b in c.execute("SELECT day,body FROM mio_market_daily ORDER BY day DESC,score DESC LIMIT 500")]
             rows=daily+[{**x,"archiveDay":"历史精选"} for x in diverse(historical)]
@@ -190,7 +218,12 @@ def serve(store,uid,kind,page):
             # Broad public discovery, with light preference boosts and no model.
             from .context import terms
             interest=terms(state["brief"])
-            rows.sort(key=lambda x:(score(x)+min(.18,.03*len(interest & terms(x["title"]+" "+x.get("category",""))))),reverse=True)
+            # Recent popularity gets a modest boost; historical material is still discoverable.
+            def ranking(x):
+                recent=x.get("marketPeriod")==day()
+                geek=bool(re.search(r"GitHub|Hacker News|V2EX|开发者|MCP|SDK|内核|编译器",x["source"]+" "+x["title"],re.I))
+                return score(x)+(.18 if recent else 0)+min(.12,.02*len(interest & terms(x["title"]+" "+x.get("category",""))))-(.20 if geek else 0)
+            rows.sort(key=ranking,reverse=True)
             rows=diverse(rows)
         seen=set();out=[]
         for x in rows:
