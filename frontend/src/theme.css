@@ -56,3 +56,5 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 @media(prefers-reduced-motion:reduce){.mio-loading svg path,.mio-loading svg circle,.mio-refreshing svg{animation:none;stroke-dashoffset:0}}
 
 .mio-source-health{margin:18px 0;color:var(--muted);font-size:12px}.mio-source-health summary{padding:10px 0;cursor:pointer}.mio-source-health p{display:flex;justify-content:space-between;gap:12px;margin:10px 0}.mio-source-health small{font-size:12px}.mio-source-health .text-link{font-size:12px;padding:8px 0}
+
+.mio-reading-body{font-size:16px;line-height:1.85;overflow-wrap:anywhere;max-width:680px;margin:16px auto 24px}.mio-reading-body p{margin:0 0 1em;white-space:pre-wrap}.mio-reader{max-width:740px;margin:0 auto;width:100%}
