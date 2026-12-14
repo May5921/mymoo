@@ -37,3 +37,18 @@ class PublicMioTest(unittest.TestCase):
             self.assertNotIn("readerBody",feed_sources.parse(raw,"https://example.org/rss")[0])
         with patch.dict("os.environ",{"MAY_MIO_FULLTEXT_FEEDS":'["https://example.org/rss"]'}):
             self.assertEqual(feed_sources.parse(raw,"https://example.org/rss")[0]["readerBody"],"First\n\nSecond")
+
+    def test_configured_aggregator_and_correct_video_rank(self):
+        import os
+        from urllib.error import HTTPError
+        rows={"status":"success","items":[{"title":"Video","url":"https://www.bilibili.com/video/BV1"}]}
+        with patch.dict(os.environ,{"MAY_MIO_NEWSNOW_URL":"http://127.0.0.1:4444","MAY_MIO_DAILYHOT_URL":""}),patch.object(mio_public,"fetch",return_value=json.dumps(rows)) as fetch:
+            board=mio_public.read_board(("bilibili","B站热门视频","https://example.org/direct"))
+            self.assertEqual(board["provider"],"newsnow")
+            self.assertEqual(board["items"][0]["rank"],1)
+            self.assertIn("id=bilibili-ranking",fetch.call_args.args[0])
+        daily={"code":200,"data":[{"title":"Topic","url":"https://s.weibo.com/weibo?q=topic","hot":100}]}
+        with patch.dict(os.environ,{"MAY_MIO_NEWSNOW_URL":"","MAY_MIO_DAILYHOT_URL":"http://127.0.0.1:6688"}),patch.object(mio_public,"fetch",return_value=json.dumps(daily)):
+            board=mio_public.read_board(("weibo","微博热搜",""))
+            self.assertEqual(board["provider"],"dailyhot")
+            self.assertEqual(board["items"][0]["title"],"Topic")
