@@ -1,0 +1,82 @@
+"""On-demand reader for stored MIO article references, not an open URL proxy."""
+import json,os,re,time,socket,ipaddress,urllib.request,urllib.error
+from urllib.parse import urlsplit,urlunsplit
+from urllib.robotparser import RobotFileParser
+from threading import BoundedSemaphore
+from . import mio
+from .core import NoRedirect
+
+SLOTS=BoundedSemaphore(2)
+UA="MayReader/1.0"
+PRIVATE_HOSTS={"www.chinanews.com.cn","www.chinanews.com","chinanews.com.cn","chinanews.com","www.theguardian.com","www.bbc.com","www.bbc.co.uk","www.npr.org","sspai.com","www.solidot.org","github.blog","huggingface.co","blog.google","www.theverge.com"}
+def authorized_hosts():
+    try:raw=json.loads(os.getenv("MAY_MIO_READER_HOSTS","[]"))
+    except ValueError:return set()
+    return {x.lower() for x in raw if isinstance(x,str) and re.fullmatch(r"[a-zA-Z0-9.-]+",x)} if isinstance(raw,list) else set()
+
+def allowed_url(url,private=False):
+    if not isinstance(url,str) or len(url)>2048:return None
+    try:
+        p=urlsplit(url)
+        if p.scheme!="https" or p.username or p.password or p.port not in (None,443):return None
+        if p.hostname not in authorized_hosts()|(PRIVATE_HOSTS if private else set()):return None
+        return urlunsplit(("https",p.hostname,p.path or "/",p.query,""))
+    except ValueError:return None
+
+def download(url,max_bytes,timeout=6):
+    p=urlsplit(url)
+    addresses=socket.getaddrinfo(p.hostname,443,type=socket.SOCK_STREAM)
+    if not addresses or any(not ipaddress.ip_address(x[4][0]).is_global for x in addresses):
+        raise ValueError("non-public destination")
+    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+    with opener.open(urllib.request.Request(url,headers={"User-Agent":UA,"Accept":"text/html,text/plain","Accept-Language":"zh-CN,zh;q=0.9,en;q=0.7"}),timeout=timeout) as r:
+        body=r.read(max_bytes+1)
+        if len(body)>max_bytes:raise ValueError("oversized response")
+        return body,r.headers.get_content_type()
+
+def permitted(url):
+    p=urlsplit(url)
+    robots=urlunsplit((p.scheme,p.netloc,"/robots.txt","",""))
+    try:raw,_=download(robots,256*1024,4)
+    except urllib.error.HTTPError as e:return e.code in (404,410)
+    except (OSError,ValueError):return False
+    parser=RobotFileParser();parser.parse(raw.decode("utf-8","replace").splitlines())
+    return parser.can_fetch(UA,url)
+
+def extract_page(url):
+    if not permitted(url):return {"mode":"unavailable","reason":"来源不允许自动读取或规则暂不可用"}
+    raw,mime=download(url,2*1024*1024,8)
+    if mime not in ("text/html","application/xhtml+xml"):return {"mode":"unavailable","reason":"不是可提取的文章页面"}
+    from trafilatura import extract
+    # Reject explicit structured paywall markers, never use alternate paywall endpoints.
+    if re.search(br'"isAccessibleForFree"\s*:\s*(false|"false")',raw,re.I):
+        return {"mode":"unavailable","reason":"原文包含访问限制"}
+    text=extract(raw,url=url,include_comments=False,include_tables=True,include_links=False,include_images=False,favor_precision=True)
+    if not text or len(text.strip())<100:return {"mode":"unavailable","reason":"未能识别有效文章正文"}
+    text=text.strip()
+    if len(text)>30000:return {"mode":"extracted","body":text[:30000],"truncated":True}
+    return {"mode":"extracted","body":text,"truncated":False}
+
+def read(store,uid,key,private=False):
+    if not isinstance(key,str) or not re.fullmatch(r"[a-f0-9]{64}",key):raise ValueError("无效文章编号")
+    article=mio.get_article(store,uid,key)
+    if not article:return None
+    if article.get("readerMode")=="authorized_feed" and article.get("readerBody"):
+        return {"mode":"authorized_feed","body":article["readerBody"]}
+    url=allowed_url(article.get("sourceUrl"),private)
+    if not url:return {"mode":"unavailable","reason":"该来源暂不支持站内正文读取"}
+    with store.db() as c:
+        c.execute("CREATE TABLE IF NOT EXISTS mio_reader_cache(uid TEXT NOT NULL,id TEXT NOT NULL,url TEXT NOT NULL,body TEXT NOT NULL,updated INTEGER NOT NULL,PRIMARY KEY(uid,id))")
+        row=c.execute("SELECT body,updated FROM mio_reader_cache WHERE uid=? AND id=? AND url=?",(uid,key,url)).fetchone()
+    if row:
+        data=json.loads(row[0])
+        if time.time()-row[1]<(3600 if data.get("body") else 120):return data
+    if not SLOTS.acquire(blocking=False):return {"mode":"unavailable","reason":"正文服务繁忙，请稍后重试"}
+    try:
+        try:data=extract_page(url)
+        except (OSError,ValueError,ImportError,RuntimeError):data={"mode":"unavailable","reason":"正文暂时无法获取"}
+        with store.db() as c:
+            c.execute("INSERT OR REPLACE INTO mio_reader_cache VALUES(?,?,?,?,?)",(uid,key,url,json.dumps(data,ensure_ascii=False),int(time.time())))
+            c.execute("DELETE FROM mio_reader_cache WHERE uid=? AND (updated<? OR id NOT IN (SELECT id FROM mio_reader_cache WHERE uid=? ORDER BY updated DESC LIMIT 50))",(uid,int(time.time())-86400,uid))
+        return data
+    finally:SLOTS.release()
