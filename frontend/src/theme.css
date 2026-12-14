@@ -54,3 +54,5 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 @keyframes mioLoadDot{0%,30%{opacity:.25;transform:scale(.65)}55%,80%{opacity:1;transform:scale(1)}100%{opacity:.25;transform:scale(.65)}}
 @keyframes mioRefresh{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.mio-loading svg path,.mio-loading svg circle,.mio-refreshing svg{animation:none;stroke-dashoffset:0}}
+
+.mio-source-health{margin:18px 0;color:var(--muted);font-size:12px}.mio-source-health summary{padding:10px 0;cursor:pointer}.mio-source-health p{display:flex;justify-content:space-between;gap:12px;margin:10px 0}.mio-source-health small{font-size:12px}.mio-source-health .text-link{font-size:12px;padding:8px 0}
