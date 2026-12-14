@@ -3,7 +3,7 @@ import json, os, re, time, threading, hashlib, urllib.request
 from datetime import datetime, timezone, timedelta
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote, urlencode
-from . import mio, feed_sources
+from . import mio, feed_sources, mio_live
 from .core import NoRedirect
 
 LOCK=threading.Lock()
@@ -13,10 +13,16 @@ BOARD_SPECS=[
  ("baidu","百度热搜","https://top.baidu.com/board?tab=realtime"),
  ("weibo","微博热搜","https://weibo.com/ajax/side/hotSearch"),
  ("zhihu","知乎热榜","https://www.zhihu.com/api/v3/feed/topstory/hot-lists/total?limit=20"),
- ("bilibili","B站热门视频","https://api.bilibili.com/x/web-interface/ranking/v2?rid=0&type=all"),
+ ("bilibili","B站热门视频","https://api.bilibili.com/x/web-interface/popular?ps=30&pn=1"),
  ("appstore","App Store 免费榜","https://rss.marketingtools.apple.com/api/v2/cn/apps/top-free/25/apps.json"),
  ("steam","Steam 热销","https://store.steampowered.com/api/featuredcategories?cc=cn&l=schinese"),
  ("douyin","抖音热搜",""),
+ ("toutiao","今日头条热榜",""),
+ ("douban-group","豆瓣小组热帖",""),
+ ("guokr","果壳热门",""),
+ ("kuaishou","快手热榜",""),
+ ("sspai","少数派",""),
+ ("ithome","IT之家",""),
  ("douban","豆瓣电影热门榜","https://movie.douban.com/chart"),
 ]
 AGG_IDS={"baidu":"baidu","weibo":"weibo","zhihu":"zhihu","douyin":"douyin","bilibili":"bilibili-ranking"}
@@ -131,17 +137,22 @@ def read_board(spec):
     if os.getenv("MAY_MIO_DAILYHOT_URL") and key in DAILY_IDS:attempts.append(("dailyhot",lambda:aggregate(key,label,"dailyhot")))
     if url:attempts.append(("direct",lambda:parse_direct(key,fetch(url,referers.get(key,"")),label)))
     if key=="zhihu":attempts.append(("direct-alternate",lambda:parse_direct(key,fetch("https://www.zhihu.com/api/v3/feed/topstory/hot-list-web?limit=20&desktop=true",referers[key]),label)))
+    if mio_live.enabled() and key in mio_live.HOT:
+        # Independently tested aggregate, reject an old upstream timestamp.
+        attempts.append(("uapis",lambda:mio_live.hotboard(key)))
+    if key=="bilibili" and mio_live.enabled():
+        attempts.insert(0,("bilibili-public",lambda:mio_live.parse("bilibili",mio_live.fetch_json(mio_live.ENDPOINTS["bilibili"])))) if not attempts else attempts.append(("bilibili-public",lambda:mio_live.read("bilibili")))
     failures=[]
     for provider,reader in attempts:
         try:
-            rows=reader();seen=set();out=[]
+            result=reader();rows,updated=result if provider=="uapis" else (result,int(time.time()));seen=set();out=[]
             for x in rows:
                 if not x or x["id"] in seen:continue
                 seen.add(x["id"]);out.append({**x,"rank":len(out)+1})
                 if len(out)>=30:break
             if out:
                 LOG.info("board=%s provider=%s count=%d",key,provider,len(out))
-                return {"id":key,"title":label,"items":out,"updated":int(time.time()),"status":"live","provider":provider}
+                return {"id":key,"title":label,"items":out,"updated":updated,"status":"live","provider":provider}
             failures.append(provider+":empty")
         except (OSError,ValueError,KeyError,TypeError,AttributeError,IndexError) as exc:
             # Log status/type only, never response bodies or credentials.
@@ -250,6 +261,7 @@ def run_worker(store,row):
     while True:
         try:
             boards(store)
+            mio_live.collect()
             collect_editorial(store,row)
         except Exception:
             import logging
