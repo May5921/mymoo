@@ -88,7 +88,9 @@ def preferences(store,uid):
     with store.db() as c:
         row=c.execute("SELECT brief,rev FROM mio_preferences WHERE uid=?",(uid,)).fetchone()
         votes=c.execute("SELECT item_id,vote FROM mio_feedback WHERE uid=? ORDER BY updated DESC LIMIT 300",(uid,)).fetchall()
-    return {"brief":row[0] if row else "", "revision":row[1] if row else 0,"votes":dict(votes)}
+        from . import mio_interests
+        signals=mio_interests.state(c,uid)
+    return {"brief":row[0] if row else "", "revision":row[1] if row else 0,"votes":dict(votes),**signals}
 
 def set_preferences(store,uid,p):
     brief=p.get("brief")
@@ -98,6 +100,9 @@ def set_preferences(store,uid,p):
         if "revision" in p:
             row=c.execute("SELECT rev FROM mio_preferences WHERE uid=?",(uid,)).fetchone()
             if type(p["revision"]) is not int or p["revision"]!=(row[0] if row else 0):raise ValueError("兴趣已变化，请重新读取")
+        if any(k in p for k in ("learnFromMay","learnFromMemo","clearLearned")):
+            from . import mio_interests
+            mio_interests.change(c,uid,p)
         c.execute("INSERT INTO mio_preferences VALUES(?,?,1) ON CONFLICT(uid) DO UPDATE SET brief=excluded.brief,rev=mio_preferences.rev+1",(uid,brief.strip()))
         c.execute("DELETE FROM mio_digest WHERE uid=?",(uid,))
     return preferences(store,uid)
