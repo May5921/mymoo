@@ -341,3 +341,22 @@ test("MIO read later and history stay separate from Memo",async({page})=>{
  await expect(shelf.getByRole("checkbox",{name:"记录浏览历史"})).not.toBeChecked();
  expect(memoWrites).toBe(0);
 });
+
+test("Memo pins and filters notes, imports text without AI",async({page})=>{
+ let items:any[]=[{id:"note1",revision:0,updated:1,kind:"note",title:"旧笔记",body:"已有正文",origin:"手动",date:"",time:"",end_time:"",done:false,tags:["学习"]}];
+ await page.route("**/api/records**",route=>{const path=new URL(route.request().url()).pathname;if(path.endsWith("/save")){const p=route.request().postDataJSON(),item={...p,id:p.id||"note"+(items.length+1),revision:(p.revision??-1)+1,updated:Date.now()};items=[item,...items.filter(x=>x.id!==item.id)];return route.fulfill({json:item})}return route.fulfill({json:{items}})});
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"记录",exact:true}).click();
+ await page.getByRole("button",{name:/旧笔记/}).click();
+ await page.getByRole("button",{name:"置顶",exact:true}).click();
+ await expect(page.getByRole("button",{name:"取消置顶",exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"返回",exact:true}).click();
+ await page.getByRole("button",{name:"学习",exact:true}).click();
+ await expect(page.getByRole("button",{name:/旧笔记/})).toBeVisible();
+ await page.getByRole("button",{name:"全部",exact:true}).click();
+ await page.locator('input[type="file"][accept*=".md"]').setInputFiles({name:"导入测试.md",mimeType:"text/markdown",buffer:Buffer.from("记录测试正文")});
+ await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("记录测试正文");
+ await page.getByRole("textbox",{name:"笔记标签"}).fill("工作、生活");
+ await page.getByRole("button",{name:"保存",exact:true}).click();
+ await expect(page.getByRole("button",{name:/导入测试/})).toBeVisible();
+ expect(items.find(x=>x.title==="导入测试").tags).toEqual(["工作","生活"]);
+});
