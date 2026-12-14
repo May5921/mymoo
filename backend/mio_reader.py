@@ -98,6 +98,12 @@ def read(store,uid,key,private=False):
     try:
         try:data=extract_page(url)
         except (OSError,ValueError,ImportError,RuntimeError):data={"mode":"unavailable","reason":"正文暂时无法获取"}
+        # Only retry after a successfully fetched, robots-permitted, non-paywall HTML page
+        # failed local extraction. Never use a third party to bypass access restrictions.
+        if data.get("reason")=="未能识别有效文章正文":
+            from . import mio_tavily
+            alternate=mio_tavily.extract(store,url)
+            if alternate:data=alternate
         with store.db() as c:
             c.execute("INSERT OR REPLACE INTO mio_reader_cache VALUES(?,?,?,?,?)",(uid,key,url,json.dumps(data,ensure_ascii=False),int(time.time())))
             c.execute("DELETE FROM mio_reader_cache WHERE uid=? AND (updated<? OR id NOT IN (SELECT id FROM mio_reader_cache WHERE uid=? ORDER BY updated DESC LIMIT 50))",(uid,int(time.time())-86400,uid))
