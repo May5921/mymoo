@@ -23,7 +23,7 @@ class SimpleMemoryContextTests(unittest.TestCase):
         runtime=AgentRuntime(None,"account",None,None,lambda:True,{},allow_memory=False)
         with patch("backend.agent_runtime.system_tools.execute") as execute:
             with self.assertRaisesRegex(ValueError,"记忆已关闭"):
-                runtime.invoke({"name":"memory.read","args":{}})
+                runtime.invoke({"type":"system.tool","name":"memory.read","args":{}})
             execute.assert_not_called()
 
 
