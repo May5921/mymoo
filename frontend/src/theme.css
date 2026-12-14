@@ -178,3 +178,30 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 .mio-screen .mio-discover-toolbar>span{min-width:0}
 .mio-screen .mio-header-actions{display:flex;align-items:center;flex-shrink:0}
 @media(max-width:340px){.records-screen .memo-inline-tools,.mio-screen .mio-inline-tools{gap:6px}.records-screen .memo-list-toolbar{gap:6px}}
+
+/* Discover editor is an inline, temporary shared-element surface, not a new page. */
+.mio-screen .mio-interest-panel{flex-shrink:0;width:100%;max-width:none;padding:12px 0 14px;margin:0 0 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mio-screen .mio-interest-panel h2{font-size:16px;line-height:1.5;margin:0 0 4px}
+.mio-screen .mio-interest-panel>p{font-size:12px;line-height:1.6;margin:6px 0}
+.mio-screen .mio-interest-panel textarea{display:block;width:100%;min-height:84px;max-height:190px;resize:vertical;padding:10px 12px;margin:10px 0 6px;border:1px solid var(--line);border-radius:8px;background:transparent;font:inherit;font-size:14px;line-height:1.6;color:inherit}
+.mio-screen .mio-interest-panel .mio-interest-settings{margin-top:10px}
+.mio-screen .mio-interest-panel .mio-interest-settings label{padding:8px 0}
+.mio-screen .mio-interest-actions{display:flex;align-items:center;justify-content:flex-end;gap:16px;padding-top:8px}
+.mio-screen .mio-interest-actions button{min-height:40px;padding:8px 14px;font-size:13px}
+.mio-screen .mio-interest-save{border-radius:8px;background:var(--accent);color:var(--on-accent,#fff);min-width:66px}
+.mio-screen .mio-interest-trigger[aria-expanded=true]{color:var(--accent)}
+/* Search expands from the original top-right icon. The header never grows in height. */
+.mio-screen .mio-home-header{gap:0}
+.mio-screen .mio-header-morph{position:relative;display:flex;align-items:center;width:100%;min-width:0;height:100%;gap:0}
+.mio-screen .mio-header-brand{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;opacity:1;transform:translateX(0);transition:opacity .16s ease,transform .26s cubic-bezier(.2,0,0,1)}
+.mio-screen .mio-home-reading{display:flex;flex:none;opacity:1;transform:translateX(0);transition:opacity .16s ease,transform .26s cubic-bezier(.2,0,0,1)}
+.mio-screen .mio-morph-search{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:0;width:42px;height:42px;overflow:hidden;border:1px solid transparent;border-radius:22px;transition:width .28s cubic-bezier(.2,0,0,1),border-color .2s,background-color .2s}
+.mio-screen .mio-header-morph:not(.is-open){padding-right:42px}
+.mio-screen .mio-morph-toggle,.mio-screen .mio-morph-close{flex:0 0 40px;width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:50%}
+.mio-screen .mio-morph-input{flex:1;min-width:0;width:0;border:0;outline:none;background:transparent;color:inherit;font:inherit;font-size:14px;padding:0}
+.mio-screen .mio-morph-submit{flex:none;font-size:13px;white-space:nowrap;padding:0 4px;min-height:40px}
+.mio-screen .mio-morph-input,.mio-screen .mio-morph-submit,.mio-screen .mio-morph-close{opacity:0;visibility:hidden;transition:opacity .16s ease}
+.mio-screen .mio-header-morph.is-open .mio-header-brand,.mio-screen .mio-header-morph.is-open .mio-home-reading{opacity:0;transform:translateX(-10px);pointer-events:none}
+.mio-screen .mio-header-morph.is-open .mio-morph-search{width:100%;border-color:var(--line);background:var(--surface,#fff)}
+.mio-screen .mio-header-morph.is-open .mio-morph-input,.mio-screen .mio-header-morph.is-open .mio-morph-submit,.mio-screen .mio-header-morph.is-open .mio-morph-close{opacity:1;visibility:visible}
+@media(prefers-reduced-motion:reduce){.mio-screen .mio-header-morph *{transition:none!important}}
