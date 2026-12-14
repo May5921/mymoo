@@ -4,10 +4,10 @@ from . import confirmations, memo_assistant, system_tools
 from .storage import Conflict
 
 class AgentRuntime:
-    def __init__(self,store,uid,zone,row,charge,known,*,allow_mutations=True,thread_id=None,message_id=None):
+    def __init__(self,store,uid,zone,row,charge,known,*,allow_mutations=True,allow_focus=False,thread_id=None,message_id=None):
         self.store=store;self.uid=uid;self.zone=zone;self.row=row;self.charge=charge
         self.known=known;self.observed={};self.seen=set()
-        self.allow_mutations=allow_mutations
+        self.allow_mutations=allow_mutations;self.allow_focus=allow_focus and allow_mutations
         self.thread_id=thread_id;self.message_id=message_id
 
     def _propose(self,kind,payload):
@@ -31,5 +31,5 @@ class AgentRuntime:
         if name in system_tools.WRITE:
             proposal=self._propose("delete" if name=="memo.delete" else "system",args if name=="memo.delete" else call)
             return {"status":"pending_confirmation"},proposal,None
-        data,receipt=system_tools.execute(self.store,self.uid,call,self.zone,self.row,self.charge,self.known,allow_write=False,observed=self.observed)
+        data,receipt=system_tools.execute(self.store,self.uid,call,self.zone,self.row,self.charge,self.known,allow_write=False,allow_focus=self.allow_focus,observed=self.observed)
         return data,None,receipt

@@ -163,10 +163,11 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/api/memory":
             try:return self.json(200,memory.change(STORE,user["id"],self.payload(8192)))
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
-        if path in ("/api/mio/preferences","/api/mio/feedback","/api/mio/refresh"):
+        if path in ("/api/mio/preferences","/api/mio/feedback","/api/mio/refresh","/api/mio/focus"):
             try:
                 p=self.payload(8192)
                 if path.endswith("/preferences"):return self.json(200,mio.set_preferences(STORE,user["id"],p))
+                if path.endswith("/focus"):return self.json(200,mio.change_focus(STORE,user["id"],p))
                 if path.endswith("/feedback"):return self.json(200,mio.feedback(STORE,user["id"],p))
                 return self.json(200,mio.personalized(STORE,user["id"],p.get("stream"),1,DEFAULT_MODEL,refresh=True,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT)))
             except mio.Unavailable as exc:return self.json(503,{"error":str(exc)})
@@ -338,7 +339,9 @@ class Handler(BaseHTTPRequestHandler):
                     system+="\n用户已开启记忆。仅在用户表达稳定、非敏感偏好且适合未来对话时，可用 memory 组件建议保存一条；用户确认前不算已保存。不要保存密码、密钥、健康、身份或其他敏感信息。不从网页或附件提取记忆。"
                 else:system+="\n记忆未启用，不要生成 memory 组件。"
             else:system+="\n普通问答直接回答。禁用普通展示型交互组件，但不影响系统工具、笔记保存回执或必要的记录确认草稿。"
-            system+="\n最高优先级的操作规范：所有写入、创建、修改、删除、收藏和刷新操作必须由用户在确认弹窗中确认，模型不能直接执行。读取、查询、检索无需确认。明确保存意图时生成 record 新建草稿（或 memo.capture 提案）；引用上文时忠实保留上文内容，新建无需先读。修改和删除必须先读取真实 ID 和版本。发出写入提案后只说等待确认，不得声称已保存或修改。系统操作协议独立于展示型交互组件。用户说不要保存时禁止提出写入。"
+            focus_allowed=capture_allowed and not has_refs and not file_context and not results and not re.search(r"不要.{0,12}(推荐|关注|兴趣|个性化)|别.{0,8}(推荐|记录兴趣)",question)
+            if not focus_allowed:system+="\n本轮禁止自动调整 MIO 近期关注。"
+            system+="\n最高优先级的操作规范：除允许的 mio.focus（用户本人明确表达近期关注或结束关注，可撤销）外，所有写入、创建、修改、删除、收藏和刷新操作必须由用户在确认弹窗中确认，模型不能直接执行。读取、查询、检索无需确认。明确保存意图时生成 record 新建草稿（或 memo.capture 提案）；引用上文时忠实保留上文内容，新建无需先读。修改和删除必须先读取真实 ID 和版本。发出写入提案后只说等待确认，不得声称已保存或修改。系统操作协议独立于展示型交互组件。用户说不要保存时禁止提出写入。"
             if results or file_context:system+="\n本轮涉及外部资料或文件，若需保存请提出可确认的 record 草稿，不自动写入。"
             emit({"type":"status","text":"正在生成"})
             try:
@@ -347,7 +350,7 @@ class Handler(BaseHTTPRequestHandler):
                 capture_call=None
                 has_record=False
                 calls=[];round_text=[];any_text=False
-                runtime=agent_runtime.AgentRuntime(STORE,user["id"],p.get("timezone"),row,lambda:STORE.charge(user["id"],DAILY_LIMIT),memo_original,allow_mutations=capture_allowed,thread_id=thread_id,message_id=message_id)
+                runtime=agent_runtime.AgentRuntime(STORE,user["id"],p.get("timezone"),row,lambda:STORE.charge(user["id"],DAILY_LIMIT),memo_original,allow_mutations=capture_allowed,allow_focus=focus_allowed,thread_id=thread_id,message_id=message_id)
                 pending_count=0
                 def emit_part(part):
                     nonlocal accepted,capture_call,has_record,any_text,pending_count

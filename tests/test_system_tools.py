@@ -34,3 +34,18 @@ class SystemToolTests(unittest.TestCase):
             with self.assertRaises(ValueError):st.validate({"type":"system.tool","name":"shell","args":{}})
             p=ui.Parser();raw={"type":"system.tool","name":"mio.preferences","args":{}}
             self.assertEqual(p.feed("<may-ui>"+json.dumps(raw)+"</may-ui>"),[{"type":"system_tool","item":raw}])
+
+    def test_recent_focus_runtime_is_reversible_and_separately_gated(self):
+        from backend.agent_runtime import AgentRuntime
+        with tempfile.TemporaryDirectory() as d:
+            store=Store(Path(d)/"db");u=store.bootstrap_personal()["id"]
+            call={"type":"system.tool","name":"mio.focus","args":{"topic":"英语六级","action":"follow"}}
+            blocked=AgentRuntime(store,u,"UTC",None,lambda:False,{})
+            with self.assertRaises(ValueError):blocked.invoke(call)
+            runtime=AgentRuntime(store,u,"UTC",None,lambda:False,{},allow_focus=True)
+            data,proposal,receipt=runtime.invoke(call)
+            self.assertIsNone(proposal)
+            self.assertEqual(data["focus"][0]["topic"],"英语六级")
+            self.assertEqual(receipt["stream"],"discover")
+            data,proposal,receipt=runtime.invoke({**call,"args":{"topic":"英语六级","action":"remove"}})
+            self.assertEqual(data["focus"],[])

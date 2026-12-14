@@ -73,3 +73,27 @@ class MioTest(unittest.TestCase):
                 first=mio.personalized(store,u,"discover",1)
                 self.assertEqual(first["empty_reason"],"no_source_items")
                 self.assertEqual(mio.personalized(store,u,"discover",1)["items"][0]["title"],article["title"])
+
+    def test_recent_focus_has_no_eight_topic_limit_and_preserves_long_term(self):
+        import tempfile,time
+        from pathlib import Path
+        from backend.storage import Store
+        with tempfile.TemporaryDirectory() as d:
+            store=Store(Path(d)/"test.db");u=store.bootstrap_personal()["id"]
+            v=store.create("other","longpassword")["id"]
+            mio.set_preferences(store,u,{"brief":"开源项目"})
+            for i in range(12):
+                mio.change_focus(store,u,{"topic":"公开主题"+str(i),"action":"follow"})
+            state=mio.change_focus(store,u,{"topic":"英语六级","action":"follow"})
+            self.assertEqual(len(state["focus"]),13)
+            self.assertEqual(state["brief"],"开源项目")
+            self.assertEqual(mio.preferences(store,v)["focus"],[])
+            article={"id":"1","title":"六级英语阅读","summary":"学习英语六级","sourceUrl":"https://example.org/cet6","source":"source","publishedAt":"","category":"学习","cover":""}
+            article["key"]=mio.item_key(article)
+            with patch("backend.mio.candidates",return_value=[]),patch("backend.mio.topic_candidates",return_value=[article]):
+                self.assertEqual(mio.personalized(store,u,"discover",1)["items"][0]["title"],article["title"])
+            state=mio.change_focus(store,u,{"topic":"英语六级","action":"remove"})
+            self.assertEqual(len(state["focus"]),12)
+            self.assertEqual(state["brief"],"开源项目")
+            with store.db() as c:c.execute("UPDATE mio_focus SET updated=? WHERE uid=?",(int(time.time())-mio.FOCUS_TTL-1,u))
+            self.assertEqual(mio.preferences(store,u)["focus"],[])

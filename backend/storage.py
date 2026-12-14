@@ -101,6 +101,7 @@ class Store:
             CREATE TABLE IF NOT EXISTS memory(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(uid,id));
             CREATE TABLE IF NOT EXISTS mio_articles(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, body TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(uid,id));
             CREATE TABLE IF NOT EXISTS mio_preferences(uid TEXT PRIMARY KEY REFERENCES accounts(id), brief TEXT NOT NULL, rev INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS mio_focus(uid TEXT NOT NULL REFERENCES accounts(id), topic TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(uid,topic));
             CREATE TABLE IF NOT EXISTS mio_feedback(uid TEXT NOT NULL REFERENCES accounts(id), item_id TEXT NOT NULL, title TEXT NOT NULL, category TEXT NOT NULL, vote TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(uid,item_id));
             CREATE TABLE IF NOT EXISTS mio_digest(uid TEXT NOT NULL REFERENCES accounts(id), stream TEXT NOT NULL, day TEXT NOT NULL, rev INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(uid,stream));
             CREATE TABLE IF NOT EXISTS preferences(uid TEXT PRIMARY KEY REFERENCES accounts(id), memory_enabled INTEGER NOT NULL DEFAULT 0);
