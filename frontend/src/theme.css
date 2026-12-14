@@ -83,3 +83,5 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 .mio-board-open,.mio-rank-row,.mio-board-switch button{-webkit-tap-highlight-color:transparent}
 .mio-board-open:active,.mio-board-switch button:active{opacity:.65}
 @media(max-width:380px){.mio-board-grid{column-gap:14px;row-gap:18px}.mio-board-preview .mio-board-title{font-size:14px}.mio-board-grid .mio-rank-row b{font-size:12.5px}}
+
+.mio-internet-search{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);margin:0 0 8px}.mio-internet-search svg{flex-shrink:0;color:var(--muted)}.mio-internet-search input{border:0;outline:none;background:transparent;flex:1;min-width:0;font:inherit;color:inherit;padding:6px 0}.mio-internet-search input:focus-visible{outline:none}.mio-internet-search:focus-within{border-color:var(--accent)}.mio-internet-search .text-link{flex-shrink:0}.mio-search-results{min-width:0}
