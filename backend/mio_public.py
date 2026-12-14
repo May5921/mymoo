@@ -92,21 +92,31 @@ def tables(store):
 
 def boards(store,refresh=False):
     tables(store)
-    with LOCK:
-        now=int(time.time())
+    now=int(time.time())
+    def snapshot():
         with store.db() as c:
             old={k:json.loads(v) for k,v in c.execute("SELECT id,body FROM mio_public_boards")}
             tick=c.execute("SELECT updated FROM mio_public_state WHERE name='boards'").fetchone()
-        if tick and now-tick[0]<(60 if refresh else 900) and old:
-            return [old[k] for k,_,_ in BOARD_SPECS if k in old]
-        with ThreadPoolExecutor(max_workers=5) as pool:results=list(pool.map(read_board,BOARD_SPECS))
+        return old,tick
+    old,tick=snapshot()
+    if tick and now-tick[0]<(60 if refresh else 900) and all(k in old for k,_,_ in BOARD_SPECS):
+        return [old[k] for k,_,_ in BOARD_SPECS]
+    if not LOCK.acquire(blocking=False):
+        # Never block a request behind a network refresh; report per-board cache status.
+        return [{**old[k],"status":"stale"} if k in old and old[k].get("items") else {"id":k,"title":label,"items":[],"updated":0,"status":"loading"} for k,label,_ in BOARD_SPECS]
+    try:
+        old,tick=snapshot()
+        if tick and now-tick[0]<(60 if refresh else 900) and all(k in old for k,_,_ in BOARD_SPECS):
+            return [old[k] for k,_,_ in BOARD_SPECS]
+        with ThreadPoolExecutor(max_workers=7) as pool:results=list(pool.map(read_board,BOARD_SPECS))
         for i,b in enumerate(results):
             if not b["items"] and old.get(b["id"],{}).get("items") and now-old[b["id"]]["updated"]<86400:
                 results[i]={**old[b["id"]],"status":"stale"}
         with store.db() as c:
             c.executemany("INSERT OR REPLACE INTO mio_public_boards VALUES(?,?,?)",[(b["id"],json.dumps(b,ensure_ascii=False),now) for b in results])
-            c.execute("INSERT OR REPLACE INTO mio_public_state VALUES('boards',?)",(now,))
+            c.execute("INSERT OR REPLACE INTO mio_public_state VALUES('boards',?)",(int(time.time()),))
         return results
+    finally:LOCK.release()
 
 def editorial_day():
     return datetime.now(timezone(timedelta(hours=8))).date().isoformat()
@@ -150,12 +160,12 @@ def editorial(store,page,row=None):
     with store.db() as c:
         total=c.execute("SELECT count(*) FROM mio_editorial").fetchone()[0]
         rows=c.execute("SELECT body FROM mio_editorial ORDER BY day DESC,position LIMIT 20 OFFSET ?",((page-1)*20,)).fetchall()
-    return {"items":[json.loads(x[0]) for x in rows],"total":total,"selection":"editorial"}
+    return {"contract":"mio-public-v1","items":[json.loads(x[0]) for x in rows],"total":total,"selection":"editorial"}
 
 def public_feed(store,uid,kind,page,row=None,refresh=False):
     if kind=="today":
         values=boards(store,refresh)
-        data={"boards":values,"items":[x for b in values for x in b["items"]],"selection":"public","total":sum(len(b["items"]) for b in values)}
+        data={"contract":"mio-public-v1","boards":values,"items":[x for b in values for x in b["items"]],"selection":"public","total":sum(len(b["items"]) for b in values)}
     else:data=editorial(store,page,row)
     items=[]
     for x in data["items"]:
