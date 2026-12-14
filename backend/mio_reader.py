@@ -61,6 +61,29 @@ def read(store,uid,key,private=False):
     if not isinstance(key,str) or not re.fullmatch(r"[a-f0-9]{64}",key):raise ValueError("无效文章编号")
     article=mio.get_article(store,uid,key)
     if not article:return None
+    from . import mio_live
+    player=mio_live.embed(article.get("sourceUrl",""))
+    if player:
+        if player["embedProvider"]=="bilibili":return player
+        try:
+            from urllib.parse import urlencode
+            provider=player["embedProvider"]
+            endpoint="https://publish.x.com/oembed" if provider=="x" else "https://embed.bsky.app/oembed"
+            data=mio_live.fetch_json(endpoint+"?"+urlencode({"url":article["sourceUrl"],"omit_script":"true"}))
+            html=data.get("html","")
+            if provider=="bluesky":
+                uri=re.search(r'data-bluesky-uri="(at://did:(?:plc|web):[A-Za-z0-9.:%_-]+/app\.bsky\.feed\.post/[A-Za-z0-9._~-]+)"',html)
+                cid=re.search(r'data-bluesky-cid="([A-Za-z0-9]+)"',html)
+                if not uri or not cid:raise ValueError("invalid embed metadata")
+                player.update(embedUri=uri[1],embedCid=cid[1])
+            from .feed_sources import reading_text
+            # Plain text fallback from official embed, never send arbitrary HTML to the browser.
+            player["body"]=reading_text(html.split("</blockquote>")[0])[:4000]
+            return player
+        except (OSError,ValueError,TypeError,KeyError,AttributeError):
+            return {"mode":"unavailable","reason":"官方嵌入暂不可用"}
+    if private and article.get("readerMode")=="public_post" and article.get("readerBody"):
+        return {"mode":"public_post","body":article["readerBody"]}
     if article.get("readerMode")=="authorized_feed" and article.get("readerBody"):
         return {"mode":"authorized_feed","body":article["readerBody"]}
     url=allowed_url(article.get("sourceUrl"),private)
