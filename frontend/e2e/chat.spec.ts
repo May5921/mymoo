@@ -303,3 +303,41 @@ test("MIO compact overview and cached refresh keep content visible",async({page}
  release();
  await expect(page.getByRole("button",{name:"刷新信息流"})).toBeEnabled();
 });
+
+test("MIO read later and history stay separate from Memo",async({page})=>{
+ const item={id:"shelf-test",key:"a".repeat(64),title:"值得稍后阅读",summary:"内容摘要",source:"测试来源",sourceUrl:"https://example.org/article",publishedAt:"",category:"生活",cover:""};
+ let later=false,opened=false,historyEnabled=true,memoWrites=0;
+ await page.route("**/api/records/save",route=>{memoWrites++;return route.fulfill({json:{id:"note"}})});
+ await page.route("**/api/mio/**",route=>{
+   const path=new URL(route.request().url()).pathname;
+   if(path.endsWith("/preferences"))return route.fulfill({json:{brief:"",revision:0,votes:{}}});
+   if(path.includes("/read/"))return route.fulfill({json:{mode:"extracted",body:"文章正文"}});
+   if(path.endsWith("/library")){
+     if(route.request().method()==="POST"){
+       const p=route.request().postDataJSON();
+       if(p.action==="open"&&historyEnabled)opened=true;
+       if(p.action==="save")later=true;
+       if(p.action==="remove")later=false;
+       if(p.action==="clear_history")opened=false;
+       if(p.action==="settings")historyEnabled=p.historyEnabled;
+       return route.fulfill({json:{later,historyEnabled,ok:true}});
+     }
+     const row={...item,later,savedAt:Date.now(),openedAt:Date.now()};
+     return route.fulfill({json:{later:later?[row]:[],history:opened?[row]:[],historyEnabled,saveLimit:200}});
+   }
+   return route.fulfill({json:{total:1,items:[item],boards:[{id:"shelf",title:"测试榜",items:[item],updated:Date.now()/1000,status:"live"}]}});
+ });
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"探索",exact:true}).click();
+ await page.getByRole("button",{name:/值得稍后阅读/}).click();
+ await page.getByRole("button",{name:"稍后阅读",exact:true}).click();
+ await expect(page.getByRole("button",{name:"取消稍后阅读",exact:true})).toHaveAttribute("aria-pressed","true");
+ await page.getByRole("button",{name:"返回信息流",exact:true}).click();
+ await page.getByRole("button",{name:"我的阅读",exact:true}).click();
+ const shelf=page.getByRole("region",{name:"我的阅读"});
+ await expect(shelf.getByRole("button",{name:/值得稍后阅读/}).first()).toBeVisible();
+ await shelf.getByRole("button",{name:"浏览历史",exact:true}).click();
+ await expect(shelf.getByRole("button",{name:/值得稍后阅读/}).first()).toBeVisible();
+ await shelf.getByRole("checkbox",{name:"记录浏览历史"}).uncheck();
+ await expect(shelf.getByRole("checkbox",{name:"记录浏览历史"})).not.toBeChecked();
+ expect(memoWrites).toBe(0);
+});
