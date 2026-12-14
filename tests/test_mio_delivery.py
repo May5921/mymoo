@@ -33,7 +33,8 @@ class DeliveryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             store=Store(Path(folder)/"db");uid=store.bootstrap_personal()["id"]
             release=threading.Event();started=threading.Event()
-            item={"id":"a","key":"a"*64,"title":"A","summary":"text","sourceUrl":"https://example.org/a","category":"AI"}
+            mio.set_preferences(store,uid,{"brief":"Python"})
+            item={"id":"a","key":"a"*64,"title":"Python A","summary":"text","sourceUrl":"https://example.org/a","category":"AI"}
             def result(*args,**kwargs):
                 started.set();release.wait(5)
                 return {"items":[item],"total":1,"selection":"source"}
@@ -46,5 +47,5 @@ class DeliveryTest(unittest.TestCase):
                     release.set()
                     deadline=time.monotonic()+5
                     while d.ACTIVE and time.monotonic()<deadline:time.sleep(.02)
-                self.assertEqual(d.load(store,uid,"discover",1)["items"][0]["title"],"A")
+                self.assertEqual(d.load(store,uid,"discover",1)["items"][0]["title"],"Python A")
                 with self.assertRaises(ValueError):d.load(store,uid,"today",0)
