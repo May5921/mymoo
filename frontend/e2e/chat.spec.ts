@@ -409,11 +409,13 @@ test("MIO search morph expands left in the same header and restores Discover",as
  await page.emulateMedia({reducedMotion:"reduce"});
  const item={id:"one",key:"a".repeat(64),title:"精选文章",summary:"摘要",sourceUrl:"https://example.org/a",source:"来源",publishedAt:"",category:"开源",cover:""};
  const hit={...item,id:"search",key:"b".repeat(64),title:"搜索结果文章"};
- await page.route("**/api/mio/**",r=>{const p=new URL(r.request().url()).pathname;if(p.endsWith("/preferences"))return r.fulfill({json:{brief:"开源",revision:1,votes:{}}});if(p.endsWith("/search"))return r.fulfill({json:{items:[hit],total:1}});return r.fulfill({json:{items:[item],total:1,selection:"personal"}})});
+ const rows=Array.from({length:8},(_,i)=>({...item,id:"one"+i,key:String(i).repeat(64),title:i?"精选文章 "+i:"精选文章",summary:"可读摘要。".repeat(40)}));
+ await page.route("**/api/mio/**",r=>{const p=new URL(r.request().url()).pathname;if(p.endsWith("/preferences"))return r.fulfill({json:{brief:"开源",revision:1,votes:{}}});if(p.endsWith("/search"))return r.fulfill({json:{items:[hit],total:1}});return r.fulfill({json:{items:rows,total:8,selection:"personal"}})});
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
  const mio=page.getByRole("region",{name:"MIO",exact:true}),form=mio.locator(".mio-morph-search"),header=mio.locator("header");
- await expect(mio.getByRole("button",{name:/精选文章/})).toBeVisible();
+ await expect(mio.getByRole("button",{name:/精选文章/}).first()).toBeVisible();
  const before=await form.boundingBox(),height=(await header.boundingBox())!.height;
+ const content=mio.locator(".workspace-content");await content.evaluate(e=>{e.scrollTop=240});const origin=await content.evaluate(e=>e.scrollTop);expect(origin).toBeGreaterThan(0);
  await expect(mio.getByRole("textbox",{name:"搜索互联网"})).toHaveCount(0);
  await mio.getByRole("button",{name:"搜索",exact:true}).click();
  const input=mio.getByRole("textbox",{name:"搜索互联网"});
@@ -426,8 +428,9 @@ test("MIO search morph expands left in the same header and restores Discover",as
  await input.fill("开源工具");await input.press("Enter");
  await expect(mio.getByRole("button",{name:/搜索结果文章/})).toBeVisible();
  await mio.getByRole("button",{name:"关闭搜索",exact:true}).click();
- await expect(mio.getByRole("button",{name:/精选文章/})).toBeVisible();
+ await expect(mio.getByRole("button",{name:/精选文章/}).first()).toBeVisible();
  await expect(mio.locator(".mio-header-brand")).toHaveCSS("opacity","1");
+ await expect.poll(()=>content.evaluate(e=>e.scrollTop)).toBe(origin);
  await expect(mio.getByRole("textbox",{name:"搜索互联网"})).toHaveCount(0);
 });
 test("MIO interest expands inline, keeps tabs and feed, and collapses after save",async({page})=>{
@@ -445,4 +448,23 @@ test("MIO interest expands inline, keeps tabs and feed, and collapses after save
  await expect(panel).toHaveCount(0);
  expect(brief).toBe("开源与设计");
  await expect(mio.getByRole("button",{name:"定制兴趣",exact:true})).toBeVisible();
+});
+
+test("MIO inline preferences cancel without extra confirmation and keep a single entry point",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});
+ let writes=0;
+ await page.route("**/api/mio/**",r=>{const p=new URL(r.request().url()).pathname;if(p.endsWith("/preferences")){if(r.request().method()==="POST")writes++;return r.fulfill({json:{brief:"开源",revision:1,votes:{}}})}return r.fulfill({json:{items:[],total:0,selection:"personal",empty_reason:"no_match"}})});
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ const mio=page.getByRole("region",{name:"MIO",exact:true});
+ await expect(mio.getByRole("button",{name:"定制兴趣",exact:true})).toHaveCount(1);
+ await expect(mio.getByRole("button",{name:"刷新信息流",exact:true})).toHaveCount(1);
+ await expect(mio.getByRole("button",{name:"调整兴趣",exact:true})).toHaveCount(0);
+ await mio.getByRole("button",{name:"定制兴趣",exact:true}).click();
+ const panel=mio.getByRole("region",{name:"定制兴趣",exact:true});
+ await panel.getByRole("textbox",{name:"我的信息偏好"}).fill("英语");
+ let dialogs=0;page.on("dialog",async d=>{dialogs++;await d.dismiss()});
+ await panel.getByRole("button",{name:"取消",exact:true}).click();
+ await expect(panel).toHaveCount(0);expect(dialogs).toBe(0);expect(writes).toBe(0);
+ await mio.getByRole("button",{name:"定制兴趣",exact:true}).click();
+ await expect(panel.getByRole("textbox",{name:"我的信息偏好"})).toHaveValue("开源");
 });
