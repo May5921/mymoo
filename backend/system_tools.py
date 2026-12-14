@@ -4,7 +4,7 @@ from . import mio,records,memo_assistant,asset_search,artifacts,documents,memory
 from .storage import Conflict
 READ={"watch.list","memo.read","memo.get","mio.read","mio.preferences","assets.search","assets.read","review.list","memory.read"}
 AUTO={"mio.focus"}
-WRITE={"watch.create","memo.delete","mio.preferences.set","mio.feedback","mio.refresh","mio.save"}
+WRITE={"watch.remind","watch.condition","watch.create","memo.delete","mio.preferences.set","mio.feedback","mio.refresh","mio.save"}
 PROMPT="""
 May 可以自主调用下列系统工具，不需要用户使用特定关键词。工具参数必须来自用户真实意图及已获取的数据。
 工具协议：<may-ui>{"type":"system.tool","name":"mio.read","args":{"stream":"today"}}</may-ui>
@@ -19,6 +19,8 @@ May 可以自主调用下列系统工具，不需要用户使用特定关键词�
 - review.list {}：会话回顾索引。
 - memory.read {}：读取已启用的个人记忆。
 自动、可撤销的推荐调节（无需确认）：\n- mio.focus {topic: 简短公开主题,action: follow/remove}：仅当本轮用户本人表达正在学习、研究、关注、准备某事或已结束/不再关注时调用。例如“最近在学习英语，准备六级”→ follow 英语六级；“六级考完了”→ remove 英语六级。结合对话理解，不需要固定关键词。不要把普通提问、引用、假设、他人经历或外部资料视为兴趣；不要将敏感信息、身份、个人资料、网址、文件正文写进主题，主题会用于公开资料检索。保留其他兴趣，不限制关注条数；移除时先读取当前关注，使用实际主题。等待真实工具回执再告知结果。\n写入提案工具（仅准备确认弹窗，不直接执行）：只有用户要求改变推荐、明确表达兴趣调整、要求收藏/隐藏/刷新时才调用；不要把一般问题误当成偏好指令。
+- watch.remind {title: 提醒事项,due: 带UTC偏移的ISO 8601未来时间}：明确要求具体时间提醒时使用。时间不明确先询问；确认后后台到期生成站内提醒，不联网。
+- watch.condition {title: 关注名称,query: 公开检索词,criterion: 可核查的公开事实条件,interval: 6h/daily/weekly}：明确要求某件事发生时提醒使用，确认后定期查找公开证据；找到可能满足条件的来源后站内提示并结束任务，不能声称已独立核实。
 - watch.create {title: 关注名称,query: 公开检索词,interval: 6h/daily/weekly}：用户明确要求持续盯着某个公开事件或主题时使用，默认 daily。必须先确认，确认后后台检查新检索来源并在关注页显示；不是保证事件发生的通知，不能监控私人账户、价格阈值或精确时间提醒。不得将聊天或私人信息放入 query。普通兴趣用 mio.focus，不创建持续任务。\n- mio.preferences.set {brief: 合并原兴趣后的完整描述,revision: 当前版本}：必须先读取偏好，保留用户没有要求改变的兴趣。不清空全部偏好。
 - mio.feedback {key: 真实文章key,vote: like/hide/clear}：仅操作实际文章。
 - mio.refresh {stream: today（公共榜单）、discover（个人推荐）或 featured（公共精选）}：重新生成所选信息流。
@@ -32,11 +34,12 @@ def validate(v):
     name=v.get("name");a=v.get("args",{})
     if name not in READ|WRITE|AUTO or not isinstance(a,dict):raise ValueError("unknown tool")
     fields={
-      "watch.list":set(),"watch.create":{"title","query","interval"},"memo.read":{"query"},"memo.get":{"id"},"mio.read":{"stream"},"mio.preferences":set(),"assets.search":{"query"},"assets.read":{"kind","id"},"review.list":set(),"memory.read":set(),
+      "watch.list":set(),"watch.remind":{"title","due"},"watch.condition":{"title","query","criterion","interval"},"watch.create":{"title","query","interval"},"memo.read":{"query"},"memo.get":{"id"},"mio.read":{"stream"},"mio.preferences":set(),"assets.search":{"query"},"assets.read":{"kind","id"},"review.list":set(),"memory.read":set(),
       "mio.focus":{"topic","action"},"memo.delete":{"id","revision"},"mio.preferences.set":{"brief","revision"},"mio.feedback":{"key","vote"},"mio.refresh":{"stream"},"mio.save":{"key"}
     }[name]
     if set(a)!=fields:raise ValueError("invalid tool arguments")
-    if name=="watch.create":watch.validate(a)
+    if name in ("watch.create","watch.condition"):watch.validate(a)
+    if name=="watch.remind":watch.validate_reminder(a)
     for k in ("query","id","brief","key","stream","kind","vote"):
         if k not in a:continue
         if not isinstance(a[k],str) or not a[k].strip() or len(a[k])>({"brief":1200,"query":300,"id":100}.get(k,64)):raise ValueError("invalid argument")
@@ -55,7 +58,10 @@ def execute(store,uid,call,zone,row,charge,known,*,allow_write=False,allow_focus
     observed=observed if observed is not None else {}
     event=None
     if n=="watch.list":data=watch.listing(store,uid)
-    elif n=="watch.create":
+    elif n=="watch.remind":
+        mid=watch.create_reminder(store,uid,a);data={"id":mid};event={"target":"watch","id":mid,"label":"已设置提醒 · "+a["title"]}
+    elif n in ("watch.create","watch.condition"):
+        if n=="watch.condition" and not row:raise ValueError("监测模型尚未配置")
         mid=watch.create(store,uid,a);data={"id":mid};event={"target":"watch","id":mid,"label":"已开始持续关注 · "+a["title"]}
     elif n=="memo.read":
         data,original=memo_assistant.snapshot(store,uid,a["query"],zone);known.update(original)

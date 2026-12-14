@@ -140,7 +140,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const [recordChange,setRecordChange]=useState(0);
  const [watchOpen,setWatchOpen]=useState(false),[watchUnread,setWatchUnread]=useState(0);
  const updateWatch=useCallback((x:WatchData)=>setWatchUnread(x.unread||0),[]);
- useEffect(()=>{let live=true;const read=()=>api("watch",undefined,8000).then(x=>{if(live)updateWatch(x)}).catch(()=>{});void read();const t=window.setInterval(read,60000);return()=>{live=false;window.clearInterval(t)}},[api,updateWatch]);
+ useEffect(()=>{let live=true;const read=()=>api("watch/status",undefined,8000).then(x=>{if(live)updateWatch(x)}).catch(()=>{});void read();const t=window.setInterval(read,60000);return()=>{live=false;window.clearInterval(t)}},[api,updateWatch]);
  const [confirmations,setConfirmations]=useState<PendingConfirmation[]>([]);
  useEffect(()=>{let alive=true;api("confirmations/pending").then(result=>{if(!alive||!Array.isArray(result.items))return;const items:PendingConfirmation[]=result.items.filter((x:any)=>typeof x?.token==="string"&&typeof x?.label==="string"&&typeof x?.preview==="string"&&typeof x?.tid==="string"&&typeof x?.mid==="string");setConfirmations(old=>[...old,...items.filter(x=>!old.some(y=>y.token===x.token))])}).catch(()=>{});return()=>{alive=false}},[]);
  const [confirming,setConfirming]=useState(false);

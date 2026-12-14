@@ -27,9 +27,13 @@ def propose(store,uid,kind,payload,known=None,observed=None,*,thread_id=None,mes
     elif kind=="system":
         data=system_tools.validate(payload);name,a=data["name"],data["args"]
         if name not in system_tools.WRITE:raise ValueError("只接受写入工具")
-        if name=="watch.create":
+        if name=="watch.remind":
+            if not watch.enabled():raise ValueError("后台提醒尚未开启")
+            value=watch.validate_reminder(a);label="设置提醒";preview={"目标":value["title"],"提醒时间":value["due"],"说明":"到期后在 May 内显示提醒，不发送到外部搜索服务。"}
+        elif name in ("watch.create","watch.condition"):
             if not watch.enabled() or not watch.search.search_ready():raise ValueError("持续关注尚未配置搜索服务")
             label="开始持续关注";preview={"目标":a["title"],"公开检索词":a["query"],"检查频率":{"6h":"每6小时","daily":"每天","weekly":"每周"}[a["interval"]],"说明":"服务器定期检查新来源，在 May 内显示。检索词将发送至配置的搜索服务。可随时暂停。"}
+            if name=="watch.condition":preview.update({"触发条件":a["criterion"],"说明":"按公开摘要寻找满足条件的线索，可能遗漏或误判。找到线索后结束任务，需核实原文。"})
         elif name=="mio.preferences.set":
             current=mio.preferences(store,uid)
             if observed.get("mio_revision")!=a["revision"] or current["revision"]!=a["revision"]:raise ValueError("请先读取最新兴趣偏好")

@@ -108,6 +108,7 @@ class Store:
             CREATE TABLE IF NOT EXISTS quota(uid TEXT NOT NULL REFERENCES accounts(id), day INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(uid,day));
             CREATE TABLE IF NOT EXISTS watch_tasks(uid TEXT NOT NULL REFERENCES accounts(id),id TEXT NOT NULL,title TEXT NOT NULL,query TEXT NOT NULL,interval TEXT NOT NULL,active INTEGER NOT NULL,next_due INTEGER NOT NULL,last_checked INTEGER NOT NULL DEFAULT 0,status TEXT NOT NULL DEFAULT 'waiting',rev INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(uid,id));
             CREATE INDEX IF NOT EXISTS watch_due ON watch_tasks(active,next_due);
+            CREATE TABLE IF NOT EXISTS watch_rules(uid TEXT NOT NULL,task_id TEXT NOT NULL,criterion TEXT NOT NULL,PRIMARY KEY(uid,task_id));
             CREATE TABLE IF NOT EXISTS watch_seen(uid TEXT NOT NULL,task_id TEXT NOT NULL,key TEXT NOT NULL,PRIMARY KEY(uid,task_id,key));
             CREATE TABLE IF NOT EXISTS watch_events(uid TEXT NOT NULL,id TEXT NOT NULL,task_id TEXT NOT NULL,created INTEGER NOT NULL,kind TEXT NOT NULL,body TEXT NOT NULL,read INTEGER NOT NULL,PRIMARY KEY(uid,id));
             """)
