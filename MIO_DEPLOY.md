@@ -29,3 +29,15 @@
 X 搜索只接纳实际 status 链接并走已有官方嵌入逻辑，搜索覆盖和实际渲染仍需验收。正文提取仅在现有合法阅读器成功下载并通过 robots/访问限制检查、但正文解析失败时尝试 Tavily Extract；未授权或受限来源不绕过，搜索摘要不冒充正文。
 
 真实验收：在服务端使用原有 Tavily 凭据运行 MIO，确认 /api/mio/discover/1 中出现 searchProvider=Tavily 的真实数据，查看数据库 mio_tavily_cache/mio_tavily_budget，检查日志是否存在鉴权或额度错误；精选只接受有可靠日期的数据。GitHub Actions 无 Tavily 凭据，单元测试为模拟，不代表真实 API 通过。Muse 不得打印密钥。
+
+## 性能与部署拓扑（2026-12-14）
+
+实际服务为 mymoo.cc → 北京 ECS 的 HTTPS Nginx → Tailscale → 新加坡 Altare Ubuntu 24.04 容器（1.46 vCPU / 4 GB / 15 GB），May 监听 8765；模型保持当前 OpenCode Go 上的 DeepSeek V4.1 Flash 与已有推理配置，搜索 Tavily。不要改 DNS、证书、Tailscale、模型或数据库路径。无需额外 Redis/Docker 作为这版的前置条件。单用户免登录模式必须由网关认证或私有访问控制保护，确认未公开暴露聊天、记录和付费 API。
+
+本版 今日/发现/精选 HTTP 接口先返回 SQLite 缓存；缺少缓存则返回 updating 状态。榜单各源完成即提交，前端每 2 秒轻量轮询直至完成；切换标签优先使用当前会话内存快照，刷新保留旧内容。发现按账户及偏好 revision 缓存；新数据生成由限并发后台线程完成。今日改为两列各组前三条；保留 sharedMotion、返回位置及完整榜单横向切换。
+
+性能验收：
+- Altare 本机对已登录或受控的 /api/mio/today/1、/api/mio/discover/1、/api/mio/featured/1 测试冷、热缓存；北京 ECS 再走现有 Tailscale 上游，客户端再测 HTTPS 域名。分别记录 TTFB、总耗时，不将缓存命中误称为实时采集完成。
+- Nginx 的聊天 NDJSON 路由确认 proxy_buffering off、proxy_cache off、gzip off、proxy_http_version 1.1，连接复用与超时按实际代理配置；不要随意关闭现有认证、TLS 或全站缓存策略。静态带 hash 的资产允许 immutable 缓存，API/HTML 不做公共缓存。
+- 从服务日志提取 chat_timing：prepare_ms、search_ms、before_model_ms、model_first_text_ms、first_text_ms、total_ms、rounds、search_mode。仅记录耗时，不记录问题、正文或密钥。前端体感首字还包括 HTTPS/Tailscale/浏览器渲染。普通聊天、自动联网、显式联网分别采样，比较 p50/p95。现阶段不承诺实测延时数值。
+- 观察 Altare 的 RSS、CPU、磁盘和 SQLite WAL，至少分别测试聊天与 MIO 刷新并行时的响应。若考虑自建 RSSHub，另测资源与容器支持，不能假定 Altare 允许 Docker。
