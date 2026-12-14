@@ -438,6 +438,10 @@ def main():
     if host not in ("127.0.0.1","localhost"):
         raise RuntimeError("May must bind to loopback; use HTTPS reverse proxy")
     port=int(os.getenv("MAY_PORT","8765"))
+    if os.getenv("MAY_MIO_WORKER","1")=="1":
+        from . import mio_public
+        import threading
+        threading.Thread(target=mio_public.run_worker,args=(STORE,DEFAULT_MODEL),daemon=True,name="mio-public").start()
     print("May listening on %s:%s"%(host,port),flush=True)
     ThreadingHTTPServer((host,port),Handler).serve_forever()
 
