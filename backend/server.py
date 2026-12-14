@@ -111,6 +111,11 @@ class Handler(BaseHTTPRequestHandler):
                 except (ValueError,TypeError):return self.json(400,{"error":"无效信息流请求"})
             if path=="/api/confirmations/pending":
                 return self.json(200,{"items":confirmations.pending(STORE,user["id"])})
+            if path=="/api/records/completions":
+                return self.json(200,records.completions(STORE,user["id"]))
+            if path.startswith("/api/records/versions/"):
+                try:return self.json(200,records.versions(STORE,user["id"],path.rsplit("/",1)[-1]))
+                except ValueError as exc:return self.json(404,{"error":str(exc)})
             if path=="/api/records":
                 return self.json(200,{"items":records.listing(STORE,user["id"])})
             if path=="/api/assets":
@@ -204,6 +209,10 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/api/records/receipt":
             try:return self.json(200,records.receipt(STORE,user["id"],self.payload(4096).get("token")))
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)})
+        if path=="/api/records/complete":
+            try:return self.json(200,records.complete(STORE,user["id"],self.payload(2048)))
+            except Conflict as exc:return self.json(409,{"error":str(exc)})
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path in ("/api/records/save","/api/records/delete"):
             try:
                 p=self.payload(768*1024)
