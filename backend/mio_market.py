@@ -1,0 +1,179 @@
+"""Market-backed discovery and historical recommendations. No model calls."""
+import json,os,time,threading,logging,math,re
+from datetime import datetime,timezone,timedelta
+from urllib.parse import quote,urlsplit
+from . import mio,mio_live
+LOG=logging.getLogger("may.mio.market")
+LOCK=threading.Lock()
+CST=timezone(timedelta(hours=8))
+def enabled():return os.getenv("MAY_MIO_MARKET","1")=="1" and mio_live.enabled()
+def day():return datetime.now(CST).date().isoformat()
+def tables(c):
+    c.execute("CREATE TABLE IF NOT EXISTS mio_market(id TEXT PRIMARY KEY,body TEXT NOT NULL,source TEXT NOT NULL,score REAL NOT NULL,first_seen INTEGER NOT NULL,last_seen INTEGER NOT NULL)")
+    c.execute("CREATE INDEX IF NOT EXISTS mio_market_score ON mio_market(score DESC,last_seen DESC)")
+    c.execute("CREATE TABLE IF NOT EXISTS mio_market_state(name TEXT PRIMARY KEY,tick INTEGER NOT NULL)")
+    c.execute("CREATE TABLE IF NOT EXISTS mio_market_daily(day TEXT,id TEXT,body TEXT NOT NULL,score REAL NOT NULL,PRIMARY KEY(day,id))")
+def eligible(x):
+    if not isinstance(x,dict) or not x.get("title") or not mio.item_key(x):return False
+    p=urlsplit(x["sourceUrl"])
+    if p.scheme!="https" or p.username or p.password:return False
+    return not re.search(r"抽奖|领红包|博彩|赌博|成人直播|成人视频|加微信|私信领取",x["title"])
+def source_group(x):
+    host=urlsplit(x["sourceUrl"]).hostname or ""
+    for h,s in (("bilibili.com","B站"),("wikipedia.org","维基百科"),("zhihu.com","知乎"),("douban.com","豆瓣"),("weibo.com","微博"),("x.com","X"),("github.com","GitHub")):
+        if host==h or host.endswith("."+h):return s
+    return host.removeprefix("www.")
+def metric(x,kind,value):
+    if type(value) is int and value>=0:
+        x.update(metric=str(value),metricKind=kind,metricValue=value)
+    return x
+def observed(x,rank,period="",kind="榜单排名"):
+    # Source rank is evidence; never invent click counts or compare raw counts across platforms.
+    y=dict(x,marketRank=rank,marketEvidence=kind,marketPeriod=period)
+    return y
+def bili_week(data):
+    if data.get("code")!=0:raise ValueError("weekly source rejected")
+    rows=data["data"]["list"];out=[]
+    for i,x in enumerate(rows[:35]):
+        b=x.get("bvid","")
+        if not re.fullmatch(r"BV[0-9A-Za-z]{10}",b):continue
+        y=mio_live.make(x.get("title"),"https://www.bilibili.com/video/"+b,"B站 · 每周必看",x.get("desc"),x.get("pubdate"),"视频",x.get("pic"))
+        if y:
+            metric(y,"播放", (x.get("stat") or {}).get("view"))
+            out.append(observed(y,i+1,kind="每周必看入选"))
+    return out
+def wiki_month(data,period):
+    rows=data["items"][0]["articles"];out=[]
+    for x in rows[:100]:
+        name=x.get("article","");rank=x.get("rank")
+        if not isinstance(name,str) or not name or ":" in name or re.search(r"^(Main_Page|首页|首頁|Wikipedia|维基百科|維基百科|特殊|Special|[0-9]{4}年[0-9]+月)$",name,re.I):continue
+        if type(rank) is not int or rank<1:continue
+        y=mio_live.make(name.replace("_"," "),"https://zh.wikipedia.org/wiki/"+quote(name,safe=""),"中文维基百科","该条目曾进入中文维基百科月度阅读排行。","","知识")
+        if y:
+            metric(y,"月阅读",x.get("views"));out.append(observed(y,rank,period,"月度阅读排行"))
+        if len(out)>=20:break
+    return out
+def score(x):
+    # Rank and repeat appearances are comparable only after source normalization.
+    r=x.get("marketRank")
+    return 1/(1+math.log(max(1,r))) if type(r) is int and r>0 else .12
+def put(store,rows):
+    now=int(time.time())
+    with store.db() as c:
+        tables(c)
+        for x in rows:
+            if not eligible(x):continue
+            key=mio.item_key(x);group=source_group(x)
+            old=c.execute("SELECT body,score FROM mio_market WHERE id=?",(key,)).fetchone()
+            if old:
+                prev=json.loads(old[0])
+                # Keep measured metrics and true publication date when a later feed omits them.
+                if prev.get("marketEvidence") and not x.get("marketEvidence"):x={**x,**prev}
+                elif prev.get("metricKind") and not x.get("metricKind"):
+                    x={**x,**{k:prev[k] for k in ("metric","metricKind","metricValue") if k in prev}}
+                if not x.get("publishedAt") and prev.get("publishedAt"):x["publishedAt"]=prev["publishedAt"]
+            c.execute("INSERT INTO mio_market VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body,score=max(mio_market.score,excluded.score),last_seen=excluded.last_seen",(key,json.dumps({**x,"key":key},ensure_ascii=False),group,score(x),now,now))
+        c.execute("DELETE FROM mio_market WHERE last_seen<? OR id NOT IN (SELECT id FROM mio_market ORDER BY last_seen DESC,score DESC LIMIT 2500)",(now-190*86400,))
+def claim(store,name,seconds):
+    with store.db() as c:
+        tables(c);c.execute("BEGIN IMMEDIATE")
+        row=c.execute("SELECT tick FROM mio_market_state WHERE name=?",(name,)).fetchone()
+        now=int(time.time())
+        if row and now-row[0]<seconds:return False
+        c.execute("INSERT OR REPLACE INTO mio_market_state VALUES(?,?)",(name,now));return True
+def backfill(store):
+    # Four recent weekly selections and six completed calendar months of real readership.
+    if not claim(store,"history",21600):return
+    try:
+        data=mio_live.fetch_json("https://api.bilibili.com/x/web-interface/popular/series/list")
+        if data.get("code")!=0:raise ValueError("weekly list rejected")
+        for row in data["data"]["list"][:5]:
+            n=row.get("number")
+            if type(n) is not int or n<1:continue
+            try:
+                rows=bili_week(mio_live.fetch_json("https://api.bilibili.com/x/web-interface/popular/series/one?number="+str(n)))
+                for x in rows:x["marketPeriod"]="第"+str(n)+"期"
+                put(store,rows)
+            except (OSError,ValueError,KeyError,TypeError,AttributeError):continue
+    except (OSError,ValueError,KeyError,TypeError,AttributeError) as e:LOG.warning("weekly history: %s",type(e).__name__)
+    month=datetime.now(CST).date().replace(day=1)
+    for _ in range(6):
+        month=(month-timedelta(days=1)).replace(day=1)
+        period=month.strftime("%Y-%m")
+        try:put(store,wiki_month(mio_live.fetch_json("https://wikimedia.org/api/rest_v1/metrics/pageviews/top/zh.wikipedia/all-access/"+month.strftime("%Y/%m")+"/all-days"),period))
+        except (OSError,ValueError,KeyError,TypeError,AttributeError) as e:LOG.warning("wiki history %s: %s",period,type(e).__name__)
+def collect(store):
+    from . import mio_public,feed_sources,mio_tavily
+    if not enabled() or not LOCK.acquire(blocking=False):return
+    try:
+        if not claim(store,"live",600):return
+        boards,_=mio_public.board_state(store)
+        for b in boards.values():
+            if not b.get("items") or b.get("status")!="live":continue
+            if time.time()-b.get("updated",0)>10800:continue
+            if b["id"] not in ("bilibili","zhihu","douban-group","chinanews","guokr","sspai","ithome","toutiao"):continue
+            rows=[]
+            for i,x in enumerate(b["items"][:25]):
+                y=observed(x,i+1,day(),"来源热榜")
+                if b["id"]=="bilibili" and b.get("provider") in ("direct","bilibili-public") and str(x.get("metric","")).isdigit():metric(y,"播放",int(x["metric"]))
+                rows.append(y)
+            put(store,rows)
+        # Native popularity feeds have actual source order. Ordinary RSS/search is supplementary.
+        for i,x in enumerate(mio_live.collect()):
+            y=dict(x)
+            if y.get("source")=="B站" and str(y.get("metric","")).isdigit():metric(y,"播放",int(y["metric"]))
+            if y.get("metricKind")=="播放":y=observed(y,i+1,day(),"热门视频")
+            put(store,[y])
+        try:
+            for page in range(1,5):
+                data=feed_sources.feed("discover",page,mio_tavily.cached(store))
+                put(store,data["items"])
+                if page*20>=data["total"]:break
+        except (OSError,ValueError,mio.Unavailable):pass
+        backfill(store)
+        archive(store)
+    except Exception:LOG.exception("market collection failed")
+    finally:LOCK.release()
+def diverse(rows):
+    groups={}
+    for x in rows:groups.setdefault(source_group(x),[]).append(x)
+    return [g[i] for i in range(max((len(g) for g in groups.values()),default=0)) for g in groups.values() if i<len(g)]
+def archive(store):
+    # Yesterday's observed popularity, not articles falsely dated yesterday.
+    yesterday=(datetime.now(CST).date()-timedelta(days=1)).isoformat()
+    with store.db() as c:
+        tables(c)
+        if c.execute("SELECT 1 FROM mio_market_daily WHERE day=?",(yesterday,)).fetchone():return
+        candidates=[(json.loads(body),s) for body,s in c.execute("SELECT body,score FROM mio_market ORDER BY score DESC LIMIT 600")]
+        good=[(x,s) for x,s in candidates if x.get("marketPeriod")==yesterday and x.get("marketEvidence")]
+        selected=diverse([{**x,"_score":s} for x,s in good])[:12]
+        for x in selected:
+            s=x.pop("_score")
+            c.execute("INSERT OR IGNORE INTO mio_market_daily VALUES(?,?,?,?)",(yesterday,x["key"],json.dumps(x,ensure_ascii=False),s))
+def serve(store,uid,kind,page):
+    state=mio.preferences(store,uid);votes=state["votes"]
+    with store.db() as c:
+        tables(c)
+        if kind=="featured":
+            historical=[json.loads(b) for b, in c.execute("SELECT body FROM mio_market WHERE score>.12 ORDER BY score DESC,last_seen DESC LIMIT 1500")]
+            historical=[x for x in historical if x.get("marketEvidence") and (x.get("marketPeriod","").startswith("第") or re.fullmatch(r"\d{4}-\d{2}",x.get("marketPeriod","")))]
+            daily=[{**json.loads(b),"archiveDay":d} for d,b in c.execute("SELECT day,body FROM mio_market_daily ORDER BY day DESC,score DESC LIMIT 500")]
+            rows=daily+[{**x,"archiveDay":"历史精选"} for x in diverse(historical)]
+        else:
+            rows=[json.loads(b) for b, in c.execute("SELECT body FROM mio_market ORDER BY score DESC,last_seen DESC LIMIT 2000")]
+            # Broad public discovery, with light preference boosts and no model.
+            from .context import terms
+            interest=terms(state["brief"])
+            rows.sort(key=lambda x:(score(x)+min(.18,.03*len(interest & terms(x["title"]+" "+x.get("category",""))))),reverse=True)
+            rows=diverse(rows)
+        seen=set();out=[]
+        for x in rows:
+            k=x["key"]
+            if k in seen or votes.get(k)=="hide":continue
+            seen.add(k);out.append({**x,"vote":votes.get(k,"")})
+        shown=out[(page-1)*20:page*20]
+        c.executemany("INSERT INTO mio_articles VALUES(?,?,?,?) ON CONFLICT(uid,id) DO UPDATE SET body=excluded.body,updated=excluded.updated",[(uid,x["key"],json.dumps(x,ensure_ascii=False),int(time.time()*1000)) for x in shown])
+    return {"items":shown,"total":len(out),"selection":"editorial" if kind=="featured" else "market","updating":not out and LOCK.locked()}
+def schedule(store):
+    if not enabled() or LOCK.locked():return
+    threading.Thread(target=collect,args=(store,),daemon=True,name="mio-market").start()
