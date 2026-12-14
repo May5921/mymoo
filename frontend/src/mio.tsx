@@ -48,7 +48,7 @@ export function Mio({api,nav,ask,save,disabled,visible,close,openSaved,changeVer
   catch(e){if(token===searchSerial.current)setSearchError(e instanceof Error?e.message:"搜索失败")}
   finally{if(token===searchSerial.current)setSearchBusy(false)}
  }
- const [stream,setStream]=useState<Stream>("today"),[items,setItems]=useState<MioItem[]>([]),[selected,setSelected]=useState<MioItem|null>(null),[page,setPage]=useState(1),[total,setTotal]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [stream,setStream]=useState<Stream>("discover"),[items,setItems]=useState<MioItem[]>([]),[selected,setSelected]=useState<MioItem|null>(null),[page,setPage]=useState(1),[total,setTotal]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState("");
  const [brief,setBrief]=useState(""),[preferencesReady,setPreferencesReady]=useState(false),[editing,setEditing]=useState(false),[draft,setDraft]=useState(""),[prefError,setPrefError]=useState(""),[saving,setSaving]=useState(false),[selection,setSelection]=useState(""),[stale,setStale]=useState(false),[undo,setUndo]=useState<MioItem|null>(null),[emptyReason,setEmptyReason]=useState("");
  const [reading,setReading]=useState<Reading|null>(null),[readerRetry,setReaderRetry]=useState(0);
  const [savedArticles,setSavedArticles]=useState<Record<string,RecordSeed>>({}),[savingArticle,setSavingArticle]=useState(false);
@@ -121,7 +121,7 @@ export function Mio({api,nav,ask,save,disabled,visible,close,openSaved,changeVer
  {!currentBoard&&<form className="mio-internet-search" onSubmit={e=>{e.preventDefault();void findInternet()}}><Search size={20}/><input aria-label="搜索互联网" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} placeholder="搜索互联网或输入网址" maxLength={350}/><button className="text-link" disabled={!searchQuery.trim()||searchBusy} type="submit">搜索</button></form>}
  {searchMode?<section className="mio-search-results" aria-label="互联网搜索结果">{searchBusy?<MioLoading/>:searchError?<p role="alert">{searchError}</p>:!searchResults.length?<p className="muted">未找到匹配内容。</p>:searchResults.map(x=><div key={x.id} className="mio-article-wrap"><button className="mio-feed-row" data-article-id={x.id} onClick={()=>articleMotion(x,true)}><span><small>{x.source} · {x.searchProvider||"网址"}</small><b>{x.title}</b>{x.summary&&<p>{x.summary}</p>}</span></button></div>)}</section>:<>
  
- {!currentBoard&&<div className={"library-filters mio-tabs mio-tab-"+stream} aria-label="信息流">{(["today","discover","featured"] as const).map(k=><button key={k} className={stream===k?"current":""} aria-pressed={stream===k} onClick={()=>changeStream(k)}>{k==="today"?"今日":k==="discover"?"发现":"推荐"}</button>)}</div>}
+ {!currentBoard&&<div className={"library-filters mio-tabs mio-tab-"+stream} aria-label="信息流">{(["today","discover"] as const).map(k=><button key={k} className={stream===k?"current":""} aria-pressed={stream===k} onClick={()=>changeStream(k)}>{k==="today"?"今日热榜":"发现"}</button>)}</div>}
  {!currentBoard&&stream==="today"&&boards.length>0&&<div className="mio-board-date">{new Date((Math.max(0,...boards.map(b=>b.updated||0))||Date.now()/1000)*1000).toLocaleDateString("zh-CN",{month:"long",day:"numeric",timeZone:"Asia/Shanghai"})}<span>公共榜单 · 来源排序</span></div>}
  {stream==="discover"&&selection!=="source"&&selection&&<p className="mio-selection muted">{selection==="ai"?"为你精选":selection==="keywords"?"关键词匹配":selection==="market"?"热门 · 新发现":"个性化精选"}{stale?" · 显示上次结果":""}</p>}
  {stream==="featured"&&<p className="mio-selection muted">历史精选 · 每日持续归档</p>}
