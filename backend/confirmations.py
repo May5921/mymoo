@@ -51,7 +51,7 @@ def propose(store,uid,kind,payload,known=None,observed=None,*,thread_id=None,mes
     else:raise ValueError("不支持的操作")
     token=secrets.token_urlsafe(32);now=int(time.time())
     view={"token":token,"label":label,"preview":json.dumps(preview,ensure_ascii=False,indent=2)}
-    if thread_id and message_id:view.update(tid=thread_id,mid=message_id)
+    if thread_id and message_id:view.update(tid=thread_id,mid=message_id,resume=kind in ("system","delete"))
     entry={"kind":kind,"data":data,"observed":observed,"view":view}
     with store.db() as c:
         c.execute("BEGIN IMMEDIATE")
@@ -65,10 +65,23 @@ def pending(store,uid):
         rows=c.execute("SELECT body FROM agent_approvals WHERE uid=? AND state='pending' AND expires>? ORDER BY rowid",(uid,int(time.time()))).fetchall()
     return [json.loads(row[0])["view"] for row in rows]
 
-def finish(store,uid,token,state):
-    # Do not retain private arguments once an operation is resolved.
+def finish(store,uid,token,state,entry=None,receipt=None):
+    # Retain only the short receipt and the originating message, never the full arguments.
+    view=(entry or {}).get("view",{})
+    data={}
+    if view.get("resume") and view.get("tid") and view.get("mid"):
+        data={"tid":view["tid"],"mid":view["mid"],"receipt":receipt or {"cancelled":state=="denied"}}
     with store.db() as c:
-        c.execute("UPDATE agent_approvals SET state=?,body='{}',expires=? WHERE uid=? AND token=? AND state='executing'",(state,int(time.time())+TTL,uid,token))
+        c.execute("UPDATE agent_approvals SET state=?,body=?,expires=? WHERE uid=? AND token=? AND state='executing'",(state,json.dumps(data,ensure_ascii=False),int(time.time())+TTL,uid,token))
+
+def resume_receipt(store,uid,token,tid,mid):
+    if not isinstance(token,str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}",token):raise ValueError("无效续接凭证")
+    with store.db() as c:
+        row=c.execute("SELECT state,body FROM agent_approvals WHERE uid=? AND token=? AND expires>?",(uid,token,int(time.time()))).fetchone()
+    if not row or row[0] not in ("completed","denied"):raise ValueError("操作尚未完成或凭证已失效")
+    data=json.loads(row[1])
+    if data.get("tid")!=tid or data.get("mid")!=mid or not isinstance(data.get("receipt"),dict):raise ValueError("续接凭证与当前对话不匹配")
+    return {"state":row[0],"receipt":data["receipt"]}
 
 def resolve(store,uid,token,decision,row,charge):
     if not isinstance(token,str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}",token) or decision not in ("confirm","cancel"):raise ValueError("无效确认")
@@ -79,15 +92,15 @@ def resolve(store,uid,token,decision,row,charge):
         entry=json.loads(hit[0])
         c.execute("UPDATE agent_approvals SET state='executing' WHERE uid=? AND token=?",(uid,token))
     if decision=="cancel":
-        finish(store,uid,token,"denied")
-        return {"cancelled":True}
+        finish(store,uid,token,"denied",entry)
+        return {"cancelled":True,"resume":bool(entry["view"].get("resume"))}
     try:
         receipt=execute_confirmed(store,uid,token,entry,row,charge)
     except Exception:
         finish(store,uid,token,"failed")
         raise
-    finish(store,uid,token,"completed")
-    return receipt
+    finish(store,uid,token,"completed",entry,receipt)
+    return {**receipt,"resume":bool(entry["view"].get("resume"))}
 
 def execute_confirmed(store,uid,token,entry,row,charge):
     kind,data=entry["kind"],entry["data"]
