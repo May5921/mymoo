@@ -41,3 +41,28 @@ class ConfirmationTest(unittest.TestCase):
             self.assertEqual(mio.preferences(store,uid)["brief"],old["brief"])
             confirmations.resolve(store,uid,p["token"],"confirm",None,lambda:False)
             self.assertEqual(mio.preferences(store,uid)["brief"],"开源")
+
+    def test_pending_approval_survives_store_restart(self):
+        from backend.agent_runtime import AgentRuntime
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"db";store=Store(path);uid=store.bootstrap_personal()["id"]
+            runtime=AgentRuntime(store,uid,"UTC",None,lambda:False,{},thread_id="thread1",message_id="message1")
+            p=runtime.capture({"type":"memo.capture","title":"测试","source":"composed","body":"原文"},"记录")
+            self.assertEqual(records.listing(store,uid),[])
+            reopened=Store(path)
+            self.assertEqual(confirmations.pending(reopened,uid),[p])
+            self.assertEqual(p["tid"],"thread1");self.assertEqual(p["mid"],"message1")
+            saved=confirmations.resolve(reopened,uid,p["token"],"confirm",None,lambda:False)
+            self.assertEqual(records.get(reopened,uid,saved["id"])["body"],"原文")
+            self.assertEqual(confirmations.pending(reopened,uid),[])
+            with self.assertRaises(Conflict):confirmations.resolve(store,uid,p["token"],"confirm",None,lambda:False)
+
+    def test_runtime_reads_without_approval_and_blocks_mutations(self):
+        from backend.agent_runtime import AgentRuntime
+        with tempfile.TemporaryDirectory() as d:
+            store=Store(Path(d)/"db");uid=store.bootstrap_personal()["id"]
+            runtime=AgentRuntime(store,uid,"UTC",None,lambda:False,{},allow_mutations=False)
+            data,p,receipt=runtime.invoke({"type":"system.tool","name":"memo.read","args":{"query":"笔记"}})
+            self.assertEqual(data["total"],0);self.assertIsNone(p);self.assertIsNone(receipt)
+            with self.assertRaises(ValueError):runtime.capture({"type":"memo.capture","title":"测试","source":"current_message"},"内容")
+            self.assertEqual(confirmations.pending(store,uid),[])
