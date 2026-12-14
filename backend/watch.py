@@ -13,7 +13,7 @@ def enabled():
 def validate(p):
     title,query,interval=(p.get(k) for k in ("title","query","interval"))
     if not isinstance(title,str) or not 1<=len(title.strip())<=100:raise ValueError("关注名称无效")
-    if not isinstance(query,str) or not 1<=len(query.strip())<=200 or re.search(r"@|https?://|\\d{7,}|(?:密码|密钥|身份证|手机号|password|api.key)",query,re.I):raise ValueError("检索词只能包含公开主题，不含私人资料")
+    if not isinstance(query,str) or not 1<=len(query.strip())<=200 or re.search(r"@|https?://|\d{7,}|(?:密码|密钥|身份证|手机号|password|api.key)",query,re.I):raise ValueError("检索词只能包含公开主题，不含私人资料")
     if interval not in INTERVALS:raise ValueError("无效检查频率")
     return {"title":title.strip(),"query":query.strip(),"interval":interval}
 
