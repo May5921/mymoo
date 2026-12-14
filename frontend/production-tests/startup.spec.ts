@@ -176,10 +176,10 @@ test("real personal search opens saved note and sends structured reference",asyn
  const menu=page.getByRole("button",{name:"历史对话",exact:true});if(await menu.isVisible())await menu.click();
  await page.getByRole("button",{name:"搜索个人空间",exact:true}).click();
  const search=page.getByRole("region",{name:"搜索个人空间"});await search.getByRole("textbox",{name:"搜索全部资料"}).fill(unique);await search.getByRole("button",{name:"搜索",exact:true}).click();
- await search.locator(".global-search-row").filter({hasText:unique}).filter({has:page.locator("small",{hasText:"Memo"})}).first().click();await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("不复制正文的引用测试");
+ await search.locator(".global-search-row").filter({hasText:unique}).filter({has:page.locator("small",{hasText:"Memo"})}).first().click();await expect(page.locator(".note-read-body")).toContainText("不复制正文的引用测试");
  const request=page.waitForRequest(r=>r.url().endsWith("/api/chat")&&r.method()==="POST");await page.getByRole("button",{name:"问 May",exact:true}).click();
  const data=(await request).postDataJSON();expect(data.messages.at(-1).refs).toEqual([{kind:"record",id:record.id,title:record.title}]);expect(data.messages.at(-1).content).not.toContain("不复制正文的引用测试");
- await expect(page.getByRole("button",{name:"返回 Memo",exact:true})).toBeVisible();await page.getByRole("button",{name:"返回 Memo",exact:true}).click();await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("不复制正文的引用测试");
+ await expect(page.getByRole("button",{name:"返回 Memo",exact:true})).toBeVisible();await page.getByRole("button",{name:"返回 Memo",exact:true}).click();await expect(page.locator(".note-read-body")).toContainText("不复制正文的引用测试");
  await page.screenshot({path:testInfo.outputPath("linked-note-return.png"),animations:"disabled"});
 });
 
@@ -188,7 +188,7 @@ test("pasted writing template is saved verbatim and can be opened from chat",asy
  await page.goto("http://may.test:4182/may-ai/");const input=page.getByRole("textbox",{name:"消息",exact:true});await expect(input).toBeVisible();
  const body="六级作文模板\nNowadays, [topic] has become increasingly common in daily life. From my perspective, [topic] plays a vital role in our study and life.\nIn conclusion, we should improve our ability. CI_CAPTURE "+Date.now();
  await input.fill(body);await page.getByRole("button",{name:"发送",exact:true}).click();const proposal=page.getByRole("dialog",{name:"确认操作"});await expect(proposal).toBeVisible();await expect(proposal).toContainText("六级作文模板");await proposal.getByRole("button",{name:"确认",exact:true}).click();const saved=page.locator(".memo-saved-inline").last();await expect(saved).toContainText("已保存到 Memo · 六级作文模板");
- await saved.getByRole("button",{name:"查看",exact:true}).click();await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue(body);
+ await saved.getByRole("button",{name:"查看",exact:true}).click();await expect(page.locator(".note-read-body")).toBeVisible();await page.getByRole("button",{name:"编辑笔记",exact:true}).click();await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue(body);
 });
 
 test("model can decline capture even for an apparent template and compose a note",async({page})=>{
@@ -205,7 +205,7 @@ test("model can decline capture even for an apparent template and compose a note
  const proposal=page.getByRole("dialog",{name:"确认操作"});await expect(proposal).toBeVisible();await expect(proposal).toContainText("设计结论");await proposal.getByRole("button",{name:"确认",exact:true}).click();
  await expect(page.locator(".memo-saved-inline").last()).toContainText("设计结论");
  await page.locator(".memo-saved-inline").last().getByRole("button",{name:"查看",exact:true}).click();
- await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("导航保持开放，选中状态按需突出。");
+ await expect(page.locator(".note-read-body")).toContainText("导航保持开放，选中状态按需突出。");
 });
 
 
