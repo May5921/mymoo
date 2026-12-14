@@ -321,6 +321,12 @@ class Handler(BaseHTTPRequestHandler):
         if not charged:
             SLOTS.release()
             return self.json(429,{"error":"今日模型调用次数已达上限"})
+        # User opted into local learning; only explicit durable public topics, never raw chat.
+        if p.get("memory") is not False and not messages[-1].get("refs") and not messages[-1].get("files") and not messages[-1].get("images"):
+            try:
+                from . import mio_interests
+                mio_interests.observe(STORE,user["id"],question)
+            except Exception:logging.exception("MIO local interest update failed")
         iterator=None
         timings={"prepare_ms":round((time.monotonic()-request_started)*1000)}
         first_delta=False;model_started=None;model_rounds=0
