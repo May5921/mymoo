@@ -127,10 +127,10 @@ def read_response(response, *, native=False):
         if reason=="length":raise ModelError("模型达到输出长度上限，已保留部分回复")
         if reason=="content_filter":raise ModelError("模型未能完整返回回复")
 
-def stream(row,messages,*,native=False):
+def stream(row,messages,*,native=False,allow_tools=True):
     if not row.get("key") and not row.get("allow_no_key"): raise ModelError("未配置模型 API Key")
     payload={"model":row["model"],"messages":messages,"stream":True}
-    if native:payload.update(tools=[NATIVE_TOOL],tool_choice="auto")
+    if native:payload.update(tools=[NATIVE_TOOL],tool_choice="auto" if allow_tools else "none")
     headers={"Content-Type":"application/json","Accept":"text/event-stream","Accept-Encoding":"identity"}
     if row.get("key"): headers["Authorization"]="Bearer "+row["key"]
     req=urllib.request.Request(row["url"],data=json.dumps(payload,ensure_ascii=False).encode(),headers=headers,method="POST")
