@@ -62,11 +62,13 @@ def run(row, system, upstream, runtime, memo_original, question, *, charge, emit
         # Discard premature captures whenever a tool continuation is required.
         capture_call=None
         for call in calls:
-            emit({"type":"status","text":"正在处理 "+("MIO" if call["name"].startswith("mio.") else "个人空间")})
+            emit({"type":"status","text":"正在处理 "+("公开搜索" if call["name"]=="web.search" else "MIO" if call["name"].startswith("mio.") else "个人空间")})
             try:
                 data,proposal,receipt=runtime.invoke(call)
                 if proposal:
                     emit({"type":"confirmation_required","item":proposal});accepted+=1;pending_count+=1
+                if call["name"]=="web.search" and data:
+                    emit({"type":"sources","items":[{k:v for k,v in x.items() if k!="text"} for x in data]})
                 outcomes.append({"tool":call["name"],"result":data})
                 if receipt:
                     emit({"type":"system_action","item":receipt});accepted+=1
