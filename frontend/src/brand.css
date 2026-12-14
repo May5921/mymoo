@@ -43,11 +43,11 @@
 
 /* v0.14.2: production screenshot audit. */
 .desktop-thread-title{display:none;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;color:var(--muted);font-weight:500}
-@media(min-width:701px){.app>main>header .chat-brand{display:none}.desktop-thread-title{display:block}.app>main>header{padding:0 20px}.sidebar .new{margin-bottom:15px}.history-title{padding-left:10px}.history-row .history-more{opacity:0}.history-row:hover .history-more,.history-row.selected .history-more,.history-row:focus-within .history-more{opacity:1}}
+@media(min-width:701px){.desktop-thread-title{display:block}.app>main>header{padding:0 20px}.sidebar .new{margin-bottom:15px}.history-title{padding-left:10px}.history-row .history-more{opacity:0}.history-row:hover .history-more,.history-row.selected .history-more,.history-row:focus-within .history-more{opacity:1}}
 .history-row{border-radius:6px}.history-title{font-size:14px}.side-settings+.side-settings{margin-top:0}
 .message.user{margin-bottom:16px}.user-message .user-actions{margin-top:2px}.user-message .user-actions .icon{width:29px;height:29px}
 @media(min-width:701px) and (hover:hover){.user-message .user-actions{opacity:0;transition:opacity .12s}.user-message:hover .user-actions,.user-message:focus-within .user-actions{opacity:1}}
-@media(max-width:700px){.user-actions .user-edit{display:none}.user-message .user-actions .icon{width:32px;height:29px}.user-message{max-width:91%}.app>main>header .product-brand{gap:6px}.chat-brand b{font-size:18px}.assistant-label{margin-bottom:7px}.message.user{margin-bottom:13px}}
+@media(max-width:700px){.user-actions .user-edit{display:none}.user-message .user-actions .icon{width:32px;height:29px}.user-message{max-width:91%}.app>main>header .product-brand{gap:6px}.assistant-label{margin-bottom:7px}.message.user{margin-bottom:13px}}
 .compose-line{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:end}
 .compose-line.expanded{position:relative;display:grid;grid-template-columns:1fr}
 .compose-line.expanded .may-add{position:absolute;left:7px;bottom:7px;z-index:1;width:36px;height:36px;margin:0;background:#f3f4f5}
@@ -164,3 +164,16 @@
 @keyframes memoFabMenu{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
 @media(max-width:700px){.records-screen .memo-fab,.records-screen .memo-fab-menu{right:max(16px,env(safe-area-inset-right))}}
 @media(prefers-reduced-motion:reduce){.records-screen .memo-fab{transition:none}.records-screen .memo-fab-menu{animation:none}}
+
+/* May mobile brand is also the drawer affordance, with a single touch target. */
+@media(max-width:700px){
+ .app>main>header{padding:0 12px}
+ .app>main>header .may-brand-menu{display:inline-flex;align-items:center;gap:11px;min-height:48px;padding:0 5px;border-radius:12px;color:#202124;-webkit-tap-highlight-color:transparent;transition:background-color .15s ease}
+ .app>main>header .may-brand-menu .product-brand{gap:6px}
+ .app>main>header .may-brand-menu b{font-size:18px;font-weight:600}
+ .app>main>header .may-menu-glyph{flex:none;color:#444950}
+ .app>main>header .may-brand-menu:active{background:#ebedef}
+ .app>main>header .may-brand-menu:focus-visible{outline-offset:0}
+}
+@media(min-width:701px){.app>main>header .may-brand-menu{display:none}}
+@media(prefers-reduced-motion:reduce){.app>main>header .may-brand-menu{transition:none}}
