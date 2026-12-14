@@ -122,3 +122,26 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 .memo-version-row{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:10px 0}
 .memo-version-row>span{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}
 .memo-version-row small{font-size:11px;color:var(--muted)}
+
+/* MIO overview: compact within each board, breathing room between boards.
+   Scoped to MIO; no change to the shared navigation, other modules or theme tokens. */
+.mio-screen .workspace-content{padding-top:6px}
+.mio-screen .mio-internet-search{flex-shrink:0;min-height:42px;padding:4px 0 6px;margin:0 0 2px;gap:8px}
+.mio-screen .mio-internet-search input{font-size:14px;padding:6px 0}
+.mio-screen .mio-internet-search .text-link{font-size:13px;padding:6px 0}
+.mio-screen .mio-tabs{flex-shrink:0;margin-top:0;margin-bottom:10px}
+.mio-screen .mio-tabs button{min-height:40px;padding-block:9px;font-size:14px}
+.mio-screen .mio-board-date{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;line-height:1.4;margin:0 0 10px;color:var(--muted)}
+.mio-screen .mio-board-date span{font-size:11px}
+.mio-screen .mio-board-grid{flex-shrink:0;column-gap:16px;row-gap:18px;align-items:stretch}
+.mio-screen .mio-board-grid .mio-board{display:flex;flex-direction:column;padding:0 0 9px}
+.mio-screen .mio-board-preview .mio-board-head{justify-content:flex-start;gap:5px;padding:0 0 5px;min-height:25px}
+.mio-screen .mio-board-preview .mio-board-title{flex:1;font-size:14px;font-weight:600;line-height:1.3}
+.mio-screen .mio-board-stale{flex:none;font-size:10px;color:var(--muted);font-weight:400;white-space:nowrap}
+.mio-screen .mio-board-preview .mio-board-head svg{flex:none}
+.mio-screen .mio-board-grid .mio-ranking{display:grid;grid-auto-rows:minmax(39px,auto)}
+.mio-screen .mio-board-grid .mio-rank-row{align-items:flex-start;min-height:39px;gap:5px;padding:3px 0}
+.mio-screen .mio-board-grid .mio-rank-row b{font-size:13px;font-weight:400;line-height:1.38}
+.mio-screen .mio-board-grid .mio-rank-number{flex:0 0 11px;font-weight:500;font-size:11px;line-height:1.65;color:var(--muted)}
+.mio-screen .mio-board-grid .mio-rank-number.top{color:var(--muted)}
+@media(min-width:700px){.mio-screen .mio-board-grid{column-gap:28px;row-gap:22px}.mio-screen .mio-board-grid .mio-rank-row b{font-size:14px}.mio-screen .mio-board-preview .mio-board-title{font-size:15px}}
