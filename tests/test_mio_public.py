@@ -1,4 +1,4 @@
-import tempfile,unittest,json
+import tempfile,unittest,json,time
 from pathlib import Path
 from unittest.mock import patch
 from backend.storage import Store
@@ -9,7 +9,7 @@ class PublicMioTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             store=Store(Path(d)/"db");u=store.bootstrap_personal()["id"];v=store.create("other","longpassword")["id"]
             x=mio_public.item("Real topic","https://example.org/topic","source","Source excerpt")
-            b={"id":"baidu","title":"百度热搜","items":[{**x,"rank":1}],"updated":1,"status":"live"}
+            b={"id":"baidu","title":"百度热搜","items":[{**x,"rank":1}],"updated":int(time.time()),"status":"live"}
             mio.set_preferences(store,u,{"brief":"AI"})
             with patch.object(mio_public,"BOARD_SPECS",[("baidu","百度热搜","")]),patch.object(mio_public,"read_board",return_value=b) as fetch:
                 a=mio.personalized(store,u,"today",1)
