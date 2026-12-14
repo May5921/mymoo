@@ -217,4 +217,9 @@ def personalized(store,uid,kind,page,row=None,refresh=False,charge=None):
 def get_article(store,uid,mid):
     with store.db() as c:
         hit=c.execute("SELECT body FROM mio_articles WHERE uid=? AND id=?",(uid,mid)).fetchone()
-        return json.loads(hit[0]) if hit else None
+        if hit:return json.loads(hit[0])
+        # Durable shelf references survive bounded feed-cache eviction.
+        from . import mio_library
+        mio_library.tables(c);mio_library.prune(c,uid,int(time.time()*1000))
+        saved=c.execute("SELECT body FROM mio_shelf WHERE uid=? AND id=?",(uid,mid)).fetchone()
+        return json.loads(saved[0]) if saved else None
