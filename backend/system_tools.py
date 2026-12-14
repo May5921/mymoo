@@ -65,7 +65,7 @@ def execute(store,uid,call,zone,row,charge,known,*,allow_write=False,observed=No
         event={"target":"mio","label":"已更新 MIO 信息偏好"}
     elif n in ("mio.read","mio.refresh"):
         data=mio.personalized(store,uid,a["stream"],1,row,refresh=n=="mio.refresh",charge=charge)
-        data={**{k:v for k,v in data.items() if k!="boards"},"items":[{**x,"summary":x["summary"][:600]} for x in data["items"][:15]]}
+        data={**{k:v for k,v in data.items() if k!="boards"},"items":[{**{k:v for k,v in x.items() if k!="readerBody"},"summary":x["summary"][:600]} for x in data["items"][:15]]}
         if a["stream"]=="today":data["说明"]="公共平台榜单，按平台顺序合并，不代表全网统一排名"
         if n=="mio.refresh":event={"target":"mio","label":"已刷新 MIO 信息流"}
     elif n in ("mio.feedback","mio.save"):
