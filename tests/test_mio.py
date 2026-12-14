@@ -4,9 +4,16 @@ from backend import mio
 
 class MioTest(unittest.TestCase):
     def test_unconfigured_and_validation(self):
-        with patch.dict("os.environ",{"MAY_MIO_URL":""}):
+        with patch.dict("os.environ",{"MAY_MIO_URL":"","MAY_MIO_RSS":"[]"}):
             with self.assertRaises(mio.Unavailable):mio.feed("today",1)
         with self.assertRaises(ValueError):mio.feed("bad",1)
+    def test_empty_bridge_uses_rss_and_keeps_provider_for_pagination(self):
+        item={"id":"rss","title":"Real source","sourceUrl":"https://example.org/a"}
+        with patch.dict("os.environ",{"MAY_MIO_URL":"https://bridge.example.org","MAY_MIO_RSS":'["https://example.org/feed"]'}), patch.dict(mio._PROVIDER,{},clear=True), patch("backend.mio.bridge_feed",return_value={"items":[],"total":0}) as bridge, patch("backend.feed_sources.feed",return_value={"items":[item],"total":40,"provider":"rss"}) as rss:
+            self.assertEqual(mio.feed("discover",1)["items"],[item])
+            self.assertEqual(mio.feed("discover",2)["provider"],"rss")
+            self.assertEqual(bridge.call_count,1)
+            self.assertEqual(rss.call_count,2)
     def test_real_contract(self):
         response=MagicMock()
         response.__enter__.return_value.read.return_value=b'{"total":1,"items":[{"id":1,"title":"News","summary":"Text","source_url":"https://example.org","published_at":"2026-12-14"}]}'
@@ -53,3 +60,16 @@ class MioTest(unittest.TestCase):
             yield {"type":"delta","text":'{"ids":[0,0]}'}
         with patch("backend.mio.model_stream",good):
             self.assertEqual(mio.rank(row,"AI",[item],[],[]),[item])
+
+    def test_empty_digest_is_not_reused(self):
+        import tempfile
+        from pathlib import Path
+        from backend.storage import Store
+        with tempfile.TemporaryDirectory() as d:
+            store=Store(Path(d)/"test.db");u=store.bootstrap_personal()["id"]
+            mio.set_preferences(store,u,{"brief":"开源"})
+            article={"id":"1","title":"Python 开源","summary":"","sourceUrl":"https://example.org/new","source":"source","publishedAt":"2026-12-14","category":"AI","cover":""}
+            with patch("backend.mio.feed",side_effect=[{"items":[],"total":0},{"items":[article],"total":1}]):
+                first=mio.personalized(store,u,"today",1)
+                self.assertEqual(first["empty_reason"],"no_source_items")
+                self.assertEqual(mio.personalized(store,u,"today",1)["items"][0]["title"],article["title"])
