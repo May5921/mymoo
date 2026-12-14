@@ -234,3 +234,16 @@
 .confirmation-cancel:active{background:#e3e3e3}
 .confirmation-accept:active{background:#383838}
 @media(max-width:700px){.confirmation-dialog{max-height:min(100%,calc(var(--may-visible-height,100dvh) - 48px))}}
+
+/* Memo paper: reading and writing share one open document surface. */
+.records-screen .note-paper{gap:10px;min-height:100%;flex:1 0 auto}
+.records-screen .note-paper .workspace-title{border:0;padding:8px 0 6px;font-size:23px;font-weight:600;line-height:1.45;color:var(--accent);outline:none;background:transparent}
+.records-screen .note-paper .note-read-title{text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:text}
+.records-screen .note-paper .record-body{flex:1 0 auto;min-height:180px;resize:none;border:0;outline:none!important;box-shadow:none;background:transparent;padding:4px 0 12px;overflow:hidden;caret-color:var(--accent);color:#202124;line-height:1.75}
+.records-screen .note-paper .record-body::selection,.records-screen .note-paper .workspace-title::selection{background:#dedede;color:#202124}
+.records-screen .note-paper .note-read-body{flex:1;min-height:180px;line-height:1.75;font-size:16px;cursor:text;overflow-wrap:anywhere}
+.note-read-body>:first-child{margin-top:4px}
+.note-read-body>:last-child{margin-bottom:12px}
+.records-screen .note-paper .note-read-title:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.records-screen .note-paper .record-actions{position:sticky;bottom:0;background:#fff;padding:8px 0 max(6px,env(safe-area-inset-bottom));margin-top:auto;gap:8px;z-index:1;flex:none}
+.records-screen .note-paper .record-actions .text-link{font-size:13px;min-height:44px;white-space:nowrap;padding:8px 4px}
