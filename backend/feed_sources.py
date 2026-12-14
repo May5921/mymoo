@@ -10,9 +10,9 @@ from .core import NoRedirect
 LOCK=threading.Lock()
 DEFAULT_SOURCES=(
     "https://news.ycombinator.com/rss",
-    "https://github.blog/feed/",
-    "https://blog.google/technology/ai/rss/",
-    "https://huggingface.co/blog/feed.xml",
+    "https://feeds.bbci.co.uk/news/world/rss.xml",
+    "https://www.theguardian.com/lifeandstyle/rss",
+    "https://www.npr.org/rss/rss.php?id=1001",
     "https://sspai.com/feed",
     "https://www.solidot.org/index.rss",
     "https://www.theverge.com/rss/index.xml",
