@@ -8,7 +8,23 @@ from html import unescape
 from .core import NoRedirect
 
 LOCK=threading.Lock()
-CACHE={"time":0,"config":"","items":[]}
+DEFAULT_SOURCES=(
+    "https://news.ycombinator.com/rss",
+    "https://github.blog/feed/",
+    "https://blog.google/technology/ai/rss/",
+    "https://huggingface.co/blog/feed.xml",
+    "https://sspai.com/feed",
+    "https://www.solidot.org/index.rss",
+    "https://www.theverge.com/rss/index.xml",
+)
+CACHE={"time":0,"config":"","items":[],"groups":{}}
+def configured_urls():
+    raw=os.getenv("MAY_MIO_RSS","").strip()
+    if not raw:return list(DEFAULT_SOURCES)
+    try:urls=json.loads(raw)
+    except ValueError:raise ValueError("MAY_MIO_RSS 配置无效")
+    if not isinstance(urls,list) or len(urls)>8 or any(not isinstance(x,str) or not safe_url(x) for x in urls):raise ValueError("MAY_MIO_RSS 需要最多 8 个有效源")
+    return list(dict.fromkeys(urls))
 def parse_date(s):
     try:
         try:d=datetime.fromisoformat(s.replace("Z","+00:00"))
@@ -26,6 +42,7 @@ def parse(body,url):
     if len(body)>1024*1024 or re.search(br"<!\s*(DOCTYPE|ENTITY)",body,re.I):raise ValueError("invalid feed")
     root=ET.fromstring(body)
     def name(e):return e.tag.rsplit("}",1)[-1]
+    if name(root) not in ("rss","feed","RDF"):raise ValueError("invalid feed root")
     def field(e,*names):
         for child in e:
             if name(child) in names:
@@ -52,20 +69,20 @@ def read(url):
         return parse(body,url)
     except (OSError,ValueError,ET.ParseError):return None
 def feed(stream,page):
-    raw=os.getenv("MAY_MIO_RSS","")
-    try:urls=json.loads(raw)
-    except ValueError:raise ValueError("MAY_MIO_RSS 配置无效")
-    if not isinstance(urls,list) or not 1<=len(urls)<=8 or any(not isinstance(x,str) or not safe_url(x) for x in urls):raise ValueError("MAY_MIO_RSS 需要 1–8 个有效源")
+    if stream not in ("today","discover") or not 1<=page<=100:raise ValueError("无效信息流")
+    urls=configured_urls()
+    if not urls:raise OSError("RSS 信息源已关闭")
+    config=json.dumps(urls)
     with LOCK:
-        if CACHE["config"]!=raw or time.monotonic()-CACHE["time"]>600:
-            with ThreadPoolExecutor(max_workers=4) as pool:groups=list(pool.map(read,urls))
-            if all(x is None for x in groups):
-                if CACHE["config"]!=raw or not CACHE["items"]:raise OSError("RSS 信息源不可用")
-            else:
-                items={x["sourceUrl"]:x for group in groups if group is not None for x in group}
-                CACHE.update(config=raw,time=time.monotonic(),items=sorted(items.values(),key=lambda x:x["publishedAt"],reverse=True))
+        if CACHE["config"]!=config or time.monotonic()-CACHE["time"]>600:
+            previous=CACHE.get("groups",{}) if CACHE["config"]==config else {}
+            with ThreadPoolExecutor(max_workers=7) as pool:results=list(pool.map(read,urls))
+            groups={url:(result if result is not None else previous.get(url,[])) for url,result in zip(urls,results)}
+            if all(x is None for x in results) and not any(groups.values()):raise OSError("RSS 信息源不可用")
+            items={x["sourceUrl"]:x for group in groups.values() for x in group}
+            CACHE.update(config=config,time=time.monotonic(),groups=groups,items=sorted(items.values(),key=lambda x:x["publishedAt"],reverse=True))
         items=list(CACHE["items"])
     if stream=="today":
         now=datetime.now(timezone.utc);cutoff=(now-timedelta(hours=24)).isoformat()
         items=[x for x in items if cutoff<=x["publishedAt"]<=now.isoformat()]
-    return {"items":items[(page-1)*20:page*20],"total":len(items)}
+    return {"items":items[(page-1)*20:page*20],"total":len(items),"provider":"rss"}
