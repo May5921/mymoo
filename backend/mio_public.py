@@ -1,0 +1,169 @@
+"""Shared public rankings and durable editorial archive. No per-user ranking."""
+import json, os, re, time, threading, hashlib, urllib.request
+from datetime import datetime, timezone, timedelta
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import quote, urlencode
+from . import mio, feed_sources
+from .core import NoRedirect
+
+LOCK=threading.Lock()
+EDITOR_LOCK=threading.Lock()
+BOARD_SPECS=[
+ ("baidu","百度热搜","https://top.baidu.com/board?tab=realtime"),
+ ("weibo","微博热搜","https://weibo.com/ajax/side/hotSearch"),
+ ("zhihu","知乎热榜","https://www.zhihu.com/api/v3/feed/topstory/hot-lists/total?limit=20"),
+ ("bilibili","B站热门视频","https://api.bilibili.com/x/web-interface/ranking/v2?rid=0&type=all"),
+ ("steam","Steam 热销","https://store.steampowered.com/api/featuredcategories?cc=cn&l=schinese"),
+ ("douyin","抖音热搜",""),
+ ("douban","豆瓣电影热榜",""),
+]
+AGG_IDS={"baidu":"baidu","weibo":"weibo","zhihu":"zhihu","douyin":"douyin","bilibili":"bilibili-hot-search"}
+def fetch(url,referer=""):
+    headers={"User-Agent":"Mozilla/5.0 (compatible; May-MIO/1.0)","Accept":"application/json,text/html"}
+    if referer:headers["Referer"]=referer
+    with urllib.request.build_opener(NoRedirect()).open(urllib.request.Request(url,headers=headers),timeout=7) as r:
+        body=r.read(2*1024*1024+1)
+    if len(body)>2*1024*1024:raise ValueError("oversized source")
+    return body.decode("utf-8","replace")
+
+def item(title,url,source,summary="",cover="",metric=""):
+    if not isinstance(title,str) or not title.strip() or not mio.safe_url(url):return None
+    title=feed_sources.plain(title)[:300]
+    if not title:return None
+    return {"id":hashlib.sha256(url.encode()).hexdigest(),"title":title,"sourceUrl":url,
+        "source":source,"summary":feed_sources.plain(str(summary or ""))[:600],"publishedAt":"",
+        "category":"热榜","cover":mio.safe_url(cover),"metric":str(metric or "")[:60]}
+
+def parse_direct(key,raw,label):
+    if key=="baidu":
+        m=re.search(r"<!--s-data:(.*?)-->",raw,re.S)
+        if not m:raise ValueError("baidu format")
+        data=json.loads(m.group(1))
+        rows=data["data"]["cards"][0]["content"]
+        return [item(x.get("word"),x.get("url") or "https://www.baidu.com/s?"+urlencode({"wd":x.get("word","")}),label,x.get("desc"),x.get("img"),x.get("hotScore")) for x in rows if not x.get("isTop")]
+    data=json.loads(raw)
+    if key=="weibo":
+        return [item(x.get("word"),"https://s.weibo.com/weibo?"+urlencode({"q":"#"+x.get("word","")+"#"}),label,metric=x.get("raw_hot") or x.get("num")) for x in data["data"]["realtime"] if x.get("word") and not x.get("is_ad")]
+    if key=="zhihu":
+        return [item(t.get("title"),"https://www.zhihu.com/question/"+str(t["id"]),label,t.get("excerpt")) for x in data["data"] for t in [x.get("target",{})] if t.get("id")]
+    if key=="bilibili":
+        return [item(x.get("title"),"https://www.bilibili.com/video/"+x["bvid"],label,x.get("desc"),x.get("pic"),(x.get("stat") or {}).get("view")) for x in data["data"]["list"] if x.get("bvid")]
+    if key=="steam":
+        return [item(x.get("name"),"https://store.steampowered.com/app/"+str(x["id"])+"/",label,cover=x.get("large_capsule_image") or x.get("small_capsule_image")) for x in data["top_sellers"]["items"] if x.get("id")]
+    raise ValueError("unsupported")
+
+def aggregate(key,label):
+    base=os.getenv("MAY_MIO_NEWSNOW_URL","").strip().rstrip("/")
+    if not base or not mio.safe_url(base) or key not in AGG_IDS:return []
+    data=json.loads(fetch(base+"/api/s?"+urlencode({"id":AGG_IDS[key]})))
+    return [item(x.get("title"),x.get("url") or x.get("mobileUrl"),label,(x.get("extra") or {}).get("info","")) for x in data.get("items",[]) if isinstance(x,dict)]
+
+def read_board(spec):
+    key,label,url=spec
+    try:
+        rows=parse_direct(key,fetch(url,"https://www.bilibili.com/v/popular/rank/all" if key=="bilibili" else ""),label) if url else []
+    except (OSError,ValueError,KeyError,TypeError,AttributeError,IndexError):rows=[]
+    if not any(rows):
+        try:rows=aggregate(key,label)
+        except (OSError,ValueError,KeyError,TypeError,AttributeError,IndexError):rows=[]
+    seen=set();out=[]
+    for x in rows:
+        if not x or x["id"] in seen:continue
+        seen.add(x["id"]);out.append({**x,"rank":len(out)+1})
+        if len(out)>=30:break
+    return {"id":key,"title":label,"items":out,"updated":int(time.time()),"status":"live" if out else "unavailable"}
+
+def tables(store):
+    with store.db() as c:
+        c.execute("CREATE TABLE IF NOT EXISTS mio_public_boards(id TEXT PRIMARY KEY,body TEXT NOT NULL,updated INTEGER NOT NULL)")
+        c.execute("CREATE TABLE IF NOT EXISTS mio_editorial(day TEXT NOT NULL,id TEXT NOT NULL,body TEXT NOT NULL,position INTEGER NOT NULL,PRIMARY KEY(day,id))")
+        c.execute("CREATE TABLE IF NOT EXISTS mio_public_state(name TEXT PRIMARY KEY,updated INTEGER NOT NULL)")
+
+def boards(store,refresh=False):
+    tables(store)
+    with LOCK:
+        now=int(time.time())
+        with store.db() as c:
+            old={k:json.loads(v) for k,v in c.execute("SELECT id,body FROM mio_public_boards")}
+            tick=c.execute("SELECT updated FROM mio_public_state WHERE name='boards'").fetchone()
+        if tick and now-tick[0]<(60 if refresh else 900) and old:
+            return [old[k] for k,_,_ in BOARD_SPECS if k in old]
+        with ThreadPoolExecutor(max_workers=5) as pool:results=list(pool.map(read_board,BOARD_SPECS))
+        for i,b in enumerate(results):
+            if not b["items"] and old.get(b["id"],{}).get("items") and now-old[b["id"]]["updated"]<86400:
+                results[i]={**old[b["id"]],"status":"stale"}
+        with store.db() as c:
+            c.executemany("INSERT OR REPLACE INTO mio_public_boards VALUES(?,?,?)",[(b["id"],json.dumps(b,ensure_ascii=False),now) for b in results])
+            c.execute("INSERT OR REPLACE INTO mio_public_state VALUES('boards',?)",(now,))
+        return results
+
+def editorial_day():
+    return datetime.now(timezone(timedelta(hours=8))).date().isoformat()
+
+def collect_editorial(store,row=None):
+    tables(store);day=editorial_day()
+    if not EDITOR_LOCK.acquire(blocking=False):return
+    try:
+        with store.db() as c:
+            if c.execute("SELECT 1 FROM mio_editorial WHERE day=? LIMIT 1",(day,)).fetchone():return
+            tick=c.execute("SELECT updated FROM mio_public_state WHERE name='editorial_attempt'").fetchone()
+            if tick and time.time()-tick[0]<1800:return
+            c.execute("INSERT OR REPLACE INTO mio_public_state VALUES('editorial_attempt',?)",(int(time.time()),))
+            seen={k for k, in c.execute("SELECT DISTINCT id FROM mio_editorial")}
+        # Actual dated RSS previews; no paywall bypass or arbitrary URL fetching.
+        first=feed_sources.feed("today",1)
+        rows=list(first["items"])
+        if first["total"]>20:rows+=feed_sources.feed("today",2)["items"]
+        candidates=[];keys=set()
+        for x in rows:
+            key=mio.item_key(x)
+            if not key or key in seen or key in keys or len(x.get("summary",""))<60:continue
+            keys.add(key);candidates.append({**x,"summary":x["summary"][:600],"archiveDay":day,"key":key})
+        if not candidates:return
+        chosen=mio.rank(row,"公共精选杂志：面向普通读者，优先深度人文、生活、科学、社会观察和实用知识。排除营销、标题党、短新闻、重复事件。选择值得长期阅读的文章，最多5篇。",candidates,[],[])
+        if chosen is None:
+            # No AI result: transparent source-based fallback, diversify publishers.
+            chosen=[];sources=set()
+            for x in sorted(candidates,key=lambda x:len(x["summary"]),reverse=True):
+                if x["source"] in sources:continue
+                sources.add(x["source"]);chosen.append({**x,"editorialMode":"source"})
+                if len(chosen)>=5:break
+        with store.db() as c:
+            c.executemany("INSERT OR IGNORE INTO mio_editorial VALUES(?,?,?,?)",[(day,x["key"],json.dumps({**x,"editorialMode":x.get("editorialMode","ai")},ensure_ascii=False),i) for i,x in enumerate(chosen[:5])])
+    except (OSError,ValueError,mio.Unavailable):return
+    finally:EDITOR_LOCK.release()
+
+def editorial(store,page,row=None):
+    tables(store)
+    if page==1:collect_editorial(store,row)
+    with store.db() as c:
+        total=c.execute("SELECT count(*) FROM mio_editorial").fetchone()[0]
+        rows=c.execute("SELECT body FROM mio_editorial ORDER BY day DESC,position LIMIT 20 OFFSET ?",((page-1)*20,)).fetchall()
+    return {"items":[json.loads(x[0]) for x in rows],"total":total,"selection":"editorial"}
+
+def public_feed(store,uid,kind,page,row=None,refresh=False):
+    if kind=="today":
+        values=boards(store,refresh)
+        data={"boards":values,"items":[x for b in values for x in b["items"]],"selection":"public","total":sum(len(b["items"]) for b in values)}
+    else:data=editorial(store,page,row)
+    items=[]
+    for x in data["items"]:
+        key=mio.item_key(x)
+        if key:items.append({**x,"key":key})
+    with store.db() as c:
+        c.executemany("INSERT INTO mio_articles VALUES(?,?,?,?) ON CONFLICT(uid,id) DO UPDATE SET body=excluded.body,updated=excluded.updated",[(uid,x["key"],json.dumps(x,ensure_ascii=False),int(time.time()*1000)) for x in items])
+    data["items"]=items
+    if kind=="today":
+        data["boards"]=[{**b,"items":[{**x,"key":mio.item_key(x)} for x in b["items"]]} for b in data["boards"]]
+    return data
+
+def run_worker(store,row):
+    """One shared refresh loop; no per-account model calls."""
+    while True:
+        try:
+            boards(store)
+            collect_editorial(store,row)
+        except Exception:
+            import logging
+            logging.exception("MIO background collection failed")
+        time.sleep(900)
