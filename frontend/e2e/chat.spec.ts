@@ -268,7 +268,7 @@ test("MIO native back returns from article to board to May",async({page})=>{
  await page.goBack();await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
 });
 test("MIO does not disguise a legacy feed as a public leaderboard",async({page})=>{
- await page.route("**/api/mio/**",r=>r.fulfill({json:{total:1,items:[{id:"old",title:"旧版资讯"}]}}));
+ await page.route("**/api/mio/**",r=>r.fulfill({json:{total:1,items:[{id:"old",title:"旧版资讯",summary:"",publishedAt:"",source:"测试来源",sourceUrl:"https://example.org/old",category:"",cover:""}]}}));
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
  await page.getByRole("button",{name:"今日热榜",exact:true}).click();
  await expect(page.getByRole("alert")).toContainText("旧版信息流接口");
@@ -343,7 +343,7 @@ test("MIO read later and history stay separate from Memo",async({page})=>{
  await expect(shelf.getByRole("button",{name:/值得稍后阅读/}).first()).toBeVisible();
  await shelf.getByRole("button",{name:"浏览历史",exact:true}).click();
  await expect(shelf.getByRole("button",{name:/值得稍后阅读/}).first()).toBeVisible();
- await shelf.getByRole("checkbox",{name:"记录浏览历史"}).uncheck();
+ await shelf.getByRole("checkbox",{name:"记录浏览历史"}).click();
  await expect(shelf.getByRole("checkbox",{name:"记录浏览历史"})).not.toBeChecked();
  expect(memoWrites).toBe(0);
 });
@@ -362,7 +362,7 @@ test("Memo pins and filters notes, imports text without AI",async({page})=>{
  await page.getByRole("button",{name:"学习",exact:true}).click();
  await expect(page.getByRole("button",{name:/旧笔记/})).toBeVisible();
  await page.getByRole("button",{name:"全部",exact:true}).click();
- await page.locator('input[type="file"][accept*=".md"]').setInputFiles({name:"导入测试.md",mimeType:"text/markdown",buffer:Buffer.from("记录测试正文")});
+ await page.locator('.records-screen input[type="file"][accept*=".md"]').setInputFiles({name:"导入测试.md",mimeType:"text/markdown",buffer:Buffer.from("记录测试正文")});
  await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("记录测试正文");
  await page.getByRole("textbox",{name:"笔记标签"}).fill("工作、生活");
  await page.getByRole("button",{name:"保存",exact:true}).click();
@@ -392,4 +392,46 @@ test("Memo and MIO expose contextual tools inline without drawers or extra tabs"
  await expect(mio.getByRole("button",{name:"定制兴趣",exact:true})).toBeVisible();
  await expect(mio.getByRole("button",{name:"刷新信息流",exact:true})).toBeVisible();
  await expect(page.locator(".module-drawer")).toHaveCount(0);
+});
+
+test("MIO search morph expands left in the same header and restores Discover",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});
+ const item={id:"one",key:"a".repeat(64),title:"精选文章",summary:"摘要",sourceUrl:"https://example.org/a",source:"来源",publishedAt:"",category:"开源",cover:""};
+ const hit={...item,id:"search",key:"b".repeat(64),title:"搜索结果文章"};
+ await page.route("**/api/mio/**",r=>{const p=new URL(r.request().url()).pathname;if(p.endsWith("/preferences"))return r.fulfill({json:{brief:"开源",revision:1,votes:{}}});if(p.endsWith("/search"))return r.fulfill({json:{items:[hit],total:1}});return r.fulfill({json:{items:[item],total:1,selection:"personal"}})});
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ const mio=page.getByRole("region",{name:"MIO",exact:true}),form=mio.locator(".mio-morph-search"),header=mio.locator("header");
+ await expect(mio.getByRole("button",{name:/精选文章/})).toBeVisible();
+ const before=await form.boundingBox(),height=(await header.boundingBox())!.height;
+ await expect(mio.getByRole("textbox",{name:"搜索互联网"})).toHaveCount(0);
+ await mio.getByRole("button",{name:"搜索",exact:true}).click();
+ const input=mio.getByRole("textbox",{name:"搜索互联网"});
+ await expect(input).toBeFocused();
+ await expect(mio.locator(".mio-header-brand")).toHaveCSS("opacity","0");
+ const after=await form.boundingBox();
+ expect(after!.width).toBeGreaterThan(before!.width*3);
+ expect(Math.abs(after!.x+after!.width-before!.x-before!.width)).toBeLessThan(2);
+ expect((await header.boundingBox())!.height).toBe(height);
+ await input.fill("开源工具");await input.press("Enter");
+ await expect(mio.getByRole("button",{name:/搜索结果文章/})).toBeVisible();
+ await mio.getByRole("button",{name:"关闭搜索",exact:true}).click();
+ await expect(mio.getByRole("button",{name:/精选文章/})).toBeVisible();
+ await expect(mio.locator(".mio-header-brand")).toHaveCSS("opacity","1");
+ await expect(mio.getByRole("textbox",{name:"搜索互联网"})).toHaveCount(0);
+});
+test("MIO interest expands inline, keeps tabs and feed, and collapses after save",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});
+ let brief="开源";const item={id:"one",title:"精选条目",summary:"摘要",sourceUrl:"https://example.org/a",source:"来源",publishedAt:"",category:"开源",cover:""};
+ await page.route("**/api/mio/**",r=>{const p=new URL(r.request().url()).pathname;if(p.endsWith("/preferences")){if(r.request().method()==="POST")brief=r.request().postDataJSON().brief;return r.fulfill({json:{brief,revision:1,votes:{}}})}return r.fulfill({json:{items:[item],total:1,selection:"personal"}})});
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ const mio=page.getByRole("region",{name:"MIO",exact:true});
+ await mio.getByRole("button",{name:"定制兴趣",exact:true}).click();
+ const panel=mio.getByRole("region",{name:"定制兴趣",exact:true});
+ await expect(panel).toBeVisible();await expect(mio.getByRole("button",{name:"今日热榜",exact:true})).toBeVisible();
+ await expect(mio.getByRole("button",{name:/精选条目/})).toBeVisible();
+ await panel.getByRole("textbox",{name:"我的信息偏好"}).fill("开源与设计");
+ await panel.getByRole("button",{name:"保存",exact:true}).click();
+ await expect(panel).toHaveCount(0);
+ expect(brief).toBe("开源与设计");
+ await expect(mio.getByRole("button",{name:"定制兴趣",exact:true})).toBeVisible();
 });
