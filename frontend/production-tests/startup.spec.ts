@@ -129,18 +129,17 @@ test("integrated navigation has no divider, labels or disclaimer",async({page},t
 });
 
 
-test("Memo chat proposal is only persisted after user confirms in real editor",async({page},testInfo)=>{
+test("Memo chat proposal is only persisted after confirmation dialog",async({page},testInfo)=>{
  await page.goto("http://may.test:4182/may-ai/");
  const input=page.getByRole("textbox",{name:"消息",exact:true});await expect(input).toBeVisible();
  await input.fill("帮我记下 Memo联动验收");await page.getByRole("button",{name:"发送",exact:true}).click();
- const proposal=page.getByRole("region",{name:"Memo 待确认草稿"});await expect(proposal).toBeVisible();
+ const proposal=page.getByRole("dialog",{name:"确认操作"});await expect(proposal).toBeVisible();
  const url="http://127.0.0.1:4181/api/records";const before=await (await page.request.get(url)).json();
+ await expect(proposal).toContainText("通过对话创建的测试记录");
  await page.screenshot({path:testInfo.outputPath("memo-proposal.png"),animations:"disabled"});
- await proposal.getByRole("button",{name:"查看并保存"}).click();
- await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("通过对话创建的测试记录");
  expect((await (await page.request.get(url)).json()).items.length).toBe(before.items.length);
- await page.getByRole("button",{name:"保存",exact:true}).click();
- await expect(page.locator(".notice")).toHaveText("已保存到 Memo");
+ await proposal.getByRole("button",{name:"确认",exact:true}).click();
+ await expect(page.locator(".memo-saved-inline").last()).toContainText("已保存到 Memo");
  expect((await (await page.request.get(url)).json()).items.length).toBe(before.items.length+1);
 });
 
@@ -188,7 +187,7 @@ test("real personal search opens saved note and sends structured reference",asyn
 test("pasted writing template is saved verbatim and can be opened from chat",async({page})=>{
  await page.goto("http://may.test:4182/may-ai/");const input=page.getByRole("textbox",{name:"消息",exact:true});await expect(input).toBeVisible();
  const body="六级作文模板\nNowadays, [topic] has become increasingly common in daily life. From my perspective, [topic] plays a vital role in our study and life.\nIn conclusion, we should improve our ability. CI_CAPTURE "+Date.now();
- await input.fill(body);await page.getByRole("button",{name:"发送",exact:true}).click();const saved=page.locator(".memo-saved-inline");await expect(saved).toContainText("已保存到 Memo · 六级作文模板");
+ await input.fill(body);await page.getByRole("button",{name:"发送",exact:true}).click();const proposal=page.getByRole("dialog",{name:"确认操作"});await expect(proposal).toBeVisible();await expect(proposal).toContainText("六级作文模板");await proposal.getByRole("button",{name:"确认",exact:true}).click();const saved=page.locator(".memo-saved-inline").last();await expect(saved).toContainText("已保存到 Memo · 六级作文模板");
  await saved.getByRole("button",{name:"查看",exact:true}).click();await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue(body);
 });
 
@@ -203,6 +202,7 @@ test("model can decline capture even for an apparent template and compose a note
  expect((await (await page.request.get(api)).json()).items.length).toBe(before.length);
  await expect(page.locator(".memo-saved-inline")).toHaveCount(0);
  await input.fill("CI_COMPOSE "+Date.now());await page.getByRole("button",{name:"发送",exact:true}).click();
+ const proposal=page.getByRole("dialog",{name:"确认操作"});await expect(proposal).toBeVisible();await expect(proposal).toContainText("设计结论");await proposal.getByRole("button",{name:"确认",exact:true}).click();
  await expect(page.locator(".memo-saved-inline").last()).toContainText("设计结论");
  await page.locator(".memo-saved-inline").last().getByRole("button",{name:"查看",exact:true}).click();
  await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("导航保持开放，选中状态按需突出。");
@@ -211,9 +211,13 @@ test("model can decline capture even for an apparent template and compose a note
 
 test("May controls MIO preferences through model-selected tools and updates the real page",async({page})=>{
  await page.goto("http://may.test:4182/may-ai/");const input=page.getByRole("textbox",{name:"消息",exact:true});await expect(input).toBeVisible();
+ const url="http://127.0.0.1:4181/api/mio/preferences";const before=await (await page.request.get(url)).json();
  await input.fill("CI_MIO_CONTROL");await page.getByRole("button",{name:"发送",exact:true}).click();
+ const proposal=page.getByRole("dialog",{name:"确认操作"});await expect(proposal).toBeVisible();await expect(proposal).toContainText("关注开源项目和设计");
+ expect((await (await page.request.get(url)).json()).revision).toBe(before.revision);
+ await proposal.getByRole("button",{name:"确认",exact:true}).click();
  await expect(page.locator(".memo-saved-inline").last()).toContainText("已更新 MIO 信息偏好");
- await expect(page.locator(".markdown").last()).toContainText("已更新信息偏好");
+ expect((await (await page.request.get(url)).json()).brief).toBe("关注开源项目和设计");
  await page.locator(".memo-saved-inline").last().getByRole("button",{name:"查看",exact:true}).click();
  await page.getByRole("button",{name:"信息偏好"}).click();
  await expect(page.getByRole("textbox",{name:"我的信息偏好"})).toHaveValue("关注开源项目和设计");
