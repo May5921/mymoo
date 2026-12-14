@@ -37,7 +37,7 @@ class DeliveryTest(unittest.TestCase):
             def result(*args,**kwargs):
                 started.set();release.wait(5)
                 return {"items":[item],"total":1,"selection":"source"}
-            with patch.object(mio,"personalized",side_effect=result):
+            with patch.dict("os.environ",{"MAY_MIO_MARKET":"0"}),patch.object(mio,"personalized",side_effect=result):
                 try:
                     before=time.monotonic();first=d.load(store,uid,"discover",1)
                     self.assertLess(time.monotonic()-before,1)
