@@ -138,7 +138,7 @@ def collect(force=False):
         def one(key):
             try:
                 rows=read(key)
-                return (rows,time.monotonic()) if rows else groups.get(key,([],0))
+                return ([{**x,"sourceFetchedAt":int(time.time())} for x in rows],time.monotonic()) if rows else groups.get(key,([],0))
             except (OSError,ValueError,TypeError,KeyError,AttributeError,IndexError):return groups.get(key,([],0))
         with ThreadPoolExecutor(max_workers=5) as pool:
             groups=dict(zip(ENDPOINTS,pool.map(one,ENDPOINTS)))
