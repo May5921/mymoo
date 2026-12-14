@@ -52,3 +52,14 @@ class PublicMioTest(unittest.TestCase):
             board=mio_public.read_board(("weibo","微博热搜",""))
             self.assertEqual(board["provider"],"dailyhot")
             self.assertEqual(board["items"][0]["title"],"Topic")
+
+    def test_chinanews_public_html_section(self):
+        raw='<h2>其他内容</h2><a href="/sh/2026/12-14/111.shtml">无关的新闻</a><h2>中新热榜</h2><ul><li><a href="/sh/2026/12-14/222.shtml" title="第一条真实新闻标题">第一条...</a></li><li><a href="https://example.org/sh/2026/12-14/333.shtml">外站无关标题</a></li><li><a href="/cj/2026/12-14/444.shtml">第二条真实新闻标题</a></li></ul><h2>热门图片</h2><a href="/sh/2026/12-14/555.shtml">不在热榜的新闻</a>'
+        rows=mio_public.parse_direct("chinanews",raw,"中新热榜")
+        self.assertEqual([x["title"] for x in rows],["第一条真实新闻标题","第二条真实新闻标题"])
+        with self.assertRaises(ValueError):
+            mio_public.parse_direct("chinanews","<html>没有榜单</html>","中新热榜")
+
+    def test_official_appstore_order(self):
+        raw=json.dumps({"feed":{"results":[{"name":"App One","url":"https://apps.apple.com/cn/app/id1","artistName":"Developer"},{"name":"App Two","url":"https://apps.apple.com/cn/app/id2"}]}})
+        self.assertEqual([x["title"] for x in mio_public.parse_direct("appstore",raw,"App Store 免费榜")],["App One","App Two"])
