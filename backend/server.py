@@ -12,9 +12,10 @@ from .search import search_ready, search_web_queries
 ROOT=Path(__file__).resolve().parents[1]/"frontend"/"dist"
 MODELS=providers()
 DEFAULT_MODEL=default_model(MODELS,os.getenv("MAY_DEFAULT_MODEL",""))
-SINGLE_USER=os.getenv("MAY_SINGLE_USER","1")=="1"
+SINGLE_USER=os.getenv("MAY_SINGLE_USER","0")=="1"
 PASSWORD=os.getenv("MAY_PASSWORD","")
 INVITE=os.getenv("MAY_INVITE_CODE","")
+OPEN_REGISTRATION=os.getenv("MAY_REGISTRATION","invite")=="open"
 SECURE_COOKIE=os.getenv("MAY_COOKIE_SECURE","1")!="0"
 DAILY_LIMIT=max(1,int(os.getenv("MAY_DAILY_LIMIT","100")))
 STORE=None
@@ -58,6 +59,9 @@ class Handler(BaseHTTPRequestHandler):
         return "may_session="+token+"; Path=/; HttpOnly; SameSite=Strict; Max-Age="+str(30*86400 if token else 0)+("; Secure" if SECURE_COOKIE else "")
     def user(self):
         return STORE.owner() if SINGLE_USER else STORE.session(self.token())
+    def account_matches(self,user):
+        expected=self.headers.get("X-May-Account")
+        return expected is None or expected==user["id"]
     def auth_limit(self):
         key=self.client_address[0]
         now=time.monotonic()
@@ -77,10 +81,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlsplit(self.path).path
         if path=="/api/auth":
-            return self.json(200,{"user":self.user(),"registration":bool(INVITE) and not SINGLE_USER,"singleUser":SINGLE_USER})
+            return self.json(200,{"user":self.user(),"registration":bool(INVITE or OPEN_REGISTRATION) and not SINGLE_USER,"inviteRequired":not OPEN_REGISTRATION,"singleUser":SINGLE_USER})
         if path.startswith("/api/"):
             user=self.user()
             if not user:return self.json(401,{"error":"请先登录"})
+            if not self.account_matches(user):return self.json(409,{"error":"登录账号已切换，请重新打开页面"})
             if path=="/api/config":
                 return self.json(200,{"available":bool(DEFAULT_MODEL and (DEFAULT_MODEL.get("key") or DEFAULT_MODEL.get("allow_no_key"))),"vision":bool(DEFAULT_MODEL and DEFAULT_MODEL.get("vision") is True),"search":bool(search_ready() or research.search.TAVILY_KEY)})
             if path=="/api/sandbox":
@@ -139,7 +144,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("X-May-Request")!="1" or not self.headers.get("Content-Type","").startswith("application/json"):
             return self.json(403,{"error":"无效请求来源"})
         path=self.path
-        if SINGLE_USER and path in ("/api/login","/api/register","/api/logout"):
+        if SINGLE_USER and path in ("/api/login","/api/register","/api/logout","/api/account/password"):
             return self.json(403,{"error":"个人模式无需登录"})
         if path in ("/api/login","/api/register"):
             if not self.auth_limit():return self.json(429,{"error":"尝试次数过多，请稍后再试"})
@@ -147,16 +152,27 @@ class Handler(BaseHTTPRequestHandler):
                 p=self.payload(4096)
                 if path=="/api/register":
                     invite=p.get("invite")
-                    if not INVITE or not isinstance(invite,str) or not hmac.compare_digest(invite.encode(),INVITE.encode()):
+                    if not OPEN_REGISTRATION and (not INVITE or not isinstance(invite,str) or not hmac.compare_digest(invite.encode(),INVITE.encode())):
                         return self.json(403,{"error":"注册未开放或邀请码错误"})
                     user=STORE.create(p.get("username"),p.get("password"))
                 else:
                     user=STORE.login(p.get("username"),p.get("password"))
                     if not user:return self.json(401,{"error":"用户名或密码错误"})
+                STORE.revoke(self.token())
                 return self.json(200,{"user":user},self.cookie(STORE.issue(user)))
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         user=self.user()
         if not user:return self.json(401,{"error":"请先登录"})
+        if not self.account_matches(user):return self.json(409,{"error":"登录账号已切换，请重新打开页面"})
+        if path=="/api/account/password":
+            if not self.auth_limit():return self.json(429,{"error":"尝试次数过多，请稍后再试"})
+            try:
+                p=self.payload(4096)
+                current=p.get("current");password=p.get("password")
+                if not isinstance(current,str):raise ValueError("请输入当前密码")
+                STORE.reset_password(user["id"],password,current=current)
+                return self.json(200,{"ok":True},self.cookie(""))
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path=="/api/logout":
             STORE.revoke(self.token())
             return self.json(200,{"ok":True},self.cookie(""))

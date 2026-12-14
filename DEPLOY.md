@@ -2,17 +2,18 @@
 
 Muse 仅负责部署与验收，不负责实现产品功能。使用新服务器，不覆盖 Memo。
 
-## 当前模式：仅本人使用，无登录
+## 当前模式：统一账号登录（收尾版）
 
-- MAY_SINGLE_USER=1（默认）；已有 may 账号历史继续保留，新数据库自动创建内部所有者，无需 MAY_PASSWORD。禁止删除或重建已有数据库。
-- 后端始终监听 127.0.0.1。**禁止将个人模式通过公网 Nginx、公开端口、Tailscale Funnel 或共享网络开放。** 优先使用本人 Tailscale 私有网络中的 HTTPS Serve，例如在服务器执行 `tailscale serve --bg http://127.0.0.1:8765`（先检查现有 Serve 配置，不覆盖其他服务）。限制 tailnet ACL/grants 到本人授权设备。HTTPS 用于浏览器安全上下文。确认未授权设备及公网均无法访问。若不能满足私有访问条件，不得上线个人模式。
-- 此段覆盖下面历史版本中的公开反代、登录、注册验收说明。Muse 只做部署，不擅自恢复登录或开放公网。
-- 验收：本人设备直接进入聊天；刷新后历史和记忆仍在；登录、注册、退出接口返回 403；无模型切换；外部设备不可访问。未来若需恢复账号模式，应先设置 MAY_SINGLE_USER=0 并处理内部所有者密码，再考虑公开部署。
+- 保留现有数据库路径与账号 UID，先用 SQLite backup API 或 sqlite3 .backup 备份。禁止删除或新建替代数据库。
+- 将实际 .env / systemd 环境设置 MAY_SINGLE_USER=0、MAY_COOKIE_SECURE=1、MAY_REGISTRATION=invite，设置强随机 MAY_INVITE_CODE 后开放邀请注册。仅明确批准才改 MAY_REGISTRATION=open。
+- 原个人免登录账号可能使用随机密码，须在服务器以服务账号、现有环境和仓库根目录运行 `python -m scripts.reset_owner_password`，由所有者安全输入密码；不可将密码提交 Git 或记录在日志。此命令保留账号 UID 与全部数据，撤销旧会话。新库则用 MAY_PASSWORD 初始化。
+- 构建前端、执行测试后重启；HTTPS 反代到 127.0.0.1。未登录必须返回 401，注册用户不得访问原 may 数据。确认原账号登录后可访问原 May 对话、Memo 笔记和 MIO 兴趣。
+- 私有免登录模式只允许隔离网络，不能通过公网暴露。上述当前模式优先于下文历史版本描述。
 
 ## 安装或升级
 
 - Clone/Pull May main 到独立目录（如 /opt/may），确认 Python 3.10+ 和 Node 22+。创建 .venv，使用 .venv/bin/pip install -r requirements.txt 安装依赖。
-- 保留现有 .env，参照 .env.example 补齐 MAY_DB、MAY_COOKIE_SECURE=1、MAY_DAILY_LIMIT；首次启动必须设置 8–128 位强 MAY_PASSWORD。默认关闭注册，只有明确需要时才设置强 MAY_INVITE_CODE。
+- 保留现有 .env，参照 .env.example 补齐 MAY_DB、MAY_COOKIE_SECURE=1、MAY_DAILY_LIMIT；首次启动必须设置 8–128 位强 MAY_PASSWORD。默认邀请码注册，部署时设置强 MAY_INVITE_CODE；不自动开启公开注册。
 - 使用部署者提供的合法 API 密钥及模型 ID 配置 .env，chmod 600。不得将密钥写入 Git 或日志。
 - cd frontend && npm install && npm run build；返回仓库根目录执行  .venv/bin/python -m unittest discover -s tests -v。
 - 创建非 root 专用服务账号，systemd ExecStart=/opt/may/.venv/bin/python -m backend.server，WorkingDirectory=/opt/may，EnvironmentFile=/opt/may/.env，Restart=on-failure。数据库目录需专用账号可写，建议持久目录 /var/lib/may/may.sqlite3，权限 0700。服务代码和 .env 应只允许授权读取。

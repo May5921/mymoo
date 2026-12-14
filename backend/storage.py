@@ -138,6 +138,18 @@ class Store:
     def bootstrap_personal(self,password=""):
         self.bootstrap(password or secrets.token_urlsafe(32))
         return self.owner()
+    def reset_password(self,uid,password,current=None):
+        # Operator reset uses current=None; HTTP callers must supply the current password.
+        if not isinstance(password,str) or not 8<=len(password)<=128:raise ValueError("新密码须为 8–128 位")
+        with self.db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            row=c.execute("SELECT salt,digest FROM accounts WHERE id=?",(uid,)).fetchone()
+            if not row:raise ValueError("账号不存在")
+            if current is not None:
+                if not isinstance(current,str) or not 8<=len(current)<=128 or not hmac.compare_digest(hash_password(current,row[0]),row[1]):raise ValueError("当前密码错误")
+            salt=secrets.token_bytes(16)
+            c.execute("UPDATE accounts SET salt=?,digest=? WHERE id=?",(salt,hash_password(password,salt),uid))
+            c.execute("DELETE FROM sessions WHERE uid=?",(uid,))
     def login(self,username,password):
         try: username,password=credentials(username,password)
         except ValueError: return None

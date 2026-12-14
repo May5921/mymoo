@@ -272,3 +272,20 @@ test("MIO does not disguise a legacy feed as a public leaderboard",async({page})
  await expect(page.getByRole("alert")).toContainText("旧版信息流接口");
  await expect(page.getByText("旧版资讯",{exact:true})).toHaveCount(0);
 });
+
+test("account login and invited registration entry",async({page})=>{
+ await page.route("**/api/auth",route=>route.fulfill({json:{user:null,singleUser:false,registration:true,inviteRequired:true}}));
+ await page.route("**/api/register",route=>route.fulfill({json:{user:{id:"test",username:"newuser"}}}));
+ await page.reload();
+ await expect(page.getByRole("heading",{name:"欢迎来到 May"})).toBeVisible();
+ await page.getByRole("button",{name:"创建账号",exact:true}).click();
+ await page.getByLabel("用户名").fill("newuser");
+ await page.getByLabel("密码",{exact:true}).fill("new-password");
+ await page.getByLabel("确认密码").fill("wrong-password");
+ await page.getByLabel("邀请码").fill("test-invite");
+ await page.getByRole("button",{name:"注册",exact:true}).click();
+ await expect(page.getByRole("alert")).toContainText("两次输入的密码不一致");
+ await page.getByLabel("确认密码").fill("new-password");
+ await page.getByRole("button",{name:"注册",exact:true}).click();
+ await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+});

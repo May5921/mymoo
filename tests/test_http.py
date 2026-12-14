@@ -116,3 +116,36 @@ class HTTPTest(unittest.TestCase):
                 self.assertEqual(r.status,404)
                 r.read()
             finally:c.close()
+
+    def test_invited_registration_owner_migration_and_password_change(self):
+        owner=server.STORE.bootstrap_personal()
+        saved={"revision":0,"threads":[{"id":"old","title":"旧数据","updated":1,"messages":[{"id":"m","role":"user","content":"private"}]}]}
+        server.STORE.reset_password(owner["id"],"owner-initial-password")
+        owner_cookie=self.login("may","owner-initial-password")
+        self.assertEqual(self.request("/api/threads",saved,owner_cookie)[0],200)
+        server.STORE.reset_password(owner["id"],"owner-new-password")
+        self.assertEqual(server.STORE.get(owner["id"])["threads"],saved["threads"])
+        self.assertEqual(self.request("/api/threads",cookie=owner_cookie)[0],401)
+        self.assertEqual(server.STORE.login("may","owner-new-password"),owner)
+        with patch.object(server,"INVITE","test-invite"),patch.object(server,"OPEN_REGISTRATION",False):
+            self.assertTrue(self.request("/api/auth")[1]["registration"])
+            self.assertEqual(self.request("/api/register",{"username":"newuser","password":"new-password","invite":"bad"})[0],403)
+            status,body,token=self.request("/api/register",{"username":"newuser","password":"new-password","invite":"test-invite"})
+            self.assertEqual(status,200)
+            cookie=token.split(";")[0]
+            self.assertNotEqual(body["user"]["id"],owner["id"])
+            self.assertEqual(self.request("/api/threads",cookie=cookie)[1]["threads"],[])
+            other=server.STORE.issue(body["user"])
+            self.assertEqual(self.request("/api/account/password",{"current":"incorrect","password":"changed-password"},cookie)[0],400)
+            self.assertEqual(self.request("/api/account/password",{"current":"new-password","password":"changed-password"},cookie)[0],200)
+            self.assertEqual(self.request("/api/threads",cookie=cookie)[0],401)
+            self.assertIsNone(server.STORE.session(other))
+            self.assertIsNone(server.STORE.login("newuser","new-password"))
+            self.assertEqual(server.STORE.login("newuser","changed-password"),body["user"])
+    def test_account_switch_blocks_stale_tab(self):
+        cookie=self.login("bob","otherpassword")
+        c=http.client.HTTPConnection("127.0.0.1",self.http.server_port,timeout=10)
+        try:
+            c.request("GET","/api/threads",headers={"Cookie":cookie,"X-May-Account":self.a["id"]})
+            self.assertEqual(c.getresponse().status,409)
+        finally:c.close()

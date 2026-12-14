@@ -4,7 +4,7 @@
 
 ## 当前产品模式
 
-默认 MAY_SINGLE_USER=1，打开即进入聊天，历史、文件和记忆继续保存在原 may 账号对应的 SQLite 数据中，不需要密码。仅通过本人设备的 Tailscale 私有网络（或本机回环）访问；禁止公开域名反代、Tailscale Funnel、端口转发或共享给其他人。任何能访问该服务的设备都能读取个人数据和消耗模型额度。旧账号代码保留，但注册、登录、退出接口在个人模式下停用。已有 may 用户继续复用；其他账号不合并。
+默认 MAY_SINGLE_USER=0，统一账号登录 May、Memo、MIO，SQLite 按账号隔离。默认邀请码注册（配置 MAY_INVITE_CODE 后开放）；MAY_REGISTRATION=open 可明确开启公开注册。个人免登录模式仅限隔离网络。既有 may 账号 UID 与数据保持不变，迁移前备份数据库并通过 `python -m scripts.reset_owner_password` 安全设置原账号密码。
 
 May 是内置 AI 助手，不开放用户切换模型或添加 API。服务器通过 MAY_MODELS 和 MAY_DEFAULT_MODEL 统一选择模型；未设置默认 ID 时使用第一项。前端仅获取服务可用性、图片和搜索能力，不获取模型列表或密钥。旧自定义模型功能保留源码与数据，但接口停用。
 
@@ -12,12 +12,12 @@ May 是内置 AI 助手，不开放用户切换模型或添加 API。服务器�
 
 要求 Python 3.10+、Node.js 22+。
 
-1. 将 .env.example 复制为 .env，配置真实模型 ID、完整 chat/completions 地址、API 密钥；默认个人模式无需管理员密码。不要提交 .env。
+1. 将 .env.example 复制为 .env，配置真实模型 ID、完整 chat/completions 地址、API 密钥；首次新库需配置强 MAY_PASSWORD；已有库使用本地密码重置脚本。不要提交 .env。
 2. python3 -m venv .venv; . .venv/bin/activate; pip install -r requirements.txt。Windows 使用对应的虚拟环境激活方式。
 3. 本地 HTTP 调试可设 MAY_COOKIE_SECURE=0，线上必须为 1。
 4. cd frontend && npm install && npm run build && cd ..
 5. set -a; . ./.env; set +a; python3 -m backend.server
-6. 浏览器打开 http://127.0.0.1:8765，直接进入聊天。
+6. 浏览器打开 http://127.0.0.1:8765，通过账号登录；本地私有模式可显式设置 MAY_SINGLE_USER=1。
 
 测试：python3 -m unittest discover -s tests -v。
 
@@ -64,7 +64,7 @@ May 是内置 AI 助手，不开放用户切换模型或添加 API。服务器�
 
 ## 产品范围
 
-仅以 ChatGPT 为产品功能与交互对标；RikkaHub 仅供工程实现研究，不独立增加其功能。继承 MIO/Memo 的品牌资产及 May Design，当前个人免登录、服务端内置模型、仅私有网络访问。详细约束见 design/BRAND.md。
+仅以 ChatGPT 为产品功能与交互对标；RikkaHub 仅供工程实现研究，不独立增加其功能。继承 MIO/Memo 的品牌资产及 May Design，当前统一账号登录、服务端内置模型、默认邀请码注册。详细约束见 design/BRAND.md。
 
 ## v0.8
 

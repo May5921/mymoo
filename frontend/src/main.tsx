@@ -6,7 +6,7 @@ import {finishSplash} from "./splash";
 import {apiUrl} from "./api-url";
 import {useVisualViewport,useChatScroll} from "./chat-viewport";
 import {RichText} from "./richtext";
-import {SquarePen,ArrowUp,Square,Globe,Copy,RotateCcw,Trash2,X,Settings,MessageCircle,Plus,GitBranch,Pencil,Search,Image,ArrowDown,FileText,MoreHorizontal,ArrowLeft,ChevronRight,ChevronDown,Quote,FolderOpen,ChevronLeft,Volume2,Mic,Pin,ImagePlus,Archive,Palette} from "lucide-react";
+import {SquarePen,ArrowUp,Square,Globe,Copy,RotateCcw,Trash2,X,Settings,MessageCircle,Plus,GitBranch,Pencil,Search,Image,ArrowDown,FileText,MoreHorizontal,ArrowLeft,ChevronRight,ChevronDown,Quote,FolderOpen,ChevronLeft,Volume2,Mic,Pin,ImagePlus,Archive,Palette,Eye,EyeOff} from "lucide-react";
 import "./style.css";
 import {ThemeSheet,readTheme,applyTheme,themeFor,themeKey,type ThemeId} from "./theme";
 import {MayMark} from "./brand";
@@ -51,11 +51,12 @@ function load():Thread[]{
 }
 type User={id:string;username:string};
 type Snapshot={revision:number;threads:Thread[]};
-async function api(path:string,payload?:unknown,timeoutMs=0){
+async function requestApi(path:string,payload?:unknown,timeoutMs=0,account?:string){
  const controller=timeoutMs?new AbortController():undefined;
  const timer=controller?window.setTimeout(()=>controller.abort(),timeoutMs):undefined;
  try{
-  const response=await fetch(apiUrl(path),payload===undefined?{cache:"no-store",signal:controller?.signal}:{method:"POST",headers:{"Content-Type":"application/json","X-May-Request":"1"},body:JSON.stringify(payload),signal:controller?.signal});
+  const headers:Record<string,string>=account?{"X-May-Account":account}:{};
+  const response=await fetch(apiUrl(path),payload===undefined?{cache:"no-store",headers,signal:controller?.signal}:{method:"POST",headers:{...headers,"Content-Type":"application/json","X-May-Request":"1"},body:JSON.stringify(payload),signal:controller?.signal});
   let result:any;
   try{result=await response.json()}catch{throw Error("服务接口返回的不是 JSON（HTTP "+response.status+"）：请检查反向代理和后端")}
   if(!response.ok)throw Object.assign(Error(typeof result?.error==="string"?result.error:"请求失败"),{status:response.status});
@@ -63,12 +64,14 @@ async function api(path:string,payload?:unknown,timeoutMs=0){
  }catch(e){if(controller?.signal.aborted)throw Error("连接 May 服务超时，请检查服务器");throw e}
  finally{if(timer!==undefined)window.clearTimeout(timer)}
 }
+const api=requestApi;
 function Root(){
  const [user,setUser]=useState<User|null>(null);
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
  const [registration,setRegistration]=useState(false);
  const [singleUser,setSingleUser]=useState<boolean|null>(null);
  const [register,setRegister]=useState(false);
+ const [inviteRequired,setInviteRequired]=useState(true),[showPassword,setShowPassword]=useState(false),[repeat,setRepeat]=useState("");
  const [loading,setLoading]=useState(true);
  const [working,setWorking]=useState(false);
  const [error,setError]=useState("");
@@ -76,15 +79,14 @@ function Root(){
  const [password,setPassword]=useState("");
  const [invite,setInvite]=useState("");
  async function open(u:User,prefetched?:Snapshot){
-  const data=prefetched??await api("threads",undefined,15000) as Snapshot;
+  const data=prefetched??await api("threads",undefined,15000,u.id) as Snapshot;
   if(!u||typeof u.id!=="string"||typeof u.username!=="string"||!data||typeof data.revision!=="number"||!Array.isArray(data.threads)||data.threads.some(t=>!t||typeof t.id!=="string"||typeof t.title!=="string"||!Array.isArray(t.messages)||t.messages.some(m=>!m||typeof m.id!=="string"||typeof m.content!=="string"||!["user","assistant"].includes(m.role))))throw Error("历史接口格式异常，未修改任何原有记录");
   setUser(u);setSnapshot(data);
  }
  async function connect(){
   setLoading(true);setError("");
-  // Start both independent reads together. Never mount editable history until auth and snapshot are validated.
-  const history=api("threads",undefined,15000).then(data=>({data,error:null}),error=>({data:null,error}));
-  try{const a=await api("auth",undefined,15000);if(!a||typeof a.singleUser!=="boolean")throw Error("服务版本不匹配，请更新后端及前端");setSingleUser(a.singleUser===true);setRegistration(a.registration);if(a.user){const h=await history;if(h.error)throw h.error;await open(a.user,h.data)}else if(a.singleUser)throw Error("个人服务未初始化")}
+  // Bind the snapshot to the authenticated account, even when another tab changes the session.
+  try{const a=await api("auth",undefined,15000);if(!a||typeof a.singleUser!=="boolean")throw Error("服务版本不匹配，请更新后端及前端");setSingleUser(a.singleUser===true);setRegistration(a.registration);setInviteRequired(a.inviteRequired!==false);if(a.user)await open(a.user);else if(a.singleUser)throw Error("个人服务未初始化")}
   catch(e){setError(e instanceof Error?e.message:"无法连接服务")}
   finally{setLoading(false)}
  }
@@ -92,25 +94,28 @@ function Root(){
  // Reveal the real shell on its first paint; a slow API must not hold the splash.
  useLayoutEffect(()=>{finishSplash()},[]);
  async function submit(e:React.FormEvent){
-  e.preventDefault();setWorking(true);setError("");
-  try{const a=await api(register?"register":"login",{username,password,invite});await open(a.user);setPassword("");setInvite("")}catch(e){setError(e instanceof Error?e.message:"登录失败")}finally{setWorking(false)}
+  e.preventDefault();if(working)return;setError("");if(register&&password!==repeat){setError("两次输入的密码不一致");return}setWorking(true);
+  try{const a=await api(register?"register":"login",{username:username.trim(),password,invite},15000);await open(a.user);setPassword("");setRepeat("");setInvite("")}catch(e){setError(e instanceof Error?e.message:"登录失败")}finally{setWorking(false)}
  }
- if(user&&snapshot)return <App user={user} snapshot={snapshot} singleUser={singleUser===true}/>;
+ if(user&&snapshot)return <App key={user.id} user={user} snapshot={snapshot} singleUser={singleUser===true}/>;
  if(singleUser!==false)return <div className="app startup-chat"><aside className="sidebar"><div className="sidehead"><div className="product-brand"><MayMark size={27}/><b>May</b></div></div></aside><main><header><div className="product-brand"><MayMark size={24}/><b>May</b></div></header><div className="conversation"><div className="welcome"><MayMark size={42}/><h1>和 May 聊聊</h1><p role={loading?"status":"alert"}>{loading?"正在连接…":error||"无法连接服务"}</p>{!loading&&<button className="outline" onClick={()=>void connect()}>重试</button>}</div></div><div className="composer-wrap"><div className="composer"><div className="compose-line"><button className="icon may-add" disabled aria-label="添加内容"><Plus size={24}/></button><div className="composebox"><textarea rows={1} disabled placeholder="给 May 发消息" aria-label="连接中，暂不能发送"/><button className="send" disabled aria-label="发送"><ArrowUp size={22}/></button></div></div></div></div></main></div>;
  return <main className="auth-page"><section className="auth-form">
  <MayMark size={42} motion="draw"/>
- <h1>{register?"创建账号":"登录 May"}</h1><p className="muted">你的对话，随时继续。</p>
+ <h1>{register?"创建 May 账号":"欢迎来到 May"}</h1><p className="muted">一个账号，连接 May、Memo 与 MIO。</p>
  {loading?<p className="muted">正在连接服务…</p>:<form onSubmit={submit}>
- <label>用户名<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" required minLength={3} maxLength={32}/></label>
- <label>密码<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete={register?"new-password":"current-password"} required minLength={8} maxLength={128}/></label>
- {register&&<label>邀请码<input type="password" value={invite} onChange={e=>setInvite(e.target.value)} required autoComplete="off"/></label>}
+ <label>用户名<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} required minLength={3} maxLength={32} disabled={working}/></label>
+ <label htmlFor="may-auth-password">密码</label><div className="auth-password"><input id="may-auth-password" type={showPassword?"text":"password"} value={password} onChange={e=>setPassword(e.target.value)} autoComplete={register?"new-password":"current-password"} required minLength={8} maxLength={128} disabled={working}/><button type="button" className="icon" aria-label={showPassword?"隐藏密码":"显示密码"} onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={19}/>:<Eye size={19}/>}</button></div>
+ {register&&<label>确认密码<input type={showPassword?"text":"password"} value={repeat} onChange={e=>setRepeat(e.target.value)} autoComplete="new-password" required minLength={8} maxLength={128} disabled={working}/></label>}
+ {register&&inviteRequired&&<label>邀请码<input type="password" value={invite} onChange={e=>setInvite(e.target.value)} required autoComplete="off" disabled={working}/></label>}
  {error&&<p className="error" role="alert">{error}</p>}
  <button type="submit" className="auth-submit" disabled={working}>{working?"正在连接":register?"注册":"登录"}</button>
- {registration&&<button className="text-link" type="button" onClick={()=>{setRegister(v=>!v);setError("")}}>{register?"已有账号，登录":"使用邀请码注册"}</button>}
+ {registration&&<button className="text-link" type="button" disabled={working} onClick={()=>{setRegister(v=>!v);setError("");setPassword("");setRepeat("");setInvite("");setShowPassword(false)}}>{register?"已有账号，登录":"创建账号"}</button>}
  </form>}
  </section></main>
 }
 function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:boolean}){
+ const api=useCallback((path:string,payload?:unknown,timeoutMs=0)=>requestApi(path,payload,timeoutMs,user.id),[user.id]);
+ const [passwordEditing,setPasswordEditing]=useState(false),[currentPassword,setCurrentPassword]=useState(""),[newPassword,setNewPassword]=useState(""),[confirmPassword,setConfirmPassword]=useState(""),[passwordBusy,setPasswordBusy]=useState(false),[passwordError,setPasswordError]=useState("");
  const draftKey="may:drafts:"+user.id;
  const [drafts,setDrafts]=useState<Drafts>(()=>loadDrafts(draftKey));
  const [threads,setThreads]=useState<Thread[]>(()=>{
@@ -310,6 +315,11 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   return ()=>window.removeEventListener("beforeunload",unload);
  },[]);
  function retrySync(){blocked.current=false;setSyncError("");setSyncTick(v=>v+1)}
+ async function changePassword(e:React.FormEvent){
+  e.preventDefault();if(passwordBusy||anyBusy||saving.current||latest.current!==saved.current){setPasswordError("请先完成对话同步");return}
+  if(newPassword!==confirmPassword){setPasswordError("两次输入的新密码不一致");return}
+  setPasswordBusy(true);setPasswordError("");try{await api("account/password",{current:currentPassword,password:newPassword},15000);window.location.reload()}catch(e){setPasswordError(e instanceof Error?e.message:"修改密码失败")}finally{setPasswordBusy(false)}
+ }
  async function logout(){
   if(anyBusy||saving.current||latest.current!==saved.current){setNotice("还有未同步的对话，请先同步或导出");return}
   try{await api("logout",{});window.location.reload()}catch(e){setNotice(e instanceof Error?e.message:"退出失败")}
@@ -369,7 +379,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   if(newThread){setThreads(p=>[update(newThread),...p.filter(t=>t.messages.length||drafts[t.id])]);setActive(tid)}
   else mutate(tid,update);
   try{
-   const response=await fetch(apiUrl("chat"),{method:"POST",headers:{"Content-Type":"application/json","X-May-Request":"1"},body:JSON.stringify({thread_id:tid,message_id:mid,search,memory:useMemory,interactive,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,messages:history.filter(m=>!m.error&&(m.content||m.images?.length||m.files?.length||m.components?.length)).map(({role,content,images,components,files,refs})=>({role,refs,content:content+(components?.length?"\n[此前展示的交互内容："+components.map(c=>c.title).join("；")+"]":""),images,files:files?.map(f=>f.id)}))}),signal:ctrl.signal});
+   const response=await fetch(apiUrl("chat"),{method:"POST",headers:{"Content-Type":"application/json","X-May-Request":"1","X-May-Account":user.id},body:JSON.stringify({thread_id:tid,message_id:mid,search,memory:useMemory,interactive,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,messages:history.filter(m=>!m.error&&(m.content||m.images?.length||m.files?.length||m.components?.length)).map(({role,content,images,components,files,refs})=>({role,refs,content:content+(components?.length?"\n[此前展示的交互内容："+components.map(c=>c.title).join("；")+"]":""),images,files:files?.map(f=>f.id)}))}),signal:ctrl.signal});
    if(!response.ok){const j=await response.json().catch(()=>({}));throw Error(j.error||"请求失败 "+response.status)}
    if(!response.body)throw Error("浏览器不支持流式响应");
    if(!(response.headers.get("content-type")||"").includes("application/x-ndjson"))throw Error("聊天接口响应格式异常，请检查反向代理及后端版本");
@@ -445,7 +455,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   const tid=thread.id,mid=uid(),ctrl=new AbortController();jobs.current.set(tid,ctrl);setRunning(p=>({...p,[tid]:"正在生成图片"}));
   setInput("");setImageMode(false);setAddOpen(false);setNotice("");followLatest();
   mutate(tid,t=>({...t,title:t.title==="新对话"?prompt.slice(0,30):t.title,updated:Date.now(),messages:[...t.messages,{id:uid(),role:"user",sentAt:Date.now(),content:"生成图片："+prompt},{id:mid,role:"assistant",content:"",imageTask:true}]}));
-  try{const response=await fetch(apiUrl("image-generate"),{method:"POST",headers:{"Content-Type":"application/json","X-May-Request":"1"},body:JSON.stringify({prompt}),signal:ctrl.signal});const result=await response.json();if(!response.ok)throw Error(result.error||"图片生成失败");patch(tid,mid,m=>({...m,content:"图片已生成。",generatedImages:[result.id]}))}
+  try{const response=await fetch(apiUrl("image-generate"),{method:"POST",headers:{"Content-Type":"application/json","X-May-Request":"1","X-May-Account":user.id},body:JSON.stringify({prompt}),signal:ctrl.signal});const result=await response.json();if(!response.ok)throw Error(result.error||"图片生成失败");patch(tid,mid,m=>({...m,content:"图片已生成。",generatedImages:[result.id]}))}
   catch(e){patch(tid,mid,m=>({...m,content:ctrl.signal.aborted?"已停止等待图片；上游请求可能仍在计费。":"",error:ctrl.signal.aborted?undefined:e instanceof Error?e.message:"图片生成失败",stopped:ctrl.signal.aborted}))}
   finally{if(jobs.current.get(tid)===ctrl){jobs.current.delete(tid);setRunning(p=>{const n={...p};delete n[tid];return n})}}
  }
@@ -545,7 +555,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   {records&&<Records api={api} threads={threads} summaryReady={model&&!anyBusy&&syncStatus==="已同步"&&latest.current===saved.current} openConversation={openConversation} seed={records.seed} existing={records.existing} initialTab={memoTab} onTab={setMemoTab} operation={records.operation} onSaved={()=>{setRecordChange(n=>n+1);if(records.returnAfterSave||records.fromMio){setRecords(null);if(records.fromMio)setMio(true);else setNotice("已保存到 Memo")}}} close={()=>{setRecords(null);if(records.fromMio)setMio(true)}} ask={(body,record)=>askFromModule(record?.id?"帮我分析这条 Memo 记录："+record.title:"帮我分析这条 Memo 记录：\n"+body,"Memo",record?.id?{kind:"record",id:record.id,title:record.title}:undefined)} nav={<PrimaryNav active="records" onChange={navigate}/>} useInChat={body=>{setInput(p=>p+(p?"\n\n":"")+body);setRecords(null);requestAnimationFrame(()=>textarea.current?.focus())}}/>}
   {library&&<Library key={library+":"+assetTarget} kind={library} initialId={assetTarget} api={api} threads={threads} close={()=>setLibrary(null)} vision={config.vision} disabled={busy||uploading||listening} openThread={id=>{if(uploading||listening)return;setActive(id);setLibrary(null);setNotice("")}} addFile={f=>{if(files.length>=4&&!files.some(x=>x.id===f.id)){setNotice("每条消息最多 4 个文件");setLibrary(null);return}setFiles(prev=>prev.some(x=>x.id===f.id)?prev:[...prev,f]);setLibrary(null)}} addImage={id=>{if(attachments.length>=4&&!attachments.includes(id)){setNotice("每条消息最多 4 张图片");setLibrary(null);return}setAttachments(prev=>prev.includes(id)?prev:[...prev,id]);setLibrary(null)}}/>}
   {settings&&<section className="settings-screen" aria-label="设置"><header><button className="icon" aria-label="返回" onClick={()=>settingsPage==="home"?setSettings(false):setSettingsPage("home")}><ArrowLeft size={23}/></button><b>{({home:"设置",reply:"回复方式",memory:"个性化与记忆",account:"账号",data:"数据管理"})[settingsPage]}</b><span className="settings-header-spacer"/></header><div className="settings-content">
-  {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.24.0</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="outline" disabled={busy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}
+  {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.24.0</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="settings-link" disabled={busy||passwordBusy} onClick={()=>{setPasswordEditing(v=>!v);setCurrentPassword("");setNewPassword("");setConfirmPassword("");setPasswordError("")}}><div><b>修改密码</b></div><ChevronRight size={19}/></button>{passwordEditing&&<form className="account-password-form" onSubmit={changePassword}><label>当前密码<input type="password" autoComplete="current-password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} minLength={8} maxLength={128} required/></label><label>新密码<input type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} minLength={8} maxLength={128} required/></label><label>确认新密码<input type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={8} maxLength={128} required/></label><p className="muted">修改后需要重新登录，其他设备会退出。</p>{passwordError&&<p role="alert" className="error">{passwordError}</p>}<button className="auth-submit" disabled={passwordBusy||busy||latest.current!==saved.current}>确认修改</button></form>}<button className="outline" disabled={busy||passwordBusy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}
   </div></section>}
 
   {themeOpen&&<ThemeSheet value={theme} change={changeTheme} close={()=>setThemeOpen(false)}/>}
