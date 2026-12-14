@@ -44,9 +44,11 @@ class MarketTest(unittest.TestCase):
         with self.assertRaises(ValueError):mio_search.run(self.store,self.uid,"http://127.0.0.1/a")
     def test_discovery_market_no_model_or_network(self):
         with patch.dict("os.environ",{"MAY_MIO_MARKET":"1","MAY_MIO_PUBLIC_SOURCES":"1"}),patch.object(market,"schedule"),patch.object(mio,"personalized",side_effect=AssertionError("no model")):
+            self.assertEqual(mio_delivery.load(self.store,self.uid,"discover",1)["empty_reason"],"no_interests")
+            mio.set_preferences(self.store,self.uid,{"brief":"开源、AI模型、游戏"})
             a=mio_delivery.load(self.store,self.uid,"discover",1)
-            self.assertEqual(a["selection"],"market");self.assertGreaterEqual(a["total"],400)
-            self.assertEqual(len(a["items"]),20)
+            self.assertEqual(a["selection"],"personal");self.assertLessEqual(a["total"],8)
+            self.assertEqual(len(a["items"]),a["total"])
 
     def test_discover_includes_retained_daily_recommendations_without_duplicates(self):
         import_seed=market.import_seed
@@ -56,6 +58,7 @@ class MarketTest(unittest.TestCase):
         item=market.observed(item,1,market.day(),"来源热榜")
         with self.store.db() as c:
             c.execute("INSERT INTO mio_market_daily VALUES(?,?,?,?)",(market.day(),key,json.dumps({**item,"key":key}),1.0))
+        mio.set_preferences(self.store,self.uid,{"brief":"Retained recommendation"})
         first=market.serve(self.store,self.uid,"discover",1)
         self.assertIn(key,[x["key"] for x in first["items"]])
         market.put(self.store,[item])
