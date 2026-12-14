@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from "react";
-import {ArrowUpRight,Search} from "lucide-react";
+import {ArrowUpRight} from "lucide-react";
 export type ReviewThread={id:string;title:string;updated:number;archived?:boolean;messages:{id:string;role:"user"|"assistant";content:string;sentAt?:number;images?:string[];files?:unknown[];generatedImages?:string[]}[]};
 type Session={id:string;title:string;at:number;excerpt:string;search:string;version:string;count:number};
 const compact=(s:string,n:number)=>{const x=s.replace(/\s+/g," ").trim();return x.length>n?x.slice(0,n)+"…":x};
@@ -13,8 +13,9 @@ export function reviewSessions(threads:ReviewThread[]):Session[]{
   return {id:t.id,title:t.title||"未命名对话",at:t.updated,count:t.messages.length,version:t.updated+":"+t.messages.length,excerpt,search:[t.title,...t.messages.map(m=>m.content)].join("\n").toLowerCase()};
  }).sort((a,b)=>b.at-a.at);
 }
-export function Review({threads,open,api,summaryReady}:{threads:ReviewThread[];open:(thread:string,message?:string)=>void;api:(path:string,payload?:unknown,timeout?:number)=>Promise<any>;summaryReady:boolean}){
- const [query,setQuery]=useState(""),[limit,setLimit]=useState(10),[summaries,setSummaries]=useState<Record<string,{version:string;summary:string}>>({});
+export function Review({threads,open,api,summaryReady,query=""}:{threads:ReviewThread[];open:(thread:string,message?:string)=>void;api:(path:string,payload?:unknown,timeout?:number)=>Promise<any>;summaryReady:boolean;query?:string}){
+ const [limit,setLimit]=useState(10),[summaries,setSummaries]=useState<Record<string,{version:string;summary:string}>>({});
+ useEffect(()=>setLimit(10),[query]);
  const attempted=useRef(new Set<string>()),inFlight=useRef(false),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
  const sessions=useMemo(()=>reviewSessions(threads),[threads]);
@@ -34,7 +35,7 @@ export function Review({threads,open,api,summaryReady}:{threads:ReviewThread[];o
   }).catch(()=>{}).finally(()=>{inFlight.current=false});
  },[signature,summaryReady]);
  const today=day(Date.now()),yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
- return <section aria-label="对话时间线"><label className="history-search library-search"><Search size={18}/><input aria-label="搜索回顾" placeholder="搜索对话内容" value={query} onChange={e=>{setQuery(e.target.value);setLimit(10)}}/></label>
+ return <section aria-label="对话时间线">
  {!sessions.length?<p className="record-empty">与 May 的对话会自动出现在这里。</p>:!matching.length?<p className="record-empty">没有匹配的回顾</p>:<div className="review-timeline" aria-label="按日期排列的会话摘要">{displayed.map(x=>{const date=day(x.at);const summary=summaries[x.id]?.version===x.version?summaries[x.id]?.summary:undefined;return <button type="button" className="review-entry" key={x.id} onClick={()=>open(x.id)}><span className="review-dot"/><span className="review-text"><small><time dateTime={new Date(x.at).toISOString()}>{date===today?"今天":date===day(yesterday.getTime())?"昨天":date} {new Date(x.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",hour12:false})}</time> · 最后更新</small><b>{x.title}</b><p>{summary||x.excerpt}</p><span className="review-link">{summary?"会话摘要":"对话摘录"} · 回到对话 <ArrowUpRight size={13}/></span></span></button>})}</div>}
  {matching.length>limit&&<button className="text-link review-more" onClick={()=>setLimit(n=>n+10)}>查看更多</button>}
  </section>
