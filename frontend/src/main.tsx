@@ -1,5 +1,6 @@
 import React, {useState,useEffect,useLayoutEffect,useRef,useCallback} from "react";
 import {createRoot} from "react-dom/client";
+import {sharedMotion,motionNode,animateFromRect,motionReduced} from "./motion";
 import {newId,owns} from "./compat";
 import {finishSplash} from "./splash";
 import {apiUrl} from "./api-url";
@@ -181,6 +182,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const fileInput=useRef<HTMLInputElement|null>(null);
  const [edit,setEdit]=useState<{index:number;text:string}|null>(null);
  const [drawer,setDrawer]=useState(false);
+ function moveDrawer(open:boolean){if(drawer===open)return;sharedMotion(()=>setDrawer(open),[{name:"may-brand",from:()=>motionNode(open?".may-brand-menu .product-brand":"#may-sidebar .sidehead .product-brand"),to:()=>motionNode(open?"#may-sidebar .sidehead .product-brand":".may-brand-menu .product-brand")}])}
  const [addOpen,setAddOpen]=useState(false);
  const [settings,setSettings]=useState(false);
  const [settingsPage,setSettingsPage]=useState<"home"|"reply"|"memory"|"account"|"data">("home");
@@ -219,7 +221,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  }
  useEffect(()=>{void refreshConfig().catch(()=>{})},[]);
  useEffect(()=>{try{localStorage.setItem(draftKey,JSON.stringify(drafts))}catch{setNotice("本机草稿保存失败，刷新前请复制文本")}},[draftKey,drafts]);
- useEffect(()=>{const esc=(e:KeyboardEvent)=>{if(e.key!=="Escape")return;if(workspace||records||library||assetSearch)return;if(mio)return;if(rename)setRename(null);else if(historyAction)setHistoryAction(null);else if(sourceDetail)setSourceDetail(null);else if(preview)setPreview(null);else if(more!==null)setMore(null);else if(edit)setEdit(null);else if(settings){if(settingsPage!=="home")setSettingsPage("home");else setSettings(false)}else if(addOpen)setAddOpen(false);else if(drawer)setDrawer(false)};window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc)},[rename,historyAction,sourceDetail,preview,more,edit,settings,settingsPage,addOpen,drawer,workspace,library,records,mio,assetSearch]);
+ useEffect(()=>{const esc=(e:KeyboardEvent)=>{if(e.key!=="Escape")return;if(workspace||records||library||assetSearch)return;if(mio)return;if(rename)setRename(null);else if(historyAction)setHistoryAction(null);else if(sourceDetail)setSourceDetail(null);else if(preview)setPreview(null);else if(more!==null)setMore(null);else if(edit)setEdit(null);else if(settings){if(settingsPage!=="home")setSettingsPage("home");else setSettings(false)}else if(addOpen)setAddOpen(false);else if(drawer)moveDrawer(false)};window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc)},[rename,historyAction,sourceDetail,preview,more,edit,settings,settingsPage,addOpen,drawer,workspace,library,records,mio,assetSearch]);
  const currentModel=config;
  async function uploadFiles(files:FileList|null){
   if(!files||busy||uploading||!currentModel?.vision)return;
@@ -429,7 +431,9 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   if((attachments.length||messages.some(m=>m.images?.length))&&!currentModel?.vision){setNotice("当前服务不支持图片，请开启纯文本对话");return}
   if((search==="on"||search==="research")&&!q.trim()){setNotice("联网搜索需要文字问题");return}
   const history=messages.filter(m=>!(m.role==="assistant"&&!m.content));
-  setInput("");setAttachments([]);setFiles([]);setAddOpen(false);followLatest();generate(thread.id,[...history,{id:uid(),role:"user",content:q||(!attachments.length&&files.length?"请阅读所附文件。":""),images:attachments.length?attachments:undefined,files:files.length?files:undefined}]);
+  const id=uid(),origin=q.trim()&&!motionReduced()?textarea.current?.getBoundingClientRect():undefined;
+  setInput("");setAttachments([]);setFiles([]);setAddOpen(false);followLatest();void generate(thread.id,[...history,{id,role:"user",content:q||(!attachments.length&&files.length?"请阅读所附文件。":""),images:attachments.length?attachments:undefined,files:files.length?files:undefined}]);
+  if(origin)requestAnimationFrame(()=>{const bubble=Array.from(document.querySelectorAll<HTMLElement>(".message.user")).find(el=>el.dataset.messageId===id)?.querySelector<HTMLElement>(".user-bubble");if(!bubble)return;const viewport=bubble.closest(".conversation");if(viewport)viewport.scrollTop=viewport.scrollHeight;animateFromRect(bubble,origin,260)});
  }
  function submitComponent(index:number,value:string){
   if(busy||uploading||!thread||!model||index!==messages.length-1||!value.trim())return;
@@ -475,9 +479,9 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  }
  async function copy(value:string){try{await navigator.clipboard.writeText(value);setNotice("已复制");window.setTimeout(()=>setNotice(n=>n==="已复制"?"":n),1800)}catch{setNotice("复制失败，请手动选择文本")}}
  return <div className="app">
-  {drawer&&<button className="scrim" aria-label="关闭历史" onClick={()=>setDrawer(false)}/>}
+  {drawer&&<button className="scrim" aria-label="关闭历史" onClick={()=>moveDrawer(false)}/>}
   <aside id="may-sidebar" className={"sidebar "+(drawer?"open":"")}>
-   <div className="sidehead"><div className="product-brand"><MayMark size={27}/><b>May</b></div><button className="icon mobile-only" aria-label="关闭" onClick={()=>setDrawer(false)}><X size={21}/></button></div>
+   <div className="sidehead"><div className="product-brand"><MayMark size={27}/><b>May</b></div><button className="icon mobile-only" aria-label="关闭" onClick={()=>moveDrawer(false)}><X size={21}/></button></div>
    <button className="new" onClick={fresh} disabled={uploading||listening}><SquarePen size={19}/>新对话</button>
    <label className="history-search side-search"><Search size={18}/><input value={historyQuery} onChange={e=>setHistoryQuery(e.target.value)} placeholder="搜索对话" aria-label="搜索对话"/></label>
    <button className="side-asset" onClick={()=>{setDrawer(false);setAssetSearch(true)}}><Search size={20}/>搜索个人空间</button>
@@ -487,7 +491,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
    <button className="side-settings" onClick={()=>{setSettingsPage("home");setSettings(true);setDrawer(false)}}><Settings size={19}/>设置</button>
   </aside>
   <main>
-   <header><button type="button" className="mobile-only may-brand-menu" aria-label="历史对话" aria-expanded={drawer} aria-controls="may-sidebar" onClick={()=>setDrawer(true)}><span className="product-brand"><MayMark key={active} size={24} motion="draw"/><b>May</b></span><ChevronRight className="may-menu-glyph" size={16} aria-hidden="true"/></button><span className="desktop-thread-title" title={thread?.title}>{messages.length?thread?.title||"新对话":"May"}</span><button className="icon" aria-label="新对话" onClick={fresh} disabled={uploading||listening}><SquarePen size={23}/></button></header>
+   <header><button type="button" className="mobile-only may-brand-menu" aria-label="历史对话" aria-expanded={drawer} aria-controls="may-sidebar" onClick={()=>moveDrawer(true)}><span className="product-brand"><MayMark key={active} size={24} motion="draw"/><b>May</b></span><ChevronRight className="may-menu-glyph" size={16} aria-hidden="true"/></button><span className="desktop-thread-title" title={thread?.title}>{messages.length?thread?.title||"新对话":"May"}</span><button className="icon" aria-label="新对话" onClick={fresh} disabled={uploading||listening}><SquarePen size={23}/></button></header>
    <div className="conversation" ref={scroll} onScroll={onScroll}>
     {!messages.length?<div ref={scrollContent} className="welcome feed-reveal" key={active}><MayMark size={42} motion="draw"/><h1>和 May 聊聊</h1>{configError?<p role="alert">{configError}</p>:ready&&!model?<p>服务暂未配置，请联系管理员。</p>:<p>提问、探索、创造。</p>}</div>:<div ref={scrollContent} className="messages">{messages.map((m,i)=><MessageBoundary key={active+":"+m.id+":"+(m.version??0)} message={m} retry={()=>retry(i)} canRetry={m.role==="assistant"&&!busy&&model&&!m.imageTask}><MessageContent render={()=><article data-message-id={m.id} className={"message "+m.role+(busy&&i===messages.length-1?" generating":"")}>
       {m.role==="user"?<div className="user-message">{!!m.images?.length&&<div className="message-images">{m.images.map(id=><a key={id} href={apiUrl("images/"+id)} target="_blank" rel="noopener noreferrer"><img src={apiUrl("images/"+id)} alt="用户上传的图片" loading="lazy"/></a>)}</div>}{!!m.files?.length&&<div className="message-files">{m.files.map(f=><FileCard key={f.id} file={f} open={()=>void openFile(f)}/>)}</div>}{m.refs?.length?<div className="context-links">{m.refs.map(ref=><span key={ref.kind+ref.id}><FileText size={15}/>{ref.kind==="record"?"Memo":"MIO"} · {ref.title}</span>)}</div>:null}{m.content&&<div className="user-bubble" dir="auto">{m.content}</div>}<div className="actions user-actions"><button className="icon user-edit" aria-label="编辑消息并创建分支" disabled={busy||uploading} onClick={()=>setEdit({index:i,text:m.content})}><Pencil size={16}/></button><button className="icon" aria-label="更多消息操作" disabled={busy||uploading} onClick={()=>setMore(i)}><MoreHorizontal size={19}/></button></div></div>:<><AssistantHeading message={m} generating={busy&&i===messages.length-1} status={busy&&i===messages.length-1?status:""}/><div className="markdown"><RichText text={m.content} onOpenCode={openCode} sources={m.sources} onCitation={setSourceDetail}/>{!!m.generatedImages?.length&&<div className="generated-images">{m.generatedImages.map(id=><div key={id}><a href={apiUrl("images/"+id)} target="_blank" rel="noopener noreferrer"><img src={apiUrl("images/"+id)} alt="May 生成的图片" loading="lazy"/></a><button className="text-link" onClick={()=>{const link=document.createElement("a");link.href=apiUrl("images/"+id);link.download="may-image.jpg";link.click()}}>保存图片</button>{config.vision&&<button className="text-link" disabled={busy||uploading||attachments.length>=4} onClick={()=>setAttachments(p=>p.includes(id)?p:[...p,id])}>用于对话</button>}</div>)}</div>}</div>
