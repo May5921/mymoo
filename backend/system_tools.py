@@ -1,6 +1,6 @@
 """Bounded tools available to May; model chooses, service validates and executes."""
 import re
-from . import mio,records,memo_assistant,asset_search,artifacts,documents,memory
+from . import mio,mio_delivery,records,memo_assistant,asset_search,artifacts,documents,memory
 from .storage import Conflict
 READ={"memo.read","memo.get","mio.read","mio.preferences","assets.search","assets.read","review.list","memory.read"}
 WRITE={"memo.delete","mio.preferences.set","mio.feedback","mio.refresh","mio.save"}
@@ -11,7 +11,7 @@ May 可以自主调用下列系统工具，不需要用户使用特定关键词�
 读取工具：
 - memo.read {query: 查询内容}：查询笔记、待办、日程及真实 ID/revision。
 - memo.get {id: 记录ID}：读取具体记录正文。
-- mio.read {stream: today（公共榜单）、discover（个人推荐）或 featured（公共精选）}：获取真实信息流，附来源及文章 key。
+- mio.read {stream: today（公共榜单）、discover（发现，含历史精选）或 featured（兼容旧版归档）}：获取真实信息流，附来源及文章 key。
 - mio.preferences {}：读取当前兴趣描述和 revision。
 - assets.search {query: 搜索词}：搜索个人空间。
 - assets.read {kind: chat/work/file,id: 对象ID}：读取对应内容。
@@ -64,7 +64,7 @@ def execute(store,uid,call,zone,row,charge,known,*,allow_write=False,observed=No
         data=mio.set_preferences(store,uid,a);observed["mio_revision"]=data["revision"]
         event={"target":"mio","label":"已更新 MIO 信息偏好"}
     elif n in ("mio.read","mio.refresh"):
-        data=mio.personalized(store,uid,a["stream"],1,row,refresh=n=="mio.refresh",charge=charge)
+        data=mio_delivery.load(store,uid,a["stream"],1,row,refresh=n=="mio.refresh",charge=charge)
         data={**{k:v for k,v in data.items() if k!="boards"},"items":[{**{k:v for k,v in x.items() if k!="readerBody"},"summary":x["summary"][:600]} for x in data["items"][:15]]}
         if a["stream"]=="today":data["说明"]="公共平台榜单，按平台顺序合并，不代表全网统一排名"
         if n=="mio.refresh":event={"target":"mio","label":"已刷新 MIO 信息流"}
