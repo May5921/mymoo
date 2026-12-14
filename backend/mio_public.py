@@ -209,9 +209,11 @@ def collect_editorial(store,row=None):
             c.execute("INSERT OR REPLACE INTO mio_public_state VALUES('editorial_attempt',?)",(int(time.time()),))
             seen={k for k, in c.execute("SELECT DISTINCT id FROM mio_editorial")}
         # Actual dated RSS previews; no paywall bypass or arbitrary URL fetching.
-        first=feed_sources.feed("today",1)
+        from . import mio_tavily
+        extra=mio_tavily.cached(store)
+        first=feed_sources.feed("today",1,extra) if extra else feed_sources.feed("today",1)
         rows=list(first["items"])
-        if first["total"]>20:rows+=feed_sources.feed("today",2)["items"]
+        if first["total"]>20:rows+=(feed_sources.feed("today",2,extra) if extra else feed_sources.feed("today",2))["items"]
         candidates=[];keys=set()
         for x in rows:
             key=mio.item_key(x)
@@ -263,6 +265,8 @@ def run_worker(store,row):
         try:
             boards(store)
             mio_live.collect()
+            from . import mio_tavily
+            mio_tavily.warm(store)
             collect_editorial(store,row)
         except Exception:
             import logging
