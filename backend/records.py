@@ -7,9 +7,25 @@ FIELDS=("id","kind","title","body","date","time","end_time","done","origin","rev
 SELECT="SELECT id,kind,title,body,day,start_time,end_time,done,origin,rev,updated FROM personal_records"
 def row(r):
     result=dict(zip(FIELDS,r));result["done"]=bool(result["done"]);return result
+def metadata_table(c):
+    c.execute("CREATE TABLE IF NOT EXISTS record_metadata(uid TEXT NOT NULL,id TEXT NOT NULL,pinned INTEGER NOT NULL DEFAULT 0,tags TEXT NOT NULL DEFAULT '[]',PRIMARY KEY(uid,id))")
+def metadata(c,uid):
+    import json
+    metadata_table(c)
+    return {mid:{"pinned":bool(pin),"tags":json.loads(tags)} for mid,pin,tags in c.execute("SELECT id,pinned,tags FROM record_metadata WHERE uid=?",(uid,))}
+def enrich(c,uid,result):
+    return {**result,**metadata(c,uid).get(result["id"],{})}
 def listing(store,uid):
     with store.db() as c:
-        return [row(r) for r in c.execute(SELECT+" WHERE uid=? ORDER BY updated DESC,id DESC",(uid,))]
+        meta=metadata(c,uid)
+        return [{**row(r),**meta.get(r[0],{})} for r in c.execute(SELECT+" WHERE uid=? ORDER BY updated DESC,id DESC",(uid,))]
+def validate_metadata(p):
+    pin=p.get("pinned",None);tags=p.get("tags",None)
+    if "pinned" in p and type(pin) is not bool:raise ValueError("无效置顶状态")
+    if "tags" in p:
+        if not isinstance(tags,list) or len(tags)>8 or any(not isinstance(t,str) or not t.strip() or len(t.strip())>24 for t in tags):raise ValueError("最多8个标签，每个不超过24字")
+        tags=list(dict.fromkeys(t.strip() for t in tags))
+    return pin,tags
 def validate(p):
     kind=p.get("kind")
     if kind not in ("note","task","event"):raise ValueError("无效记录类型")
@@ -40,7 +56,8 @@ def receipt(store,uid,token):
         hit=c.execute("SELECT record_id FROM record_receipts WHERE uid=? AND token=?",(uid,token)).fetchone()
         return {"saved":bool(hit),"id":hit[0] if hit else None}
 def save(store,uid,p,*,with_created=False):
-    values=validate(p);mid=p.get("id");rev=p.get("revision");now=int(time.time()*1000)
+    import json
+    values=validate(p);pin,tags=validate_metadata(p);mid=p.get("id");rev=p.get("revision");now=int(time.time()*1000)
     token=p.get("operation")
     if token is not None and (not isinstance(token,str) or not 1<=len(token)<=220):raise ValueError("无效操作编号")
     with store.db() as c:
@@ -50,7 +67,7 @@ def save(store,uid,p,*,with_created=False):
             if hit:
                 existing=c.execute(SELECT+" WHERE uid=? AND id=?",(uid,hit[0])).fetchone()
                 if not existing:raise Conflict("此操作已经保存过，但对应记录已删除")
-                result=row(existing)
+                result=enrich(c,uid,row(existing))
                 return (result,False) if with_created else result
             if c.execute("SELECT count(*) FROM record_receipts WHERE uid=?",(uid,)).fetchone()[0]>=5000:raise ValueError("操作记录已达上限")
         created=mid is None
@@ -67,15 +84,20 @@ def save(store,uid,p,*,with_created=False):
         if total-old_size+len(values[2].encode())>8*1024*1024:raise ValueError("记录存储空间已满")
         c.execute("INSERT INTO personal_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid,id) DO UPDATE SET title=excluded.title,body=excluded.body,day=excluded.day,start_time=excluded.start_time,end_time=excluded.end_time,done=excluded.done,origin=excluded.origin,rev=excluded.rev,updated=excluded.updated",(uid,mid,*values,rev,now))
         if token:c.execute("INSERT INTO record_receipts VALUES(?,?,?)",(uid,token,mid))
-        result=row(c.execute(SELECT+" WHERE uid=? AND id=?",(uid,mid)).fetchone())
+        if pin is not None or tags is not None:
+            metadata_table(c)
+            previous=c.execute("SELECT pinned,tags FROM record_metadata WHERE uid=? AND id=?",(uid,mid)).fetchone()
+            c.execute("INSERT OR REPLACE INTO record_metadata VALUES(?,?,?,?)",(uid,mid,int(pin) if pin is not None else (previous[0] if previous else 0),json.dumps(tags,ensure_ascii=False) if tags is not None else (previous[1] if previous else "[]")))
+        result=enrich(c,uid,row(c.execute(SELECT+" WHERE uid=? AND id=?",(uid,mid)).fetchone()))
         return (result,created) if with_created else result
 def delete(store,uid,p):
     mid,rev=p.get("id"),p.get("revision")
     if not isinstance(mid,str) or type(rev) is not int:raise ValueError("无效记录版本")
     with store.db() as c:
         if not c.execute("DELETE FROM personal_records WHERE uid=? AND id=? AND rev=?",(uid,mid,rev)).rowcount:raise Conflict("记录已更改或不存在")
+        metadata_table(c);c.execute("DELETE FROM record_metadata WHERE uid=? AND id=?",(uid,mid))
 
 def get(store,uid,mid):
     with store.db() as c:
         hit=c.execute(SELECT+" WHERE uid=? AND id=?",(uid,mid)).fetchone()
-        return row(hit) if hit else None
+        return enrich(c,uid,row(hit)) if hit else None
