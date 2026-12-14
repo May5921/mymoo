@@ -12,6 +12,7 @@ def tables(c):
     c.execute("CREATE TABLE IF NOT EXISTS mio_market(id TEXT PRIMARY KEY,body TEXT NOT NULL,source TEXT NOT NULL,score REAL NOT NULL,first_seen INTEGER NOT NULL,last_seen INTEGER NOT NULL)")
     c.execute("CREATE INDEX IF NOT EXISTS mio_market_score ON mio_market(score DESC,last_seen DESC)")
     c.execute("CREATE TABLE IF NOT EXISTS mio_market_state(name TEXT PRIMARY KEY,tick INTEGER NOT NULL)")
+    c.execute("CREATE TABLE IF NOT EXISTS mio_market_observed(day TEXT,id TEXT,body TEXT NOT NULL,score REAL NOT NULL,PRIMARY KEY(day,id))")
     c.execute("CREATE TABLE IF NOT EXISTS mio_market_daily(day TEXT,id TEXT,body TEXT NOT NULL,score REAL NOT NULL,PRIMARY KEY(day,id))")
 def eligible(x):
     if not isinstance(x,dict) or not x.get("title") or not mio.item_key(x):return False
@@ -41,6 +42,14 @@ def bili_week(data):
         if y:
             metric(y,"播放", (x.get("stat") or {}).get("view"))
             out.append(observed(y,i+1,kind="每周必看入选"))
+    # Weekly selection order is not an official rank. Sort measured views.
+    out.sort(key=lambda x:x.get("metricValue",-1),reverse=True)
+    for i,x in enumerate(out):
+        if x.get("metricKind")=="播放":
+            x["marketRank"]=i+1
+            x["marketEvidence"]="每周必看 · 本期播放排序"
+        else:
+            x.pop("marketRank",None)
     return out
 def wiki_month(data,period):
     rows=data["items"][0]["articles"];out=[]
@@ -64,6 +73,8 @@ def put(store,rows):
         for x in rows:
             if not eligible(x):continue
             key=mio.item_key(x);group=source_group(x)
+            if x.get("marketPeriod")==day() and x.get("marketEvidence"):
+                c.execute("INSERT INTO mio_market_observed VALUES(?,?,?,?) ON CONFLICT(day,id) DO UPDATE SET body=CASE WHEN excluded.score>=score THEN excluded.body ELSE body END,score=max(score,excluded.score)",(day(),key,json.dumps({**x,"key":key},ensure_ascii=False),score(x)))
             old=c.execute("SELECT body,score FROM mio_market WHERE id=?",(key,)).fetchone()
             if old:
                 prev=json.loads(old[0])
@@ -85,20 +96,28 @@ def claim(store,name,seconds):
         if row and now-row[0]<seconds:return False
         c.execute("INSERT OR REPLACE INTO mio_market_state VALUES(?,?)",(name,now));return True
 def backfill(store):
-    # Four recent weekly selections and six completed calendar months of real readership.
+    # Backfill five weekly selections at a time, across six months.
     if not claim(store,"history",21600):return
     try:
         data=mio_live.fetch_json("https://api.bilibili.com/x/web-interface/popular/series/list")
         if data.get("code")!=0:raise ValueError("weekly list rejected")
-        for row in data["data"]["list"][:5]:
+        with store.db() as c:
+            hit=c.execute("SELECT tick FROM mio_market_state WHERE name='weekly_cursor'").fetchone()
+        offset=(hit[0] if hit else 0)%26
+        ordered=sorted(data["data"]["list"],key=lambda x:x.get("number",0),reverse=True)
+        done=False
+        for row in ordered[offset:min(26,offset+5)]:
             n=row.get("number")
             if type(n) is not int or n<1:continue
             try:
                 rows=bili_week(mio_live.fetch_json("https://api.bilibili.com/x/web-interface/popular/series/one?number="+str(n)))
                 for x in rows:x["marketPeriod"]="第"+str(n)+"期"
-                put(store,rows)
+                put(store,rows);done=done or bool(rows)
             except (OSError,ValueError,KeyError,TypeError,AttributeError):continue
+        if done:
+            with store.db() as c:c.execute("INSERT OR REPLACE INTO mio_market_state VALUES('weekly_cursor',?)",((offset+5)%26,))
     except (OSError,ValueError,KeyError,TypeError,AttributeError) as e:LOG.warning("weekly history: %s",type(e).__name__)
+    if not claim(store,"wiki_history",86400):return
     month=datetime.now(CST).date().replace(day=1)
     for _ in range(6):
         month=(month-timedelta(days=1)).replace(day=1)
@@ -151,12 +170,12 @@ def archive(store):
     with store.db() as c:
         tables(c)
         if c.execute("SELECT 1 FROM mio_market_daily WHERE day=?",(yesterday,)).fetchone():return
-        candidates=[(json.loads(body),s) for body,s in c.execute("SELECT body,score FROM mio_market ORDER BY score DESC LIMIT 600")]
-        good=[(x,s) for x,s in candidates if x.get("marketPeriod")==yesterday and x.get("marketEvidence")]
+        good=[(json.loads(body),s) for body,s in c.execute("SELECT body,score FROM mio_market_observed WHERE day=? ORDER BY score DESC LIMIT 600",(yesterday,))]
         selected=diverse([{**x,"_score":s} for x,s in good])[:12]
         for x in selected:
             s=x.pop("_score")
             c.execute("INSERT OR IGNORE INTO mio_market_daily VALUES(?,?,?,?)",(yesterday,x["key"],json.dumps(x,ensure_ascii=False),s))
+        c.execute("DELETE FROM mio_market_observed WHERE day<?",((datetime.now(CST).date()-timedelta(days=7)).isoformat(),))
 def serve(store,uid,kind,page):
     state=mio.preferences(store,uid);votes=state["votes"]
     with store.db() as c:
