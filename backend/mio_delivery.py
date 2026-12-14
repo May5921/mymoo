@@ -38,7 +38,7 @@ def load(store,uid,kind,page,row=None,refresh=False,charge=None):
                     with LOCK:ACTIVE.discard(key);SLOTS.release()
             try:threading.Thread(target=run,daemon=True,name="mio-discover-refresh").start()
             except Exception:ACTIVE.discard(key);SLOTS.release();raise
-        pending=key in ACTIVE or (due and not hit)
+        pending=key in ACTIVE or due
     # Apply current feedback even while the cached ranking is being refreshed.
     votes=state["votes"]
     items=[{**x,"vote":votes.get(x.get("key"),"")} for x in data.get("items",[]) if votes.get(x.get("key"))!="hide"]
