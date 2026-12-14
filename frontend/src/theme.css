@@ -35,3 +35,22 @@
 .send,.auth-submit,.gen-submit,.confirmation-accept,.record-check,.record-calendar button,.plan-view-switch button,.gen-option,.tool.on,.active-tool,.primary-nav button.current,.library-filters button.current{transition:background-color .2s,color .2s,border-color .2s}
 .memo-tabs:after,.mio-tabs:after{transition:transform .26s cubic-bezier(.2,0,0,1),background-color .2s}
 @media(prefers-reduced-motion:reduce){.theme-sheet{animation:none}.send,.auth-submit,.gen-submit,.confirmation-accept,.record-check,.record-calendar button,.plan-view-switch button,.gen-option,.tool.on,.active-tool,.primary-nav button.current,.library-filters button.current,.memo-tabs:after,.mio-tabs:after{transition:none}}
+
+/* Native Android tap highlight is not an application selection state. */
+button,a,[role="button"],summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,[role="button"]{-webkit-user-select:none;user-select:none}
+.mio-rank-row{border-radius:5px}
+.mio-rank-row:active,.mio-feed-row:active,.mio-board-more:active{background:#f0f0f0}
+.mio-rank-row[aria-expanded=true]:not(:active){background:transparent}
+::selection{background:var(--accent-container);color:var(--on-accent-container)}
+/* Reuse the exact MIO logo: draw the arc, then reveal its dot. */
+.mio-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:160px;padding:30px 0;color:var(--accent)}
+.mio-loading span{font-size:12px;color:var(--muted)}
+.mio-loading svg path{stroke-dasharray:145;stroke-dashoffset:0;animation:mioLoadArc 1.6s cubic-bezier(.45,0,.35,1) infinite}
+.mio-loading svg circle{transform-box:fill-box;transform-origin:center;animation:mioLoadDot 1.6s ease-in-out infinite}
+.mio-loading.compact{min-height:36px;flex-direction:row;gap:7px;padding:6px 0;justify-content:flex-start}
+.mio-refreshing svg{animation:mioRefresh 1.1s linear infinite}
+@keyframes mioLoadArc{0%{stroke-dashoffset:145;opacity:.65}55%,80%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-145;opacity:.65}}
+@keyframes mioLoadDot{0%,30%{opacity:.25;transform:scale(.65)}55%,80%{opacity:1;transform:scale(1)}100%{opacity:.25;transform:scale(.65)}}
+@keyframes mioRefresh{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.mio-loading svg path,.mio-loading svg circle,.mio-refreshing svg{animation:none;stroke-dashoffset:0}}
