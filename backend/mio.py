@@ -151,7 +151,10 @@ def local_rank(brief,items,liked,hidden):
     return sorted(items,key=score,reverse=True)[:MAX_DIGEST]
 
 def personalized(store,uid,kind,page,row=None,refresh=False,charge=None):
-    if kind not in ("today","discover") or not 1<=page<=100:raise ValueError("无效信息流")
+    if kind not in ("today","discover","featured") or not 1<=page<=100:raise ValueError("无效信息流")
+    if kind in ("today","featured"):
+        from . import mio_public
+        return mio_public.public_feed(store,uid,kind,page,row,refresh)
     if refresh:
         from . import feed_sources
         feed_sources.request_refresh()
