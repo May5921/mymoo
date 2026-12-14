@@ -205,3 +205,10 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 .mio-screen .mio-header-morph.is-open .mio-morph-search{width:100%;border-color:var(--line);background:var(--surface,#fff)}
 .mio-screen .mio-header-morph.is-open .mio-morph-input,.mio-screen .mio-header-morph.is-open .mio-morph-submit,.mio-screen .mio-header-morph.is-open .mio-morph-close{opacity:1;visibility:visible}
 @media(prefers-reduced-motion:reduce){.mio-screen .mio-header-morph *{transition:none!important}}
+
+/* Preserve the existing sidebar's layout while keeping its controls reachable in short viewports. */
+#may-sidebar{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#may-sidebar>.history{min-height:0;flex:1 1 0;overflow-y:auto}
+#may-sidebar>:not(.history){flex-shrink:0}
+@media(max-height:540px){#may-sidebar>.history{min-height:72px}}
+@media(max-width:700px){#may-sidebar{padding-bottom:max(14px,env(safe-area-inset-bottom))}}
