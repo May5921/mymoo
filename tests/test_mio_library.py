@@ -45,3 +45,15 @@ class MioShelfTest(unittest.TestCase):
     def test_invalid_requests_cannot_add_arbitrary_content(self):
         with self.assertRaises(ValueError):self.action("settings",historyEnabled="yes")
         with self.assertRaises(ValueError):shelf.change(self.store,self.uid,{"action":"save","key":"f"*64,"title":"fake","sourceUrl":"https://example.org"})
+
+    def test_follow_source_uses_shared_cache_and_is_private(self):
+        from backend import mio_market
+        with self.store.db() as c:
+            mio_market.tables(c)
+            c.execute("INSERT INTO mio_market VALUES(?,?,?,?,?,?)",(self.key,json.dumps({**self.item,"key":self.key}),mio_market.source_group(self.item),0.5,100,100))
+        result=self.action("follow")
+        self.assertEqual(result["sources"][0]["source"],mio_market.source_group(self.item))
+        self.assertEqual(len(shelf.following(self.store,self.uid)["items"]),1)
+        self.assertEqual(shelf.following(self.store,"other-user")["items"],[])
+        self.action("unfollow",source=result["sources"][0]["source"])
+        self.assertEqual(shelf.following(self.store,self.uid)["items"],[])
