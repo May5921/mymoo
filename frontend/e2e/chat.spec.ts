@@ -234,7 +234,18 @@ test("theme selection persists and applies across May Memo and MIO",async({page}
  await page.route("**/api/mio/**",r=>r.fulfill({json:{items:[],boards:[],total:0,brief:"",revision:0,votes:{}}}));
  const root=page.locator("html"),entry=page.getByRole("button",{name:"主题颜色",exact:true});
  await expect(root).toHaveAttribute("data-may-theme","mono");
- const show=async()=>{const opener=page.getByRole("button",{name:"历史对话",exact:true});if(await opener.isVisible()&&!(await entry.isVisible()&&await entry.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})))await opener.click();await entry.click()};
+ const show=async()=>{
+  await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+  const opener=page.getByRole("button",{name:"历史对话",exact:true});
+  if(await opener.isVisible()){
+   if(await opener.getAttribute("aria-expanded")!=="true")await opener.click();
+   await expect(opener).toHaveAttribute("aria-expanded","true");
+  }
+  await expect(entry).toBeVisible();
+  await entry.scrollIntoViewIfNeeded();
+  await expect(entry).toBeInViewport();
+  await entry.click();
+ };
  await show();
  const dialog=page.getByRole("dialog",{name:"主题颜色",exact:true});
  await dialog.getByRole("button",{name:"淡紫主题"}).click();
