@@ -47,3 +47,18 @@ class MarketTest(unittest.TestCase):
             a=mio_delivery.load(self.store,self.uid,"discover",1)
             self.assertEqual(a["selection"],"market");self.assertGreaterEqual(a["total"],400)
             self.assertEqual(len(a["items"]),20)
+
+    def test_discover_includes_retained_daily_recommendations_without_duplicates(self):
+        import_seed=market.import_seed
+        import_seed(self.store)
+        item=mio_live.make("Retained recommendation","https://example.org/retained","Example","summary")
+        key=mio.item_key(item)
+        item=market.observed(item,1,market.day(),"来源热榜")
+        with self.store.db() as c:
+            c.execute("INSERT INTO mio_market_daily VALUES(?,?,?,?)",(market.day(),key,json.dumps({**item,"key":key}),1.0))
+        first=market.serve(self.store,self.uid,"discover",1)
+        self.assertIn(key,[x["key"] for x in first["items"]])
+        market.put(self.store,[item])
+        second=market.serve(self.store,self.uid,"discover",1)
+        self.assertEqual(first["total"],second["total"])
+        self.assertEqual([x["key"] for x in second["items"]].count(key),1)
