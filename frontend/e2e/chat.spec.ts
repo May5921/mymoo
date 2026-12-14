@@ -234,7 +234,7 @@ test("theme selection persists and applies across May Memo and MIO",async({page}
  await page.route("**/api/mio/**",r=>r.fulfill({json:{items:[],boards:[],total:0,brief:"",revision:0,votes:{}}}));
  const root=page.locator("html"),entry=page.getByRole("button",{name:"主题颜色",exact:true});
  await expect(root).toHaveAttribute("data-may-theme","mono");
- const show=async()=>{const opener=page.getByRole("button",{name:"历史对话",exact:true});if(await opener.isVisible()&&!(await entry.isVisible()&&await entry.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})))await opener.click();await entry.click()};
+ const show=async()=>{await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();const opener=page.getByRole("button",{name:"历史对话",exact:true});if(await opener.isVisible()&&!(await entry.isVisible()&&await entry.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})))await opener.click();await entry.click()};
  await show();
  const dialog=page.getByRole("dialog",{name:"主题颜色",exact:true});
  await dialog.getByRole("button",{name:"淡紫主题"}).click();
@@ -287,5 +287,25 @@ test("account login and invited registration entry",async({page})=>{
  await expect(page.getByRole("alert")).toContainText("两次输入的密码不一致");
  await page.getByLabel("确认密码").fill("new-password");
  await page.getByRole("button",{name:"注册",exact:true}).click();
+ await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+});
+
+test("watch inbox displays reminders and possible evidence separately",async({page})=>{
+ const now=Math.floor(Date.now()/1000);
+ let unread=2;
+ const tasks=[{id:"reminder",title:"提交报告",query:"",interval:"once",active:0,next_due:now,last_checked:now,status:"delivered"},{id:"watch",title:"版本发布",query:"版本更新",criterion:"正式发布新版本",interval:"daily",active:0,next_due:now,last_checked:now,status:"matched"}];
+ const events=[{id:"r",task_id:"reminder",created:now,kind:"reminder",items:[],read:false},{id:"w",task_id:"watch",created:now,kind:"matched",items:[{title:"版本发布公告",url:"https://example.org/release",snippet:"正式发布",date:"2026-12-14",provider:"test"}],read:false}];
+ const data=()=>({tasks,events,unread,available:true,remindersAvailable:true});
+ await page.route("**/api/watch",r=>r.fulfill({json:data()}));
+ await page.route("**/api/watch/status",r=>r.fulfill({json:{unread}}));
+ await page.route("**/api/watch/change",r=>{if(r.request().postDataJSON().action==="read_all"){unread=0;events.forEach(x=>x.read=true)}return r.fulfill({json:data()})});
+ await page.getByRole("button",{name:"持续关注",exact:true}).click();
+ const screen=page.getByRole("region",{name:"持续关注"});
+ await expect(screen.getByText("提交报告 · 时间提醒")).toBeVisible();
+ await expect(screen.getByText("版本发布 · 可能满足条件")).toBeVisible();
+ await expect(screen.getByRole("link",{name:"版本发布公告"})).toHaveAttribute("href","https://example.org/release");
+ await screen.getByRole("button",{name:"全部已读"}).click();
+ await expect(screen.getByRole("button",{name:"全部已读"})).toHaveCount(0);
+ await screen.getByRole("button",{name:"返回",exact:true}).click();
  await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
 });
