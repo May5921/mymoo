@@ -179,7 +179,7 @@ test("records supports note creation, completion and calendar selection",async({
 
 
 test("three original brand destinations and MIO to May and Memo",async({page})=>{
- await page.route("**/api/mio/**",route=>route.fulfill({json:{total:1,items:[{id:"one",title:"测试资讯",summary:"测试摘要",sourceUrl:"https://example.org/article",source:"测试来源",publishedAt:"2026-12-14",category:"科技",cover:""}]}}));
+ const item={id:"one",title:"测试资讯",summary:"测试摘要",sourceUrl:"https://example.org/article",source:"测试来源",publishedAt:"2026-12-14",category:"科技",cover:""};await page.route("**/api/mio/**",route=>route.fulfill({json:{total:1,items:[item],boards:[{id:"test",title:"测试热榜",items:[item],updated:1,status:"live"}]}}));
  const nav=page.getByRole("navigation",{name:"主导航"}).last();
  await expect(nav.getByRole("button")).toHaveCount(3);for(const [i,name] of ["Memo","May","MIO"].entries())await expect(nav.getByRole("button").nth(i)).toHaveAccessibleName(name);await expect(nav.getByRole("button",{name:"May",exact:true})).toHaveAttribute("aria-current","page");
  await page.route("**/api/records/save",route=>route.fulfill({json:{...route.request().postDataJSON(),id:"saved",revision:0,updated:1}}));
@@ -251,4 +251,24 @@ test("theme selection persists and applies across May Memo and MIO",async({page}
  await page.reload();await expect(root).toHaveAttribute("data-may-theme","purple");
  await show();await dialog.getByRole("button",{name:"默认主题"}).click();
  await expect(root).toHaveAttribute("data-may-theme","mono");
+});
+
+test("MIO native back returns from article to board to May",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});
+ const items=Array.from({length:7},(_,i)=>({id:String(i),title:"榜单条目 "+(i+1),summary:"真实测试摘要",sourceUrl:"https://example.org/"+i,source:"测试榜单",publishedAt:"",category:"热榜",cover:""}));
+ await page.route("**/api/mio/**",r=>r.fulfill({json:{total:items.length,items,boards:[{id:"test",title:"测试榜单",items,updated:1,status:"live"}],brief:"",revision:0,votes:{}}}));
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ await page.getByRole("button",{name:"测试榜单 更多"}).click();
+ await page.getByRole("button",{name:/榜单条目 6/}).click();
+ await page.getByRole("button",{name:"站内阅读",exact:true}).click();
+ await expect(page.locator(".mio-reader h1")).toHaveText("榜单条目 6");
+ await page.goBack();await expect(page.getByRole("button",{name:"返回榜单"})).toBeVisible();
+ await page.goBack();await expect(page.getByRole("button",{name:"测试榜单 更多"})).toBeVisible();
+ await page.goBack();await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+});
+test("MIO does not disguise a legacy feed as a public leaderboard",async({page})=>{
+ await page.route("**/api/mio/**",r=>r.fulfill({json:{total:1,items:[{id:"old",title:"旧版资讯"}]}}));
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ await expect(page.getByRole("alert")).toContainText("旧版信息流接口");
+ await expect(page.getByText("旧版资讯",{exact:true})).toHaveCount(0);
 });
