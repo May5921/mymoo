@@ -147,7 +147,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const confirmationLock=useRef(false);
  async function resolveConfirmation(item:PendingConfirmation,decision:"confirm"|"cancel"){
   if(confirmationLock.current)return;confirmationLock.current=true;setConfirming(true);
-  try{const result=await api("confirmations/resolve",{token:item.token,decision});if(decision==="confirm"){if(result?.target==="record"||result?.target==="mio"||result?.target==="watch"){patch(item.tid,item.mid,m=>({...m,systemActions:[...(m.systemActions||[]),result].slice(0,6)}));setRecordChange(n=>n+1);setMioChange(n=>n+1)}setNotice(result?.label||"操作已完成")}else setNotice("已取消操作，未修改数据")}
+  try{const result=await api("confirmations/resolve",{token:item.token,decision});const action=decision==="confirm"&&(result?.target==="record"||result?.target==="mio"||result?.target==="watch");const addReceipt=(m:Message):Message=>action?{...m,systemActions:[...(m.systemActions||[]),{target:result.target,label:result.label,id:result.id}].slice(0,6)}:m;if(decision==="confirm"){if(action){patch(item.tid,item.mid,addReceipt);setRecordChange(n=>n+1);setMioChange(n=>n+1)}setNotice(result?.label||"操作已完成")}else setNotice("已取消操作，未修改数据");const target=threads.find(t=>t.id===item.tid);if(result?.resume===true&&target?.messages.at(-1)?.id===item.mid&&!confirmations.some(x=>x.token!==item.token&&x.tid===item.tid&&x.mid===item.mid)&&canGenerate(item.tid))void generate(item.tid,target.messages.map(m=>m.id===item.mid?addReceipt(m):m),undefined,undefined,{token:item.token,mid:item.mid})}
   catch(e){setNotice(e instanceof Error?e.message:"操作失败，请重新发起")}
   finally{setConfirmations(p=>p.filter(x=>x.token!==item.token));confirmationLock.current=false;setConfirming(false)}
  }
@@ -369,7 +369,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  function renameThread(){if(!rename||!rename.title.trim())return;mutate(rename.id,t=>({...t,title:rename.title.trim().slice(0,100)}));setRename(null)}
  function archiveThread(id:string){const t=threads.find(x=>x.id===id);if(!t||jobs.current.has(id))return;mutate(id,x=>({...x,archived:!x.archived,pinned:x.archived?x.pinned:false}));setHistoryAction(null);setNotice(t.archived?"已取消归档":"已归档")}
  function remove(id:string){if(jobs.current.has(id)||uploading||listening||!confirm("删除这段对话？此操作不可撤销。"))return;setDrafts(p=>{const n={...p};delete n[id];return n});const next=threads.filter(t=>t.id!==id);if(!next.length)next.push(empty());setThreads(next);if(active===id)setActive(next[0].id)}
- async function generate(tid:string,history:Message[],newThread?:Thread,previous?:Message){
+ async function generate(tid:string,history:Message[],newThread?:Thread,previous?:Message,resume?:{token:string;mid:string}){
   if(!canGenerate(tid))return;
   if(!previous&&history.at(-1)?.role==="user"&&!history.at(-1)?.sentAt)history=history.map((m,i)=>i===history.length-1?{...m,sentAt:Date.now()}:m);
   const mid=uid(),ctrl=new AbortController();jobs.current.set(tid,ctrl);
@@ -384,7 +384,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   if(newThread){setThreads(p=>[update(newThread),...p.filter(t=>t.messages.length||drafts[t.id])]);setActive(tid)}
   else mutate(tid,update);
   try{
-   const response=await fetch(apiUrl("chat"),{method:"POST",headers:{"Content-Type":"application/json","X-May-Request":"1","X-May-Account":user.id},body:JSON.stringify({thread_id:tid,message_id:mid,search,memory:useMemory,interactive,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,messages:history.filter(m=>!m.error&&(m.content||m.images?.length||m.files?.length||m.components?.length)).map(({role,content,images,components,files,refs})=>({role,refs,content:content+(components?.length?"\n[此前展示的交互内容："+components.map(c=>c.title).join("；")+"]":""),images,files:files?.map(f=>f.id)}))}),signal:ctrl.signal});
+   const response=await fetch(apiUrl("chat"),{method:"POST",headers:{"Content-Type":"application/json","X-May-Request":"1","X-May-Account":user.id},body:JSON.stringify({thread_id:tid,message_id:mid,resume,search:resume?"off":search,memory:useMemory,interactive:resume?false:interactive,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,messages:(resume?[...history,{id:uid(),role:"user" as const,content:"根据实际审批结果继续完成原始请求。"}]:history).filter(m=>!m.error&&(m.content||m.images?.length||m.files?.length||m.components?.length)).map(({role,content,images,components,files,refs})=>({role,refs,content:content+(components?.length?"\n[此前展示的交互内容："+components.map(c=>c.title).join("；")+"]":""),images,files:files?.map(f=>f.id)}))}),signal:ctrl.signal});
    if(!response.ok){const j=await response.json().catch(()=>({}));throw Error(j.error||"请求失败 "+response.status)}
    if(!response.body)throw Error("浏览器不支持流式响应");
    if(!(response.headers.get("content-type")||"").includes("application/x-ndjson"))throw Error("聊天接口响应格式异常，请检查反向代理及后端版本");
