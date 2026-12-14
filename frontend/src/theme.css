@@ -58,3 +58,28 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 .mio-source-health{margin:18px 0;color:var(--muted);font-size:12px}.mio-source-health summary{padding:10px 0;cursor:pointer}.mio-source-health p{display:flex;justify-content:space-between;gap:12px;margin:10px 0}.mio-source-health small{font-size:12px}.mio-source-health .text-link{font-size:12px;padding:8px 0}
 
 .mio-reading-body{font-size:16px;line-height:1.85;overflow-wrap:anywhere;max-width:680px;margin:16px auto 24px}.mio-reading-body p{margin:0 0 1em;white-space:pre-wrap}.mio-reader{max-width:740px;margin:0 auto;width:100%}
+
+
+/* MIO: open two-column overview, no cards or surface fills. */
+.mio-board-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;row-gap:22px;align-items:start}
+.mio-board-grid .mio-board{min-width:0;margin:0;padding:0 0 12px;border:0;border-bottom:1px solid var(--line);background:transparent;box-shadow:none;border-radius:0}
+.mio-board-preview .mio-board-head{display:flex;align-items:center;justify-content:space-between;width:100%;gap:4px;padding:0 0 8px;margin:0;text-align:left;border:0;background:transparent}
+.mio-board-preview .mio-board-title{font-size:15px;font-weight:650;line-height:1.3;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mio-board-open svg{color:var(--muted);flex-shrink:0}
+.mio-board-grid .mio-ranking,.mio-board-full .mio-ranking{list-style:none;padding:0;margin:0}
+.mio-board-grid .mio-rank-item{border:0;margin:0;padding:0;min-width:0}
+.mio-board-grid .mio-rank-row{display:flex;gap:7px;align-items:flex-start;text-align:left;width:100%;min-height:43px;padding:5px 0;min-width:0;border:0;border-radius:0}
+.mio-board-grid .mio-rank-row b{font-size:13px;font-weight:450;line-height:1.45;min-width:0;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.mio-board-grid .mio-rank-number{flex:0 0 13px;font-size:12px;line-height:1.55;font-variant-numeric:tabular-nums}
+.mio-board-grid .mio-rank-number.top{color:var(--accent)}
+.mio-board-grid .mio-board-status{font-size:11px;margin:0 0 4px;color:var(--muted)}
+.mio-board-full .mio-rank-row{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:14px 0;min-width:0}
+.mio-board-full .mio-rank-row b{flex:1;min-width:0;overflow-wrap:anywhere}
+.mio-board-full .mio-rank-row svg{flex-shrink:0;color:var(--muted)}
+.mio-board-switch{display:flex;align-items:center;gap:19px;overflow:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin:0 0 12px}
+.mio-board-switch::-webkit-scrollbar{display:none}
+.mio-board-switch button{flex-shrink:0;padding:12px 0 10px;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.mio-board-switch button.current{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.mio-board-open,.mio-rank-row,.mio-board-switch button{-webkit-tap-highlight-color:transparent}
+.mio-board-open:active,.mio-board-switch button:active{opacity:.65}
+@media(max-width:380px){.mio-board-grid{column-gap:14px;row-gap:18px}.mio-board-preview .mio-board-title{font-size:14px}.mio-board-grid .mio-rank-row b{font-size:12.5px}}
