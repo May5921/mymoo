@@ -39,7 +39,7 @@ def propose(store,uid,kind,payload,known=None,observed=None,*,thread_id=None,mes
             if name=="mio.save":preview.update({"摘要":item.get("summary",""),"链接":item.get("sourceUrl","")})
             else:preview["操作"]={"like":"喜欢","hide":"减少此类内容","clear":"取消反馈"}[a["vote"]]
         elif name=="mio.refresh":
-            label="刷新 MIO 信息流";preview={"信息流":"今日" if a["stream"]=="today" else "发现"}
+            label="刷新 MIO 信息流";preview={"信息流":{"today":"今日","discover":"发现","featured":"精选"}[a["stream"]]}
         else:raise ValueError("不支持的写入工具")
     else:raise ValueError("不支持的操作")
     token=secrets.token_urlsafe(32);now=int(time.time())
