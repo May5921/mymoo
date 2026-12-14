@@ -8,7 +8,7 @@ from .core import NoRedirect
 
 SLOTS=BoundedSemaphore(2)
 UA="MayReader/1.0"
-PRIVATE_HOSTS={"www.chinanews.com.cn","www.chinanews.com","chinanews.com.cn","chinanews.com","www.theguardian.com","www.bbc.com","www.bbc.co.uk","www.npr.org","sspai.com","www.solidot.org","github.blog","huggingface.co","blog.google","www.theverge.com"}
+PRIVATE_HOSTS={"www.chinanews.com.cn","www.chinanews.com","chinanews.com.cn","chinanews.com","www.theguardian.com","www.bbc.com","www.bbc.co.uk","www.npr.org","sspai.com","www.solidot.org","github.blog","huggingface.co","blog.google","www.theverge.com","www.nasa.gov","simonwillison.net","www.ithome.com","www.ifanr.com","www.thepaper.cn","www.guokr.com","www.v2ex.com","www.douban.com","www.gamersky.com","news.ycombinator.com"}
 def authorized_hosts():
     try:raw=json.loads(os.getenv("MAY_MIO_READER_HOSTS","[]"))
     except ValueError:return set()
