@@ -1,13 +1,11 @@
 """One-use, account-scoped confirmation for May-initiated data mutations."""
-import secrets, threading, time, json, copy
+import secrets, time, json, re
 from . import records, memo_assistant, system_tools, mio
 from .storage import Conflict
 
 TTL=600
-LOCK=threading.Lock()
-PENDING={}
 
-def propose(store,uid,kind,payload,known=None,observed=None):
+def propose(store,uid,kind,payload,known=None,observed=None,*,thread_id=None,message_id=None):
     known=known or {};observed=observed or {}
     if kind=="record":
         proposal=memo_assistant.normalize(payload)
@@ -44,21 +42,47 @@ def propose(store,uid,kind,payload,known=None,observed=None):
             label="刷新 MIO 信息流";preview={"信息流":"今日" if a["stream"]=="today" else "发现"}
         else:raise ValueError("不支持的写入工具")
     else:raise ValueError("不支持的操作")
-    token=secrets.token_urlsafe(32);now=time.monotonic()
-    with LOCK:
-        for k,v in list(PENDING.items()):
-            if v["expires"]<=now:del PENDING[k]
-        if len(PENDING)>=200:raise ValueError("待确认操作过多")
-        PENDING[token]={"uid":uid,"kind":kind,"data":copy.deepcopy(data),"observed":copy.deepcopy(observed),"expires":now+TTL}
-    return {"token":token,"label":label,"preview":json.dumps(preview,ensure_ascii=False,indent=2)}
+    token=secrets.token_urlsafe(32);now=int(time.time())
+    view={"token":token,"label":label,"preview":json.dumps(preview,ensure_ascii=False,indent=2)}
+    if thread_id and message_id:view.update(tid=thread_id,mid=message_id)
+    entry={"kind":kind,"data":data,"observed":observed,"view":view}
+    with store.db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        c.execute("DELETE FROM agent_approvals WHERE expires<=? AND state!='executing'",(now,))
+        if c.execute("SELECT count(*) FROM agent_approvals WHERE uid=? AND state='pending'",(uid,)).fetchone()[0]>=200:raise ValueError("待确认操作过多")
+        c.execute("INSERT INTO agent_approvals VALUES(?,?,?,?,?)",(uid,token,"pending",now+TTL,json.dumps(entry,ensure_ascii=False)))
+    return view
+
+def pending(store,uid):
+    with store.db() as c:
+        rows=c.execute("SELECT body FROM agent_approvals WHERE uid=? AND state='pending' AND expires>? ORDER BY rowid",(uid,int(time.time()))).fetchall()
+    return [json.loads(row[0])["view"] for row in rows]
+
+def finish(store,uid,token,state):
+    # Do not retain private arguments once an operation is resolved.
+    with store.db() as c:
+        c.execute("UPDATE agent_approvals SET state=?,body='{}',expires=? WHERE uid=? AND token=? AND state='executing'",(state,int(time.time())+TTL,uid,token))
 
 def resolve(store,uid,token,decision,row,charge):
-    if not isinstance(token,str) or decision not in ("confirm","cancel"):raise ValueError("无效确认")
-    with LOCK:
-        entry=PENDING.get(token)
-        if not entry or entry["uid"]!=uid or entry["expires"]<=time.monotonic():raise Conflict("操作已失效，请重新发起")
-        del PENDING[token]
-    if decision=="cancel":return {"cancelled":True}
+    if not isinstance(token,str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}",token) or decision not in ("confirm","cancel"):raise ValueError("无效确认")
+    with store.db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        hit=c.execute("SELECT body FROM agent_approvals WHERE uid=? AND token=? AND state='pending' AND expires>?",(uid,token,int(time.time()))).fetchone()
+        if not hit:raise Conflict("操作已失效或已处理，请重新发起")
+        entry=json.loads(hit[0])
+        c.execute("UPDATE agent_approvals SET state='executing' WHERE uid=? AND token=?",(uid,token))
+    if decision=="cancel":
+        finish(store,uid,token,"denied")
+        return {"cancelled":True}
+    try:
+        receipt=execute_confirmed(store,uid,token,entry,row,charge)
+    except Exception:
+        finish(store,uid,token,"failed")
+        raise
+    finish(store,uid,token,"completed")
+    return receipt
+
+def execute_confirmed(store,uid,token,entry,row,charge):
     kind,data=entry["kind"],entry["data"]
     if kind=="record":
         saved=records.save(store,uid,{**data,"operation":"confirm:"+token})
