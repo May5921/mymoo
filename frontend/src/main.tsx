@@ -8,9 +8,7 @@ import {useVisualViewport,useChatScroll} from "./chat-viewport";
 import {RichText} from "./richtext";
 import {SquarePen,ArrowUp,Square,Globe,Copy,RotateCcw,Trash2,X,Settings,MessageCircle,Plus,GitBranch,Pencil,Search,Image,ArrowDown,FileText,MoreHorizontal,ArrowLeft,ChevronRight,ChevronDown,Quote,FolderOpen,ChevronLeft,Volume2,Mic,Pin,ImagePlus,Archive,Palette} from "lucide-react";
 import "./style.css";
-import "./theme.css";
 import {ThemeSheet,readTheme,applyTheme,themeFor,themeKey,type ThemeId} from "./theme";
-applyTheme(readTheme());
 import {MayMark} from "./brand";
 import {prepareImage} from "./attachments";
 import {MemorySettings} from "./memory";
@@ -23,6 +21,9 @@ import {AssetSearch,type AssetHit} from "./asset-search";
 import {Mio} from "./mio";
 import {Records,type RecordSeed,type MemoTab} from "./records";
 import {loadDrafts, type Draft, type Drafts} from "./drafts";
+import "./theme.css";
+
+applyTheme(readTheme());
 
 type Source={id:string;title:string;url:string;snippet:string;date?:string;provider?:string};
 type ReplyVersion={steps?:string[];content:string;sources?:Source[];error?:string;stopped?:boolean;components?:Component[];contextInfo?:string;memoryCount?:number;warning?:string;fileInfo?:string};
