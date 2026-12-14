@@ -284,13 +284,16 @@ test("MIO compact overview and cached refresh keep content visible",async({page}
    if(p.endsWith("/preferences"))return r.fulfill({json:{brief:"",revision:0,votes:{}}});
    if(p.endsWith("/discover/1"))return r.fulfill({json:{total:1,items:[a[0]],selection:"source"}});
    if(hold)await gate;
-   return r.fulfill({json:{total:16,items:[...a,...b],boards:[{id:"a",title:"A 榜",items:a,updated:Date.now()/1000,status:"live"},{id:"b",title:"B 榜",items:b,updated:Date.now()/1000,status:"live"}]}});
+   return r.fulfill({json:{total:16,items:[...a,...b],boards:[{id:"a",title:"A 榜",items:a,updated:Date.now()/1000,status:"live"},{id:"b",title:"B 榜",items:b,updated:Date.now()/1000,status:"stale"}]}});
  });
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
  const grid=page.locator(".mio-board-grid");
  await expect(grid.locator(".mio-board")).toHaveCount(2);
  await expect(grid.locator(".mio-rank-item")).toHaveCount(6);
  expect(await grid.evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(" ").length)).toBe(2);
+ await expect(grid.locator(".mio-board-stale")).toHaveText("上次");
+ const firstRows=await grid.locator(".mio-board").evaluateAll(boards=>boards.map(b=>b.querySelector(".mio-rank-row")?.getBoundingClientRect().top??0));
+ expect(Math.abs(firstRows[0]-firstRows[1])).toBeLessThanOrEqual(2);
  await grid.getByRole("button",{name:/A 条目 1/}).click();await expect(page.locator(".mio-reader h1")).toHaveText("A 条目 1");
  await page.getByRole("button",{name:"返回信息流"}).click();
  await grid.getByRole("button",{name:"A 榜 更多"}).click();await expect(page.locator(".mio-board-full .mio-rank-item")).toHaveCount(8);
