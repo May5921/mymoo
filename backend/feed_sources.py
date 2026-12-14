@@ -38,6 +38,14 @@ def safe_url(url):
         return url if p.scheme in ("https","http") and p.hostname and not p.username and not p.password else ""
     except (ValueError,TypeError):return ""
 def plain(s):return " ".join(unescape(re.sub(r"<[^>]*>"," ",s or "")).split())
+def authorized_fulltext(url):
+    try:values=json.loads(os.getenv("MAY_MIO_FULLTEXT_FEEDS","[]"))
+    except ValueError:return False
+    return isinstance(values,list) and url in values
+def reading_text(html):
+    html=re.sub(r"<(?:script|style)\b[^>]*>.*?</(?:script|style)>","",html,flags=re.I|re.S)
+    html=re.sub(r"</(?:p|div|li|h[1-6]|blockquote)>|<br\s*/?>","\n\n",html,flags=re.I)
+    return "\n\n".join(plain(x) for x in html.split("\n\n") if plain(x))[:20000]
 def parse(body,url):
     if len(body)>1024*1024 or re.search(br"<!\s*(DOCTYPE|ENTITY)",body,re.I):raise ValueError("invalid feed")
     root=ET.fromstring(body)
@@ -61,6 +69,9 @@ def parse(body,url):
         if not title or not link:continue
         published=parse_date(field(e,"pubDate","published","date"))
         items.append({"id":hashlib.sha256(link.encode()).hexdigest(),"title":title,"summary":plain(field(e,"description","summary","content"))[:3000],"sourceUrl":link,"source":source,"publishedAt":published,"category":"RSS","cover":""})
+        if authorized_fulltext(url):
+            body=reading_text(field(e,"encoded","content"))
+            if body:items[-1].update(readerBody=body,readerMode="authorized_feed")
         if len(items)>=30:break
     return items
 def read(url):
