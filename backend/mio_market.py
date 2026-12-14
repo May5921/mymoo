@@ -3,7 +3,7 @@ import json,os,time,threading,logging,math,re
 from datetime import datetime,timezone,timedelta
 from pathlib import Path
 from urllib.parse import quote,urlsplit
-from . import mio,mio_live
+from . import mio,mio_live,mio_quality
 LOG=logging.getLogger("may.mio.market")
 LOCK=threading.Lock()
 CST=timezone(timedelta(hours=8))
@@ -83,7 +83,9 @@ def put(store,rows):
             if old:
                 prev=json.loads(old[0])
                 # Keep measured metrics and true publication date when a later feed omits them.
-                if prev.get("marketEvidence") and not x.get("marketEvidence"):x={**x,**prev}
+                # Never let a historical import or ordinary RSS replace fresher ranked evidence.
+                if prev.get("marketEvidence") and (not x.get("marketEvidence") or (x.get("sourceArchive") and not prev.get("sourceArchive"))):
+                    x={**x,**prev,**({"archiveDates":x["archiveDates"],"sourceArchive":x["sourceArchive"]} if x.get("archiveDates") else {})}
                 if prev.get("marketPeriod","").startswith("第") or re.fullmatch(r"\d{4}-\d{2}",prev.get("marketPeriod","")):
                     x["historicalPeriod"]=prev["marketPeriod"]
                 elif prev.get("historicalPeriod"):x["historicalPeriod"]=prev["historicalPeriod"]
@@ -103,7 +105,7 @@ def claim(store,name,seconds):
         if row and now-row[0]<seconds:return False
         c.execute("INSERT OR REPLACE INTO mio_market_state VALUES(?,?)",(name,now));return True
 def public_archive_rows(data,platform,stamp):
-    specs={"sspai":("少数派","生活与实用",r"https://sspai\.com/post/\d+"),"36kr":("36氪","商业与社会",r"https://36kr\.com/p/\d+"),"bilibili":("B站","视频",r"https://b23\.tv/(BV[0-9A-Za-z]{10})")}
+    specs={"sspai":("少数派","生活与实用",r"https://sspai\.com/post/\d+"),"36kr":("36氪","商业与社会",r"https://36kr\.com/p/\d+"),"bilibili":("B站","视频",r"https://b23\.tv/(BV[0-9A-Za-z]{10})"),"weread":("微信读书","阅读",r"https://weread\.qq\.com/web/bookDetail/[0-9a-zA-Z]+")}
     if platform not in specs or not isinstance(data,list):return []
     label,category,pattern=specs[platform];rows=[]
     for raw in data[:100]:
@@ -114,7 +116,7 @@ def public_archive_rows(data,platform,stamp):
         if platform=="bilibili":url="https://www.bilibili.com/video/"+match[1]
         y=mio_live.make(raw.get("title"),url,label,"","","", "")
         if not y or not eligible(y):continue
-        if platform!="bilibili" and re.search(r"MCP|Harness|CUDA|LLM|GitHub|编译器|内核|量化模型|SDK|代码框架|芯片架构|硬氪首发",y["title"],re.I):continue
+        if platform in ("sspai","36kr") and re.search(r"MCP|Harness|CUDA|LLM|GitHub|编译器|内核|量化模型|SDK|代码框架|芯片架构|硬氪首发",y["title"],re.I):continue
         y.update(category=category,marketEvidence="历史热门入选",marketPeriod=stamp,historicalPeriod=stamp,archiveCount=1,archiveDates=[stamp],sourceArchive="https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/"+platform+"/"+stamp+".json")
         rows.append(y)
         if len(rows)>=24:break
@@ -128,7 +130,7 @@ def backfill_public_archives(store):
         hit=c.execute("SELECT tick FROM mio_market_state WHERE name='public_archive_cursor'").fetchone()
     offset=(hit[0] if hit else 1)%30 or 1
     dates=[(datetime.now(CST).date()-timedelta(days=i)).isoformat() for i in range(offset,min(offset+3,31))]
-    tasks=[(p,d) for p in ("sspai","36kr","bilibili") for d in dates]
+    tasks=[(p,d) for p in ("sspai","36kr","bilibili","weread") for d in dates]
     def one(task):
         p,d=task
         try:
@@ -176,9 +178,9 @@ def import_seed(store):
     with SEED_LOCK:
         with store.db() as c:
             tables(c)
-            if c.execute("SELECT 1 FROM mio_market_state WHERE name='seed_20261214_v1'").fetchone():return
+            if c.execute("SELECT 1 FROM mio_market_state WHERE name='seed_20261214_v2'").fetchone():return
         rows=[]
-        for name in ("mio_seed_recent.json","mio_seed_older.json"):
+        for name in ("mio_seed_recent.json","mio_seed_older.json","mio_seed_broad.json"):
             data=json.loads(Path(__file__).with_name(name).read_text(encoding="utf-8"))
             for raw in data["items"]:
                 row=mio_live.make(raw["title"],raw["sourceUrl"],raw["source"],raw["summary"],"",raw["category"],raw["cover"])
@@ -186,7 +188,7 @@ def import_seed(store):
                     row.update({k:raw[k] for k in ("marketEvidence","marketPeriod","historicalPeriod","archiveCount","archiveDates","sourceArchive")})
                     rows.append(row)
         put(store,rows)
-        with store.db() as c:c.execute("INSERT OR REPLACE INTO mio_market_state VALUES('seed_20261214_v1',?)",(int(time.time()),))
+        with store.db() as c:c.execute("INSERT OR REPLACE INTO mio_market_state VALUES('seed_20261214_v2',?)",(int(time.time()),))
         LOG.warning("MIO historical seed imported: %d unique links",len({x["sourceUrl"] for x in rows}))
 
 def collect(store):
@@ -203,7 +205,8 @@ def collect(store):
             if b["id"] not in ("bilibili","zhihu","douban-group","chinanews","guokr","sspai","ithome","toutiao"):continue
             rows=[]
             for i,x in enumerate(b["items"][:25]):
-                y=observed(x,i+1,day(),"来源热榜")
+                observed_day=datetime.fromtimestamp(b["updated"],CST).date().isoformat()
+                y=observed(x,i+1,observed_day,"来源热榜")
                 if b["id"]=="bilibili" and b.get("provider") in ("direct","bilibili-public") and str(x.get("metric","")).isdigit():metric(y,"播放",int(x["metric"]))
                 rows.append(y)
             put(store,rows)
@@ -212,8 +215,9 @@ def collect(store):
         for x in mio_live.collect():
             y=dict(x)
             if y.get("source")=="B站" and str(y.get("metric","")).isdigit():metric(y,"播放",int(y["metric"]))
-            if y.get("metricKind")=="播放":
-                g=source_group(y);ranks[g]=ranks.get(g,0)+1;y=observed(y,ranks[g],day(),"热门视频")
+            if y.get("metricKind")=="播放" and 0<=time.time()-y.get("sourceFetchedAt",0)<7200:
+                g=source_group(y);ranks[g]=ranks.get(g,0)+1
+                y=observed(y,ranks[g],datetime.fromtimestamp(y["sourceFetchedAt"],CST).date().isoformat(),"热门视频")
             native.append(y)
         put(store,native)
         try:
@@ -232,63 +236,47 @@ def diverse(rows):
     for x in rows:groups.setdefault(source_group(x),[]).append(x)
     return [g[i] for i in range(max((len(g) for g in groups.values()),default=0)) for g in groups.values() if i<len(g)]
 def archive(store):
-    # Yesterday's observed popularity, not articles falsely dated yesterday.
-    yesterday=(datetime.now(CST).date()-timedelta(days=1)).isoformat()
+    # Recover all completed observed days after downtime, not only yesterday.
+    today=day();now=datetime.now(timezone.utc)
     with store.db() as c:
         tables(c)
-        if c.execute("SELECT 1 FROM mio_market_daily WHERE day=?",(yesterday,)).fetchone():return
-        good=[(json.loads(body),s) for body,s in c.execute("SELECT body,score FROM mio_market_observed WHERE day=? ORDER BY score DESC LIMIT 600",(yesterday,))]
-        selected=diverse([{**x,"_score":s} for x,s in good])[:12]
-        for x in selected:
-            s=x.pop("_score")
-            c.execute("INSERT OR IGNORE INTO mio_market_daily VALUES(?,?,?,?)",(yesterday,x["key"],json.dumps(x,ensure_ascii=False),s))
+        dates=[d for d, in c.execute("SELECT DISTINCT day FROM mio_market_observed WHERE day<? ORDER BY day",(today,))]
+        for stamp in dates:
+            if c.execute("SELECT 1 FROM mio_market_daily WHERE day=?",(stamp,)).fetchone():continue
+            candidates=[json.loads(body) for body, in c.execute("SELECT body FROM mio_market_observed WHERE day=? ORDER BY score DESC LIMIT 600",(stamp,))]
+            candidates=[x for x in candidates if mio_quality.evidence(x)!="unverified"]
+            selected=mio_quality.select(candidates,source_group,now,mode="featured",size=12)[:12]
+            for x in selected:
+                c.execute("INSERT OR IGNORE INTO mio_market_daily VALUES(?,?,?,?)",(stamp,x["key"],json.dumps(x,ensure_ascii=False),score(x)))
         c.execute("DELETE FROM mio_market_observed WHERE day<?",((datetime.now(CST).date()-timedelta(days=7)).isoformat(),))
 def serve(store,uid,kind,page):
     import_seed(store)
     state=mio.preferences(store,uid);votes=state["votes"]
     with store.db() as c:
         tables(c)
+        now=datetime.now(timezone.utc)
         if kind=="featured":
-            historical=[json.loads(b) for b, in c.execute("SELECT body FROM mio_market WHERE score>.12 ORDER BY score DESC,last_seen DESC LIMIT 2000")]
+            historical=[json.loads(b) for b, in c.execute("SELECT body FROM mio_market WHERE score>.12 ORDER BY score DESC,last_seen DESC LIMIT 2500")]
             historical=[x for x in historical if x.get("marketEvidence") and (x.get("historicalPeriod") or x.get("marketPeriod","").startswith("第") or re.fullmatch(r"\d{4}-\d{2}",x.get("marketPeriod","")))]
+            historical=[x for x in historical if votes.get(x["key"])!="hide"]
             daily=[{**json.loads(b),"archiveDay":d} for d,b in c.execute("SELECT day,body FROM mio_market_daily ORDER BY day DESC,score DESC LIMIT 500")]
-            rows=daily+[{**x,"archiveDay":"历史精选"} for x in diverse(historical)]
+            rows=daily+[{**x,"archiveDay":"历史精选"} for x in mio_quality.select(historical,source_group,now,mode="featured")]
         else:
-            rows=[json.loads(b) for b, in c.execute("SELECT body FROM mio_market ORDER BY score DESC,last_seen DESC LIMIT 2000")]
-            # Broad public discovery, with light preference boosts and no model.
+            rows=[json.loads(b) for b, in c.execute("SELECT body FROM mio_market ORDER BY score DESC,last_seen DESC LIMIT 2500")]
             from .context import terms
             interest=terms(state["brief"])
-            # Recent popularity gets a modest boost; historical material is still discoverable.
-            def geek(x):
-                return bool(re.search(r"GitHub|Hacker News|V2EX|开发者|MCP|SDK|内核|编译器",x["source"]+" "+x["title"],re.I))
-            def ranking(x):
-                recent=x.get("marketPeriod")==day()
-                return score(x)+(.18 if recent else 0)+min(.12,.02*len(interest & terms(x["title"]+" "+x.get("category",""))))-(.20 if geek(x) else 0)
-            rows.sort(key=ranking,reverse=True)
-            # At most six from one platform and four specialist items per 20 if alternatives exist.
-            from collections import Counter
-            pending=list(rows);rows=[]
-            while pending:
-                counts=Counter();specialist=0;batch=[]
-                for x in pending:
-                    g=source_group(x)
-                    if counts[g]>=6 or (geek(x) and specialist>=4):continue
-                    batch.append(x);counts[g]+=1;specialist+=int(geek(x))
-                    if len(batch)==20:break
-                if len(batch)<20:
-                    ids={x["key"] for x in batch}
-                    batch.extend([x for x in pending if x["key"] not in ids][:20-len(batch)])
-                ids={x["key"] for x in batch}
-                rows.extend(batch);pending=[x for x in pending if x["key"] not in ids]
+            liked=terms(" ".join(t+" "+cat for t,cat in c.execute("SELECT title,category FROM mio_feedback WHERE uid=? AND vote='like' ORDER BY updated DESC LIMIT 20",(uid,))))
+            rows=[x for x in rows if votes.get(x["key"])!="hide"]
+            rows=mio_quality.select(rows,source_group,now,interest,liked)
         seen=set();out=[]
-        for x in rows:
+        for x in mio_quality.dedup([x for x in rows if votes.get(x["key"])!="hide"]):
             k=x["key"]
-            if k in seen or votes.get(k)=="hide":continue
-            seen.add(k);out.append({**x,"vote":votes.get(k,"")})
+            if k in seen:continue
+            seen.add(k);out.append({**x,"vote":votes.get(k,""),"topic":mio_quality.topic(x),"evidenceKind":mio_quality.evidence(x)})
         shown=out[(page-1)*20:page*20]
         c.executemany("INSERT INTO mio_articles VALUES(?,?,?,?) ON CONFLICT(uid,id) DO UPDATE SET body=excluded.body,updated=excluded.updated",[(uid,x["key"],json.dumps(x,ensure_ascii=False),int(time.time()*1000)) for x in shown])
         c.execute("DELETE FROM mio_articles WHERE uid=? AND id NOT IN (SELECT id FROM mio_articles WHERE uid=? ORDER BY updated DESC LIMIT 1000)",(uid,uid))
-    return {"items":shown,"total":len(out),"selection":"editorial" if kind=="featured" else "market","updating":not out and LOCK.locked()}
+    return {"items":shown,"total":len(out),"evidenceTotal":sum(mio_quality.evidence(x)!="unverified" for x in out),"selection":"editorial" if kind=="featured" else "market","updating":not out and LOCK.locked()}
 def schedule(store):
     if not enabled() or LOCK.locked():return
     with store.db() as c:
