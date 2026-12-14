@@ -222,3 +222,23 @@ test("May controls MIO preferences through model-selected tools and updates the 
  await page.getByRole("button",{name:"信息偏好"}).click();
  await expect(page.getByRole("textbox",{name:"我的信息偏好"})).toHaveValue("关注开源项目和设计");
 });
+
+test("Memo uses compact brand header and expandable search across tabs",async({page})=>{
+ await page.goto("http://may.test:4182/may-ai/");
+ await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();
+ const memo=page.getByRole("region",{name:"Memo",exact:true});
+ await expect(memo.locator("header .product-brand")).toHaveText("Memo");
+ await expect(memo.getByRole("textbox",{name:"搜索记录"})).toHaveCount(0);
+ await memo.getByRole("button",{name:"搜索",exact:true}).click();
+ const search=memo.getByRole("textbox",{name:"搜索记录"});
+ await expect(search).toBeVisible();await expect(search).toBeFocused();
+ await search.fill("不存在的记录");await expect(memo.getByText("没有匹配的笔记")).toBeVisible();
+ await memo.getByRole("button",{name:"关闭搜索"}).click();
+ await expect(search).toHaveCount(0);
+ await memo.getByRole("button",{name:"回顾",exact:true}).click();
+ await memo.getByRole("button",{name:"搜索",exact:true}).click();
+ const review=memo.getByRole("textbox",{name:"搜索回顾"});await expect(review).toBeFocused();
+ await review.fill("测试");await page.keyboard.press("Escape");
+ await expect(review).toHaveCount(0);await expect(memo.getByRole("region",{name:"对话时间线"})).toBeVisible();
+});
