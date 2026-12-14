@@ -263,6 +263,18 @@ def serve(store,uid,kind,page):
             rows=daily+[{**x,"archiveDay":"历史精选"} for x in mio_quality.select(historical,source_group,now,mode="featured")]
         else:
             rows=[json.loads(b) for b, in c.execute("SELECT body FROM mio_market ORDER BY score DESC,last_seen DESC LIMIT 2500")]
+            # Discover is also the recommendation feed. Include retained daily
+            # selections even after their live candidates have aged out.
+            present={x["key"]:x for x in rows}
+            for stamp,body in c.execute("SELECT day,body FROM mio_market_daily ORDER BY day DESC,score DESC LIMIT 500"):
+                archived=json.loads(body)
+                key=archived["key"]
+                if key in present:
+                    present[key].setdefault("archiveDay",stamp)
+                else:
+                    archived["archiveDay"]=stamp
+                    present[key]=archived
+                    rows.append(archived)
             from .context import terms
             interest=terms(state["brief"])
             liked=terms(" ".join(t+" "+cat for t,cat in c.execute("SELECT title,category FROM mio_feedback WHERE uid=? AND vote='like' ORDER BY updated DESC LIMIT 20",(uid,))))
