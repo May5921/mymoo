@@ -9,10 +9,12 @@ from .core import NoRedirect
 LOCK=threading.Lock()
 EDITOR_LOCK=threading.Lock()
 BOARD_SPECS=[
+ ("chinanews","中新热榜","https://www.chinanews.com.cn/"),
  ("baidu","百度热搜","https://top.baidu.com/board?tab=realtime"),
  ("weibo","微博热搜","https://weibo.com/ajax/side/hotSearch"),
  ("zhihu","知乎热榜","https://www.zhihu.com/api/v3/feed/topstory/hot-lists/total?limit=20"),
  ("bilibili","B站热门视频","https://api.bilibili.com/x/web-interface/ranking/v2?rid=0&type=all"),
+ ("appstore","App Store 免费榜","https://rss.marketingtools.apple.com/api/v2/cn/apps/top-free/25/apps.json"),
  ("steam","Steam 热销","https://store.steampowered.com/api/featuredcategories?cc=cn&l=schinese"),
  ("douyin","抖音热搜",""),
  ("douban","豆瓣电影热门榜","https://movie.douban.com/chart"),
@@ -37,7 +39,40 @@ def item(title,url,source,summary="",cover="",metric=""):
         "source":source,"summary":feed_sources.plain(str(summary or ""))[:600],"publishedAt":"",
         "category":"热榜","cover":mio.safe_url(cover),"metric":str(metric or "")[:60]}
 
+def parse_chinanews(raw,label):
+    """Extract only the publisher's own visible hot-list section, never arbitrary links."""
+    from html.parser import HTMLParser
+    from urllib.parse import urljoin,urlsplit
+    start=re.search(r">\s*中新热榜\s*<",raw)
+    if not start:raise ValueError("chinanews hot-list heading missing")
+    rest=raw[start.end():]
+    end=re.search(r">\s*热门图片\s*<",rest)
+    if not end or end.start()>100000:raise ValueError("chinanews hot-list boundary missing")
+    class HotLinks(HTMLParser):
+        def __init__(self):super().__init__();self.rows=[];self.link=None
+        def handle_starttag(self,tag,attrs):
+            if tag!="a":return
+            attrs=dict(attrs);url=urljoin("https://www.chinanews.com.cn/",attrs.get("href") or "")
+            try:p=urlsplit(url)
+            except ValueError:return
+            if p.hostname not in ("www.chinanews.com.cn","www.chinanews.com","chinanews.com.cn","chinanews.com"):return
+            if not re.search(r"/20\d{2}/\d{2}-\d{2}/\d+\.shtml$",p.path):return
+            self.link=(url,attrs.get("title") or "",[])
+        def handle_data(self,data):
+            if self.link:self.link[2].append(data)
+        def handle_endtag(self,tag):
+            if tag=="a" and self.link:
+                url,title,parts=self.link;self.link=None
+                title=title or "".join(parts)
+                if len(title.strip())>=5:self.rows.append(item(title,url,label))
+    parser=HotLinks();parser.feed(rest[:end.start()])
+    return parser.rows[:10]
+
 def parse_direct(key,raw,label):
+    if key=="chinanews":return parse_chinanews(raw,label)
+    if key=="appstore":
+        data=json.loads(raw)
+        return [item(x.get("name"),x.get("url"),label,x.get("artistName"),x.get("artworkUrl100")) for x in data["feed"]["results"] if isinstance(x,dict)]
     if key=="baidu":
         m=re.search(r"<!--s-data:(.*?)-->",raw,re.S)
         if not m:raise ValueError("baidu format")
