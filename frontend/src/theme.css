@@ -96,3 +96,7 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 .product-brand{display:inline-flex;align-items:center;gap:7px;min-width:0}
 .product-brand .product-caption{font-size:11px;line-height:1.3;font-weight:400;letter-spacing:0;color:var(--muted);white-space:nowrap}
 @media(max-width:340px){.product-brand{gap:5px}.product-brand .product-caption{font-size:10px}}
+
+/* MIO reading shelf: existing rows, understated contextual actions, no new primary tab. */
+.mio-shelf{min-width:0}.mio-shelf .library-filters{display:flex;gap:22px;border-bottom:1px solid var(--line)}.mio-shelf .library-filters button{position:relative;padding:11px 0;font-size:14px}.mio-shelf .library-filters button.current:after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--accent)}
+.mio-shelf-row{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}.mio-shelf-row .mio-feed-row{flex:1;min-width:0;border:0}.mio-shelf-row>.icon{flex:0 0 38px;color:var(--muted)}.mio-shelf-settings{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}.mio-shelf-settings label{display:flex;align-items:center;gap:8px}.mio-shelf-settings input{accent-color:var(--accent)}.mio-shelf-caption{padding:6px 0;font-size:12px}.mio-shelf-empty{padding:24px 0;text-align:center;line-height:1.7}.mio-header-actions button[aria-pressed="true"]{color:var(--accent)}
