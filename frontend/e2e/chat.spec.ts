@@ -347,8 +347,11 @@ test("Memo pins and filters notes, imports text without AI",async({page})=>{
  await page.route("**/api/records**",route=>{const path=new URL(route.request().url()).pathname;if(path.endsWith("/save")){const p=route.request().postDataJSON(),item={...p,id:p.id||"note"+(items.length+1),revision:(p.revision??-1)+1,updated:Date.now()};items=[item,...items.filter(x=>x.id!==item.id)];return route.fulfill({json:item})}return route.fulfill({json:{items}})});
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"记录",exact:true}).click();
  await page.getByRole("button",{name:/旧笔记/}).click();
+ await page.locator(".memo-note-more summary").click();
  await page.getByRole("button",{name:"置顶",exact:true}).click();
+ await page.locator(".memo-note-more summary").click();
  await expect(page.getByRole("button",{name:"取消置顶",exact:true})).toBeVisible();
+ await page.locator(".memo-note-more summary").click();
  await page.getByRole("button",{name:"返回",exact:true}).click();
  await page.getByRole("button",{name:"学习",exact:true}).click();
  await expect(page.getByRole("button",{name:/旧笔记/})).toBeVisible();
