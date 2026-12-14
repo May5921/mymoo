@@ -184,4 +184,7 @@ def serve(store,uid,kind,page):
     return {"items":shown,"total":len(out),"selection":"editorial" if kind=="featured" else "market","updating":not out and LOCK.locked()}
 def schedule(store):
     if not enabled() or LOCK.locked():return
+    with store.db() as c:
+        tables(c);tick=c.execute("SELECT tick FROM mio_market_state WHERE name='live'").fetchone()
+    if tick and time.time()-tick[0]<600:return
     threading.Thread(target=collect,args=(store,),daemon=True,name="mio-market").start()
