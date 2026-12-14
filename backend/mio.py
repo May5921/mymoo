@@ -33,7 +33,7 @@ def bridge_feed(stream,page):
         data=json.loads(body)
         if not isinstance(data,dict) or not isinstance(data.get("items"),list):raise ValueError("invalid feed")
         items=[clean(x) for x in data["items"][:50] if isinstance(x,dict)]
-        return {"items":[x for x in items if x and x["id"]],"total":max(0,min(2000,int(data.get("total",0))))}
+        return {"items":[x for x in items if x and x["id"] and x["sourceUrl"]],"total":max(0,min(2000,int(data.get("total",0))))}
     except (OSError,ValueError,TypeError) as exc:
         raise Unavailable("MIO 信息源暂时无法连接，请稍后重试。") from exc
 
@@ -152,6 +152,9 @@ def local_rank(brief,items,liked,hidden):
 
 def personalized(store,uid,kind,page,row=None,refresh=False,charge=None):
     if kind not in ("today","discover") or not 1<=page<=100:raise ValueError("无效信息流")
+    if refresh:
+        from . import feed_sources
+        feed_sources.request_refresh()
     state=preferences(store,uid)
     votes=state["votes"]
     def visible(items):
@@ -163,7 +166,8 @@ def personalized(store,uid,kind,page,row=None,refresh=False,charge=None):
         return result
     if not state["brief"]:
         data=feed(kind,page)
-        return {**data,"items":visible(data["items"]),"selection":"source"}
+        shown=visible(data["items"])
+        return {**data,"items":shown,"selection":"source","empty_reason":"no_match" if data["items"] and not shown else "no_source_items" if not data["items"] else ""}
     if page!=1:return {"items":[],"total":0,"selection":"personal"}
     day=datetime.now(timezone.utc).date().isoformat()
     def cache():
