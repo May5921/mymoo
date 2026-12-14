@@ -9,10 +9,11 @@ from .core import NoRedirect
 
 LOCK=threading.Lock()
 DEFAULT_SOURCES=(
+    "https://www.nasa.gov/feed/",
+    "https://simonwillison.net/atom/everything/",
     "https://news.ycombinator.com/rss",
-    "https://feeds.bbci.co.uk/news/world/rss.xml",
+    "https://feeds.bbci.co.uk/news/rss.xml",
     "https://www.theguardian.com/lifeandstyle/rss",
-    "https://www.npr.org/rss/rss.php?id=1001",
     "https://sspai.com/feed",
     "https://www.solidot.org/index.rss",
     "https://www.theverge.com/rss/index.xml",
@@ -83,21 +84,32 @@ def request_refresh():
     # Coalesce repeated refresh taps across clients, without discarding good cached data.
     with LOCK:
         if time.monotonic()-CACHE["time"]>=60:CACHE["time"]=0
+    from . import mio_live
+    mio_live.request_refresh()
 
 def feed(stream,page):
     if stream not in ("today","discover") or not 1<=page<=100:raise ValueError("无效信息流")
     urls=configured_urls()
-    if not urls:raise OSError("RSS 信息源已关闭")
+    if not urls and not os.getenv("MAY_MIO_PUBLIC_SOURCES")=="1":raise OSError("RSS 信息源已关闭")
     config=json.dumps(urls)
     with LOCK:
         if CACHE["config"]!=config or not CACHE["time"] or time.monotonic()-CACHE["time"]>(600 if CACHE["items"] else 60):
             previous=CACHE.get("groups",{}) if CACHE["config"]==config else {}
             with ThreadPoolExecutor(max_workers=7) as pool:results=list(pool.map(read,urls))
             groups={url:(result if result is not None else previous.get(url,[])) for url,result in zip(urls,results)}
-            if all(x is None for x in results) and not any(groups.values()):raise OSError("RSS 信息源不可用")
+            if all(x is None for x in results) and not any(groups.values()) and os.getenv("MAY_MIO_PUBLIC_SOURCES","1")!="1":raise OSError("RSS 信息源不可用")
             items={x["sourceUrl"]:x for group in groups.values() for x in group}
             CACHE.update(config=config,time=time.monotonic(),groups=groups,items=sorted(items.values(),key=lambda x:x["publishedAt"],reverse=True))
         items=list(CACHE["items"])
+    from . import mio_live
+    # An explicit custom RSS list remains an operator override unless explicitly enabled.
+    if os.getenv("MAY_MIO_PUBLIC_SOURCES","1" if not os.getenv("MAY_MIO_RSS","").strip() else "0")=="1":
+        social=mio_live.collect()
+        combined={}
+        for i in range(max(len(items),len(social))):
+            for group in (social,items):
+                if i<len(group):combined.setdefault(group[i]["sourceUrl"],group[i])
+        items=list(combined.values())
     if stream=="today":
         now=datetime.now(timezone.utc);cutoff=(now-timedelta(hours=24)).isoformat()
         items=[x for x in items if cutoff<=x["publishedAt"]<=now.isoformat()]
