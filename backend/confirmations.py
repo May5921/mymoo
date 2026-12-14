@@ -1,6 +1,6 @@
 """One-use, account-scoped confirmation for May-initiated data mutations."""
 import secrets, time, json, re
-from . import records, memo_assistant, system_tools, mio
+from . import records, memo_assistant, system_tools, mio, watch
 from .storage import Conflict
 
 TTL=600
@@ -27,7 +27,10 @@ def propose(store,uid,kind,payload,known=None,observed=None,*,thread_id=None,mes
     elif kind=="system":
         data=system_tools.validate(payload);name,a=data["name"],data["args"]
         if name not in system_tools.WRITE:raise ValueError("只接受写入工具")
-        if name=="mio.preferences.set":
+        if name=="watch.create":
+            if not watch.enabled() or not watch.search.search_ready():raise ValueError("持续关注尚未配置搜索服务")
+            label="开始持续关注";preview={"目标":a["title"],"公开检索词":a["query"],"检查频率":{"6h":"每6小时","daily":"每天","weekly":"每周"}[a["interval"]],"说明":"服务器定期检查新来源，在 May 内显示。检索词将发送至配置的搜索服务。可随时暂停。"}
+        elif name=="mio.preferences.set":
             current=mio.preferences(store,uid)
             if observed.get("mio_revision")!=a["revision"] or current["revision"]!=a["revision"]:raise ValueError("请先读取最新兴趣偏好")
             label="修改 MIO 兴趣";preview={"修改前":current["brief"],"修改后":a["brief"]}

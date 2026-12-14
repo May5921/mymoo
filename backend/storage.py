@@ -52,7 +52,7 @@ def validate_threads(threads):
                 xs=m["systemActions"]
                 if m["role"]!="assistant" or not isinstance(xs,list) or len(xs)>6:raise ValueError("无效操作回执")
                 for x in xs:
-                    if not isinstance(x,dict) or x.get("target") not in ("mio","record") or not isinstance(x.get("label"),str) or not 1<=len(x["label"])<=200 or (x["target"]=="record" and (not isinstance(x.get("id"),str) or not re.fullmatch(r"[a-f0-9]{32}",x["id"]))):raise ValueError("无效操作回执")
+                    if not isinstance(x,dict) or x.get("target") not in ("mio","record","watch") or not isinstance(x.get("label"),str) or not 1<=len(x["label"])<=200 or (x["target"]=="record" and (not isinstance(x.get("id"),str) or not re.fullmatch(r"[a-f0-9]{32}",x["id"]))):raise ValueError("无效操作回执")
             if "memoSaved" in m:
                 x=m["memoSaved"]
                 if m["role"]!="assistant" or not isinstance(x,dict) or not isinstance(x.get("id"),str) or not re.fullmatch(r"[a-f0-9]{32}",x["id"]) or not isinstance(x.get("title"),str) or len(x["title"])>160 or type(x.get("revision")) is not int or x["revision"]<0:raise ValueError("无效笔记引用")
@@ -106,6 +106,10 @@ class Store:
             CREATE TABLE IF NOT EXISTS mio_digest(uid TEXT NOT NULL REFERENCES accounts(id), stream TEXT NOT NULL, day TEXT NOT NULL, rev INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(uid,stream));
             CREATE TABLE IF NOT EXISTS preferences(uid TEXT PRIMARY KEY REFERENCES accounts(id), memory_enabled INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE IF NOT EXISTS quota(uid TEXT NOT NULL REFERENCES accounts(id), day INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(uid,day));
+            CREATE TABLE IF NOT EXISTS watch_tasks(uid TEXT NOT NULL REFERENCES accounts(id),id TEXT NOT NULL,title TEXT NOT NULL,query TEXT NOT NULL,interval TEXT NOT NULL,active INTEGER NOT NULL,next_due INTEGER NOT NULL,last_checked INTEGER NOT NULL DEFAULT 0,status TEXT NOT NULL DEFAULT 'waiting',rev INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(uid,id));
+            CREATE INDEX IF NOT EXISTS watch_due ON watch_tasks(active,next_due);
+            CREATE TABLE IF NOT EXISTS watch_seen(uid TEXT NOT NULL,task_id TEXT NOT NULL,key TEXT NOT NULL,PRIMARY KEY(uid,task_id,key));
+            CREATE TABLE IF NOT EXISTS watch_events(uid TEXT NOT NULL,id TEXT NOT NULL,task_id TEXT NOT NULL,created INTEGER NOT NULL,kind TEXT NOT NULL,body TEXT NOT NULL,read INTEGER NOT NULL,PRIMARY KEY(uid,id));
             """)
             from .asset_search import initialize
             initialize(c)

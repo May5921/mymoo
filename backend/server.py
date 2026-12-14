@@ -2,7 +2,7 @@
 import hmac, json, os, threading, mimetypes, logging, time, gzip, re
 from http.cookies import SimpleCookie, CookieError
 from .storage import Store, Conflict
-from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets, memo_assistant, tools, asset_search, review, system_tools, confirmations, agent_runtime
+from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets, memo_assistant, tools, asset_search, review, system_tools, confirmations, agent_runtime, watch
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, quote
@@ -110,6 +110,7 @@ class Handler(BaseHTTPRequestHandler):
                 except (ValueError,TypeError):return self.json(400,{"error":"无效信息流请求"})
             if path=="/api/confirmations/pending":
                 return self.json(200,{"items":confirmations.pending(STORE,user["id"])})
+            if path=="/api/watch":return self.json(200,watch.listing(STORE,user["id"]))
             if path=="/api/records":
                 return self.json(200,{"items":records.listing(STORE,user["id"])})
             if path=="/api/assets":
@@ -203,6 +204,9 @@ class Handler(BaseHTTPRequestHandler):
             except Conflict as exc:return self.json(409,{"error":str(exc)})
             except mio.Unavailable as exc:return self.json(503,{"error":str(exc)})
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+        if path=="/api/watch/change":
+            try:return self.json(200,watch.change(STORE,user["id"],self.payload(4096)))
+            except (ValueError,TypeError):return self.json(400,{"error":"关注操作无效或达到上限"})
         if path=="/api/records/receipt":
             try:return self.json(200,records.receipt(STORE,user["id"],self.payload(4096).get("token")))
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)})
@@ -479,8 +483,8 @@ def main():
     port=int(os.getenv("MAY_PORT","8765"))
     if os.getenv("MAY_MIO_WORKER","1")=="1":
         from . import mio_public
-        import threading
         threading.Thread(target=mio_public.run_worker,args=(STORE,DEFAULT_MODEL),daemon=True,name="mio-public").start()
+    if watch.enabled():threading.Thread(target=watch.run_worker,args=(STORE,),daemon=True,name="may-watch").start()
     print("May listening on %s:%s"%(host,port),flush=True)
     ThreadingHTTPServer((host,port),Handler).serve_forever()
 
