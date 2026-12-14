@@ -146,7 +146,10 @@ def topic_candidates(focus):
     # Two requests per refresh are a network budget, not a limit on stored interests.
     from . import search
     if not focus or not search.search_ready():return []
-    queries=[x["topic"]+" 学习资料 优质文章" for x in focus[:2]]
+    # Always search the newest focus, rotate the remaining ones across refresh windows.
+    selected=focus[:1]
+    if len(focus)>1:selected=selected+[focus[1+(int(time.time())//600)%(len(focus)-1)]]
+    queries=[x["topic"]+" 优质文章 资料" for x in selected]
     rows=search.search_web_queries(queries)
     out=[]
     for r in rows:
