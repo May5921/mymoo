@@ -260,3 +260,24 @@ test("Memo uses compact brand header and expandable search across tabs",async({p
  await review.fill("测试");await page.keyboard.press("Escape");
  await expect(review).toHaveCount(0);await expect(memo.getByRole("region",{name:"对话时间线"})).toBeVisible();
 });
+
+test("Memo tabs divide the width equally and share a moving indicator",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.goto("http://may.test:4182/may-ai/");
+ await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();
+ const memo=page.getByRole("region",{name:"Memo",exact:true}),tabs=memo.locator(".memo-tabs");
+ await expect(tabs).toBeVisible();
+ const sizes=await tabs.getByRole("button").evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().width));
+ expect(sizes.length).toBe(3);expect(Math.max(...sizes)-Math.min(...sizes)).toBeLessThan(1);
+ await tabs.getByRole("button",{name:"计划",exact:true}).click();
+ await expect(tabs).toHaveClass(/memo-tab-plan/);
+ await tabs.getByRole("button",{name:"回顾",exact:true}).click();
+ await expect(tabs).toHaveClass(/memo-tab-review/);
+ await expect(memo.getByRole("region",{name:"对话时间线"})).toBeVisible();
+ await tabs.getByRole("button",{name:"笔记",exact:true}).click();
+ await memo.getByRole("button",{name:"新建笔记",exact:true}).click();
+ await expect(memo.getByRole("textbox",{name:"笔记正文"})).toBeVisible();
+ await memo.getByRole("button",{name:"返回",exact:true}).click();
+ await expect(tabs).toBeVisible();
+});
