@@ -258,6 +258,7 @@ test("MIO native back returns from article to board to May",async({page})=>{
  const items=Array.from({length:7},(_,i)=>({id:String(i),title:"榜单条目 "+(i+1),summary:"真实测试摘要",sourceUrl:"https://example.org/"+i,source:"测试榜单",publishedAt:"",category:"热榜",cover:""}));
  await page.route("**/api/mio/**",r=>r.fulfill({json:{total:items.length,items,boards:[{id:"test",title:"测试榜单",items,updated:1,status:"live"}],brief:"",revision:0,votes:{}}}));
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ await page.getByRole("button",{name:"今日热榜",exact:true}).click();
  await page.getByRole("button",{name:"测试榜单 更多"}).click();
  await page.getByRole("button",{name:/榜单条目 6/}).click();
  
@@ -269,6 +270,7 @@ test("MIO native back returns from article to board to May",async({page})=>{
 test("MIO does not disguise a legacy feed as a public leaderboard",async({page})=>{
  await page.route("**/api/mio/**",r=>r.fulfill({json:{total:1,items:[{id:"old",title:"旧版资讯"}]}}));
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ await page.getByRole("button",{name:"今日热榜",exact:true}).click();
  await expect(page.getByRole("alert")).toContainText("旧版信息流接口");
  await expect(page.getByText("旧版资讯",{exact:true})).toHaveCount(0);
 });
@@ -287,6 +289,7 @@ test("MIO compact overview and cached refresh keep content visible",async({page}
    return r.fulfill({json:{total:16,items:[...a,...b],boards:[{id:"a",title:"A 榜",items:a,updated:Date.now()/1000,status:"live"},{id:"b",title:"B 榜",items:b,updated:Date.now()/1000,status:"stale"}]}});
  });
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ await page.getByRole("button",{name:"今日热榜",exact:true}).click();
  const grid=page.locator(".mio-board-grid");
  await expect(grid.locator(".mio-board")).toHaveCount(2);
  await expect(grid.locator(".mio-rank-item")).toHaveCount(6);
@@ -381,9 +384,12 @@ test("core module tabs stay on the main screen, auxiliary tools only in brand dr
  for(const name of ["笔记","计划","回顾"])await expect(memo.getByRole("button",{name,exact:true})).toHaveCount(0);
  await memo.getByRole("button",{name:"关闭功能菜单"}).click();
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
- for(const name of ["今日","发现","推荐"])await expect(page.getByRole("button",{name,exact:true})).toBeVisible();
+ for(const name of ["今日热榜","发现"])await expect(page.getByRole("button",{name,exact:true})).toBeVisible();
+ await expect(page.locator(".mio-tabs button")).toHaveCount(2);
+ await expect(page.getByRole("button",{name:"发现",exact:true})).toHaveAttribute("aria-pressed","true");
+ await expect(page.getByRole("button",{name:"推荐",exact:true})).toHaveCount(0);
  await page.getByRole("button",{name:"MIO 功能菜单",exact:true}).click();
  const mio=page.getByRole("dialog",{name:"MIO 功能菜单"});
  await expect(mio.getByRole("button",{name:"我的阅读",exact:true})).toBeVisible();
- for(const name of ["今日","发现","推荐"])await expect(mio.getByRole("button",{name,exact:true})).toHaveCount(0);
+ for(const name of ["今日热榜","发现","推荐"])await expect(mio.getByRole("button",{name,exact:true})).toHaveCount(0);
 });
