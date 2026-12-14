@@ -16,7 +16,10 @@ def load(store,uid,kind,page,row=None,refresh=False,charge=None):
     if kind in ("today","featured"):
         from . import mio_public
         return mio_public.public_feed(store,uid,kind,page,row,refresh,nonblocking=True)
+    from . import mio_interests
     state=mio.preferences(store,uid);rev=state["revision"];key=(uid,rev,page)
+    if page>1 or not any(mio_interests.profile(state)[i] for i in (0,1,3)):
+        return mio_interests.curate({"items":[]},state)
     now=int(time.time())
     with store.db() as c:
         tables(c)
@@ -32,7 +35,7 @@ def load(store,uid,kind,page,row=None,refresh=False,charge=None):
                     with store.db() as c:
                         tables(c)
                         c.execute("INSERT INTO mio_delivery VALUES(?,?,?,?,?,?) ON CONFLICT(uid,rev,page) DO UPDATE SET attempted=excluded.attempted",(*key,json.dumps(data,ensure_ascii=False),hit[1] if hit else 0,now))
-                    result=mio.personalized(store,uid,kind,page,row,refresh,charge)
+                    result=mio.personalized(store,uid,kind,page,None,refresh,charge)
                     if mio.preferences(store,uid)["revision"]!=rev:return
                     with store.db() as c:
                         c.execute("UPDATE mio_delivery SET body=?,updated=? WHERE uid=? AND rev=? AND page=?",(json.dumps(result,ensure_ascii=False),int(time.time()),*key))
@@ -46,4 +49,4 @@ def load(store,uid,kind,page,row=None,refresh=False,charge=None):
     # Apply current feedback even while the cached ranking is being refreshed.
     votes=state["votes"]
     items=[{**x,"vote":votes.get(x.get("key"),"")} for x in data.get("items",[]) if votes.get(x.get("key"))!="hide"]
-    return {**data,"items":items,"updating":pending,"stale":bool(items and (pending or now-(hit[1] if hit else 0)>=600))}
+    return mio_interests.curate({**data,"items":items,"updating":pending,"stale":bool(items and (pending or now-(hit[1] if hit else 0)>=600))},state)
