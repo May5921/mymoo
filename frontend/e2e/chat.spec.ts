@@ -50,7 +50,7 @@ test("rename and archive history",async({page})=>{
  await input.fill("历史管理测试");
  await page.getByRole("button",{name:"发送",exact:true}).click();
  await expect(page.getByRole("button",{name:"复制代码"})).toBeVisible();
- const menu=page.locator("button").filter({has:page.locator("svg.lucide-menu")});
+ const menu=page.getByRole("button",{name:"历史对话",exact:true});
  if(await menu.isVisible())await menu.click();
  await page.getByRole("button",{name:"对话操作 历史管理测试",exact:true}).click();
  await page.getByRole("button",{name:"重命名",exact:true}).click();
@@ -90,7 +90,7 @@ test("malformed history is not silently overwritten",async({page})=>{
 test("failed entry bundle keeps visible startup shell",async({page})=>{
  await page.route("**/src/main.tsx*",route=>route.abort());
  await page.reload();
- await expect(page.getByText("前端资源加载失败",{exact:false})).toBeVisible();
+ await expect(page.getByText("加载失败，请重试。",{exact:true})).toBeVisible();
  await expect(page.locator("#may-splash")).toHaveCount(0);
 });
 
@@ -172,7 +172,7 @@ test("primary destinations preserve draft and reuse a historical attachment",asy
 test("records supports note creation, completion and calendar selection",async({page})=>{
  let items:any[]=[];await page.route("**/api/records**",route=>{const path=new URL(route.request().url()).pathname;if(path.endsWith("/save")){const p=route.request().postDataJSON(),item={...p,id:p.id||String(items.length+1),revision:(p.revision??-1)+1,updated:Date.now()};items=[item,...items.filter(x=>x.id!==item.id)];return route.fulfill({json:item})}return route.fulfill({json:{items}})});
  await page.getByRole("navigation",{name:"主导航"}).getByRole("button",{name:"Memo",exact:true}).click();
- await expect(page.getByText("还没有匹配的笔记")).toBeVisible();await page.getByRole("button",{name:"新建笔记"}).click();await page.getByRole("textbox",{name:"笔记正文"}).fill("测试笔记");await page.getByRole("textbox",{name:"标题"}).fill("笔记标题");await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.getByText("笔记标题",{exact:true})).toBeVisible();
+ await expect(page.getByText("还没有笔记",{exact:true})).toBeVisible();await page.getByRole("button",{name:"新建笔记"}).click();await page.getByRole("textbox",{name:"笔记正文"}).fill("测试笔记");await page.getByRole("textbox",{name:"标题"}).fill("笔记标题");await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.getByText("笔记标题",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"计划",exact:true}).click();await page.getByRole("button",{name:"新建计划"}).click();await page.getByRole("button",{name:"新建待办"}).click();await page.getByRole("textbox",{name:"标题"}).fill("测试任务");await page.getByRole("button",{name:"保存",exact:true}).click();await page.getByRole("button",{name:"完成待办 测试任务"}).click();await expect(page.getByText("已完成",{exact:false}).last()).toBeVisible();
  await page.getByRole("button",{name:"新建计划"}).click();await page.getByRole("button",{name:"新建日程"}).click();await page.getByRole("textbox",{name:"标题"}).fill("测试日程");await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.getByText("测试日程",{exact:true})).toBeVisible();
 });
@@ -224,6 +224,6 @@ test("Memo review summarizes each conversation once and opens original conversat
  await input.fill("同一会话的第二个问题");await page.getByRole("button",{name:"发送",exact:true}).click();await expect(page.locator(".markdown").last()).toContainText("回答");
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();await page.getByRole("button",{name:"回顾",exact:true}).click();
  const timeline=page.getByRole("region",{name:"对话时间线"});await expect(timeline.locator(".review-entry")).toHaveCount(1);await expect(timeline.getByRole("button",{name:/回顾验收问题/})).toContainText("回答");
- await timeline.getByRole("textbox",{name:"搜索回顾"}).fill("不存在关键词");await expect(timeline).toContainText("没有匹配的回顾");await timeline.getByRole("textbox",{name:"搜索回顾"}).fill("回顾验收问题");
+ await page.getByRole("region",{name:"Memo",exact:true}).getByRole("button",{name:"搜索",exact:true}).click();const search=page.getByRole("textbox",{name:"搜索回顾"});await search.fill("不存在关键词");await expect(timeline).toContainText("没有匹配的回顾");await search.fill("回顾验收问题");
  await timeline.getByRole("button",{name:/回顾验收问题/}).click();await expect(page.locator(".user-bubble").first()).toContainText("回顾验收问题");
 });
