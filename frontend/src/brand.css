@@ -184,7 +184,8 @@
 .memo-tabs,.mio-tabs{position:relative;gap:0;--tab-count:3;--tab-index:0}
 .memo-tabs.memo-tab-plan{--tab-index:1}
 .memo-tabs.memo-tab-review{--tab-index:2}
-.mio-tabs{--tab-count:2}
+.mio-tabs{--tab-count:3}
+.mio-tabs.mio-tab-featured{--tab-index:2}
 .mio-tabs.mio-tab-discover{--tab-index:1}
 .records-screen .memo-tabs button,.mio-screen .mio-tabs button{flex:1 1 0;min-width:0;border-bottom-color:transparent;transition:color .18s}
 .memo-tabs:after,.mio-tabs:after{content:"";position:absolute;bottom:0;left:0;width:calc(100% / var(--tab-count));height:2px;background:var(--blue);transform:translateX(calc(var(--tab-index) * 100%));transition:transform .26s cubic-bezier(.2,0,0,1);pointer-events:none}
@@ -247,3 +248,33 @@
 .records-screen .note-paper .note-read-title:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 .records-screen .note-paper .record-actions{position:sticky;bottom:0;background:#fff;padding:8px 0 max(6px,env(safe-area-inset-bottom));margin-top:auto;gap:8px;z-index:1;flex:none}
 .records-screen .note-paper .record-actions .text-link{font-size:13px;min-height:44px;white-space:nowrap;padding:8px 4px}
+
+/* Public MIO rankings: compact within each group, space between groups. */
+.mio-board-date{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted);padding:12px 0 6px}
+.mio-board{padding:16px 0 14px;border-bottom:1px solid var(--line)}
+.mio-board:last-child{border-bottom:0}
+.mio-board-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:7px}
+.mio-board-title{margin:0;font-size:18px;font-weight:650;line-height:1.35}
+.mio-board-more{display:flex;align-items:center;gap:3px;font-size:13px;color:var(--muted);min-height:32px;padding:3px 0}
+.mio-board-status{font-size:12px;color:var(--muted);margin:6px 0}
+.mio-ranking{margin:0;padding:0;list-style:none}
+.mio-rank-item{list-style:none}
+.mio-rank-row{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;min-height:36px;padding:8px 0;line-height:1.45}
+.mio-rank-number{font-size:13px;font-variant-numeric:tabular-nums;min-width:20px;color:var(--muted)}
+.mio-rank-number.top{font-weight:650;color:var(--accent)}
+.mio-rank-row b{font-size:14px;font-weight:450;flex:1;min-width:0;overflow-wrap:anywhere}
+.mio-rank-row svg{flex:none;margin-top:3px;color:var(--muted)}
+.mio-rank-row[aria-expanded=true] b{font-weight:600}
+.mio-rank-expanded{padding:4px 18px 12px 30px;font-size:14px;line-height:1.65;animation:mioReveal .18s ease-out}
+.mio-rank-expanded small{font-size:12px;color:var(--muted)}
+.mio-rank-expanded p{margin:6px 0}
+.mio-rank-actions{display:flex;align-items:center;gap:18px}
+.mio-rank-actions .text-link{display:inline-flex;align-items:center;gap:4px;padding:6px 0;font-size:13px}
+.mio-board-toolbar-title{font-size:19px}
+.mio-archive-date{font-size:15px;font-weight:650;margin:20px 0 4px}
+.mio-tab-featured~.mio-article-wrap .mio-feed-row p{-webkit-line-clamp:3}
+.mio-reading-label{font-size:12px;color:var(--muted);margin:12px 0 0}
+.mio-reader .mio-actions .outline{background:transparent;border:0;padding:8px 0}
+.mio-empty-actions{display:flex;justify-content:center;gap:14px}
+@keyframes mioReveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.mio-rank-expanded{animation:none}}
