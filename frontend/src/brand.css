@@ -119,3 +119,15 @@
 .may-working path{stroke-dasharray:245;animation:mayWorking 1.2s cubic-bezier(.2,0,0,1) infinite}
 @media(prefers-reduced-motion:reduce){.may-working path{animation:none;stroke-dasharray:none;opacity:1}}
 .messages .assistant-label .may-processing-time{font-size:12px;font-weight:400;color:var(--muted);margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Memo: content-width tabs and compact, self-contained timeline timestamps. */
+.records-screen .library-filters{justify-content:flex-start;gap:24px;margin:0 0 8px}
+.records-screen .library-filters button{flex:0 0 auto;min-width:44px;padding:6px 2px 7px;font-size:14px;line-height:20px}
+.records-screen .review-timeline{padding-top:2px}
+.records-screen .review-day+.review-day{margin-top:7px}
+.records-screen .review-timeline .review-entry{padding:8px 0 14px;min-height:0;gap:11px}
+.records-screen .review-timeline .review-entry:before{top:17px;bottom:-8px}
+.records-screen .review-text{gap:4px}
+.records-screen .review-text small{font-variant-numeric:tabular-nums}
+.records-screen .review-text p{line-height:1.55}
+.records-screen .review-link{gap:4px}
