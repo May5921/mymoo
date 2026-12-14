@@ -275,11 +275,9 @@ def serve(store,uid,kind,page):
                     archived["archiveDay"]=stamp
                     present[key]=archived
                     rows.append(archived)
-            from .context import terms
-            interest=terms(state["brief"])
-            liked=terms(" ".join(t+" "+cat for t,cat in c.execute("SELECT title,category FROM mio_feedback WHERE uid=? AND vote='like' ORDER BY updated DESC LIMIT 20",(uid,))))
+            from . import mio_interests
             rows=[x for x in rows if votes.get(x["key"])!="hide"]
-            rows=mio_quality.select(rows,source_group,now,interest,liked)
+            rows=mio_interests.select(rows,state,source_group,now)
         seen=set();out=[]
         for x in mio_quality.dedup([x for x in rows if votes.get(x["key"])!="hide"]):
             k=x["key"]
@@ -288,7 +286,7 @@ def serve(store,uid,kind,page):
         shown=out[(page-1)*20:page*20]
         c.executemany("INSERT INTO mio_articles VALUES(?,?,?,?) ON CONFLICT(uid,id) DO UPDATE SET body=excluded.body,updated=excluded.updated",[(uid,x["key"],json.dumps(x,ensure_ascii=False),int(time.time()*1000)) for x in shown])
         c.execute("DELETE FROM mio_articles WHERE uid=? AND id NOT IN (SELECT id FROM mio_articles WHERE uid=? ORDER BY updated DESC LIMIT 1000)",(uid,uid))
-    return {"items":shown,"total":len(out),"evidenceTotal":sum(mio_quality.evidence(x)!="unverified" for x in out),"selection":"editorial" if kind=="featured" else "market","updating":not out and LOCK.locked()}
+    return {"items":shown,"total":len(out),"evidenceTotal":sum(mio_quality.evidence(x)!="unverified" for x in out),"selection":"editorial" if kind=="featured" else "personal","empty_reason":("no_match" if state["brief"] or state["mayTopics"] or state["memoTopics"] else "no_interests") if kind=="discover" and not out else "","updating":kind=="featured" and not out and LOCK.locked()}
 def schedule(store):
     if not enabled() or LOCK.locked():return
     with store.db() as c:
