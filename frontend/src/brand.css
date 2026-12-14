@@ -135,19 +135,23 @@
 /* Memo home uses the same brand-first header as MIO. Search is a transient surface. */
 .records-screen>header .product-brand{gap:7px}
 .records-screen>header .product-brand b{font-size:18px;font-weight:600;letter-spacing:-.4px}
-.memo-header-actions{display:flex;align-items:center;gap:2px;flex:none}
-.memo-search-panel{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .2s cubic-bezier(.2,0,0,1),opacity .16s ease,visibility 0s .2s}
-.memo-search-panel.is-open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .2s cubic-bezier(.2,0,0,1),opacity .16s ease,visibility 0s}
-.memo-search-inner{min-height:0;overflow:hidden}
-.records-screen .memo-search-field{margin:0 0 8px;padding:3px 0;gap:8px;min-height:36px;border-bottom:1px solid var(--line)}
-.records-screen .memo-search-field:focus-within{border-bottom-color:var(--blue)}
-.records-screen .memo-search-field input{flex:1;min-width:0;padding:6px 0;font-size:15px;line-height:20px}
-.records-screen .memo-search-field .icon{width:28px;height:28px}
-@media(max-width:700px){.records-screen .memo-search-field input{font-size:16px}}
-@media(prefers-reduced-motion:reduce){.memo-search-panel,.memo-search-panel.is-open{transition:none}}
+/* Shared-element search: the original search icon travels with the expanding container. */
+.records-screen>header.memo-home-header{padding:0 16px}
+.memo-header-morph{position:relative;flex:1;min-width:0;height:48px;display:flex;align-items:center}
+.memo-header-brand{transition:opacity .12s ease,transform .22s cubic-bezier(.2,0,0,1);transform-origin:left center}
+.memo-header-morph.is-open .memo-header-brand{opacity:0;transform:translateX(-6px);pointer-events:none}
+.memo-morph-search{position:absolute;right:0;top:0;width:48px;height:48px;display:flex;align-items:center;gap:0;overflow:hidden;border-radius:28px;background:transparent;transition:width .28s cubic-bezier(.2,0,0,1),background-color .22s ease}
+.memo-header-morph.is-open .memo-morph-search{width:100%;background:#f0f2f5}
+.records-screen .memo-morph-toggle,.records-screen .memo-morph-close{width:48px;height:48px;flex:0 0 48px;padding:0;color:#444950}
+.memo-morph-input{width:0;min-width:0;flex:1 1 0;border:0;background:transparent;outline:none;font:inherit;font-size:16px;line-height:24px;padding:0;opacity:0;pointer-events:none;transition:opacity .12s ease}
+.memo-header-morph.is-open .memo-morph-input{opacity:1;pointer-events:auto;transition:opacity .16s ease .1s}
+.records-screen .memo-morph-close{opacity:0;pointer-events:none;transition:opacity .12s ease}
+.records-screen .memo-header-morph.is-open .memo-morph-close{opacity:1;pointer-events:auto;transition:opacity .16s ease .1s}
+.memo-morph-input:focus-visible{outline:none}
+.memo-morph-search:has(:focus-visible){outline:2px solid var(--blue);outline-offset:-2px}
+@media(prefers-reduced-motion:reduce){.memo-header-brand,.memo-morph-search,.memo-morph-input,.records-screen .memo-morph-close{transition:none!important}}
 
 /* Material 3: primary action floats above navigation, search remains a top app bar action. */
-.records-screen .memo-header-actions .icon{width:48px;height:48px}
 .records-screen .memo-fab-anchor{position:relative;flex:0 0 0;align-self:center;width:100%;max-width:1024px;z-index:3;pointer-events:none}
 .records-screen .memo-fab{position:absolute;right:24px;bottom:16px;display:grid;place-items:center;width:56px;height:56px;border:0;border-radius:16px;background:#d3e3fd;color:#041e49;box-shadow:0 2px 6px #00000026,0 1px 2px #00000020;pointer-events:auto;transition:background-color .18s ease,box-shadow .18s ease,transform .18s cubic-bezier(.2,0,0,1)}
 .records-screen .memo-fab:hover:not(:disabled){background:#c4d8f7;box-shadow:0 4px 8px #00000026,0 2px 3px #00000020}
