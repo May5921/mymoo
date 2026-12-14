@@ -96,6 +96,8 @@ class Store:
             CREATE TABLE IF NOT EXISTS artifacts(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, language TEXT NOT NULL, rev INTEGER NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(uid,id));
             CREATE TABLE IF NOT EXISTS personal_records(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, day TEXT NOT NULL, start_time TEXT NOT NULL, end_time TEXT NOT NULL, done INTEGER NOT NULL, origin TEXT NOT NULL, rev INTEGER NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(uid,id));
             CREATE TABLE IF NOT EXISTS record_receipts(uid TEXT NOT NULL REFERENCES accounts(id), token TEXT NOT NULL, record_id TEXT NOT NULL, PRIMARY KEY(uid,token));
+            CREATE TABLE IF NOT EXISTS agent_approvals(uid TEXT NOT NULL REFERENCES accounts(id), token TEXT NOT NULL, state TEXT NOT NULL, expires INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(uid,token));
+            CREATE INDEX IF NOT EXISTS agent_approvals_expiry ON agent_approvals(expires);
             CREATE TABLE IF NOT EXISTS memory(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(uid,id));
             CREATE TABLE IF NOT EXISTS mio_articles(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, body TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(uid,id));
             CREATE TABLE IF NOT EXISTS mio_preferences(uid TEXT PRIMARY KEY REFERENCES accounts(id), brief TEXT NOT NULL, rev INTEGER NOT NULL);
