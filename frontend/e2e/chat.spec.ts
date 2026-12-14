@@ -184,7 +184,7 @@ test("three original brand destinations and MIO to May and Memo",async({page})=>
  await expect(nav.getByRole("button")).toHaveCount(3);for(const [i,name] of ["Memo","May","MIO"].entries())await expect(nav.getByRole("button").nth(i)).toHaveAccessibleName(name);await expect(nav.getByRole("button",{name:"May",exact:true})).toHaveAttribute("aria-current","page");
  await page.route("**/api/records/save",route=>route.fulfill({json:{...route.request().postDataJSON(),id:"saved",revision:0,updated:1}}));
  await page.getByRole("textbox",{name:"消息",exact:true}).fill("原有草稿");
- await nav.getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:/测试资讯/}).click();await page.getByRole("button",{name:"站内阅读",exact:true}).click();await page.getByRole("button",{name:"问 May"}).click();await expect(page.locator(".user-bubble")).toContainText("测试资讯");
+ await nav.getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:/测试资讯/}).click();await page.getByRole("button",{name:"问 May"}).click();await expect(page.locator(".user-bubble")).toContainText("测试资讯");
  await expect(page.getByRole("button",{name:"返回 MIO",exact:true})).toBeVisible();await page.getByRole("button",{name:"返回 MIO",exact:true}).click();
  await expect(page.getByRole("heading",{name:"测试资讯"})).toBeVisible();await page.getByRole("button",{name:"保存到 Memo"}).click();await expect(page.getByRole("button",{name:/已保存 · 查看笔记/})).toBeVisible();await page.getByRole("button",{name:/已保存 · 查看笔记/}).click();await expect(page.getByRole("button",{name:"编辑标题"})).toHaveText("测试资讯");await page.getByRole("button",{name:"编辑标题"}).click();await expect(page.getByRole("textbox",{name:"标题"})).toHaveValue("测试资讯");
 });
@@ -260,7 +260,7 @@ test("MIO native back returns from article to board to May",async({page})=>{
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
  await page.getByRole("button",{name:"测试榜单 更多"}).click();
  await page.getByRole("button",{name:/榜单条目 6/}).click();
- await page.getByRole("button",{name:"站内阅读",exact:true}).click();
+ 
  await expect(page.locator(".mio-reader h1")).toHaveText("榜单条目 6");
  await page.goBack();await expect(page.getByRole("button",{name:"返回榜单"})).toBeVisible();
  await page.goBack();await expect(page.getByRole("button",{name:"测试榜单 更多"})).toBeVisible();
@@ -271,4 +271,35 @@ test("MIO does not disguise a legacy feed as a public leaderboard",async({page})
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
  await expect(page.getByRole("alert")).toContainText("旧版信息流接口");
  await expect(page.getByText("旧版资讯",{exact:true})).toHaveCount(0);
+});
+
+
+test("MIO compact overview and cached refresh keep content visible",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});
+ const make=(id:string)=>Array.from({length:8},(_,i)=>({id:id+i,title:id+" 条目 "+(i+1),summary:"摘要",sourceUrl:"https://example.org/"+id+i,source:id,publishedAt:"",category:"热榜",cover:""}));
+ const a=make("A"),b=make("B");
+ let hold=false;let release:()=>void=()=>{};const gate=new Promise<void>(resolve=>release=resolve);
+ await page.route("**/api/mio/**",async r=>{
+   const p=new URL(r.request().url()).pathname;
+   if(p.endsWith("/preferences"))return r.fulfill({json:{brief:"",revision:0,votes:{}}});
+   if(p.endsWith("/discover/1"))return r.fulfill({json:{total:1,items:[a[0]],selection:"source"}});
+   if(hold)await gate;
+   return r.fulfill({json:{total:16,items:[...a,...b],boards:[{id:"a",title:"A 榜",items:a,updated:Date.now()/1000,status:"live"},{id:"b",title:"B 榜",items:b,updated:Date.now()/1000,status:"live"}]}});
+ });
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ const grid=page.locator(".mio-board-grid");
+ await expect(grid.locator(".mio-board")).toHaveCount(2);
+ await expect(grid.locator(".mio-rank-item")).toHaveCount(6);
+ expect(await grid.evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(" ").length)).toBe(2);
+ await grid.getByRole("button",{name:/A 条目 1/}).click();await expect(page.locator(".mio-reader h1")).toHaveText("A 条目 1");
+ await page.getByRole("button",{name:"返回信息流"}).click();
+ await grid.getByRole("button",{name:"A 榜 更多"}).click();await expect(page.locator(".mio-board-full .mio-rank-item")).toHaveCount(8);
+ await page.locator(".mio-board-switch").getByRole("button",{name:"B 榜",exact:true}).click();
+ await expect(page.locator(".mio-board-full")).toContainText("B 条目 8");
+ await page.getByRole("button",{name:"返回榜单"}).click();
+ hold=true;
+ await page.getByRole("button",{name:"刷新信息流"}).click();
+ await expect(grid.locator(".mio-rank-item")).toHaveCount(6);
+ release();
+ await expect(page.getByRole("button",{name:"刷新信息流"})).toBeEnabled();
 });
