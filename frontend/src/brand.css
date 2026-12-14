@@ -121,8 +121,8 @@
 .messages .assistant-label .may-processing-time{font-size:12px;font-weight:400;color:var(--muted);margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* Memo: content-width tabs and compact, self-contained timeline timestamps. */
-.records-screen .library-filters{justify-content:flex-start;gap:24px;margin:0 0 8px}
-.records-screen .library-filters button{flex:0 0 auto;min-width:44px;padding:6px 2px 7px;font-size:14px;line-height:20px}
+.records-screen .library-filters{justify-content:stretch;gap:0;margin:0 0 8px}
+.records-screen .library-filters button{flex:1 1 0;min-width:0;padding:6px 2px 7px;font-size:14px;line-height:20px}
 .records-screen .review-timeline{padding-top:2px}
 .records-screen .review-timeline .review-entry{padding:8px 0 14px;min-height:0;gap:11px}
 .records-screen .review-timeline .review-entry:before{top:18px;bottom:-18px}
@@ -177,3 +177,29 @@
 }
 @media(min-width:701px){.app>main>header .may-brand-menu{display:none}}
 @media(prefers-reduced-motion:reduce){.app>main>header .may-brand-menu{transition:none}}
+
+/* Material motion: equal-width destinations and a single traveling indicator. */
+.primary-nav button{position:relative}
+.primary-nav-icon{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.memo-tabs,.mio-tabs{position:relative;gap:0;--tab-count:3;--tab-index:0}
+.memo-tabs.memo-tab-plan{--tab-index:1}
+.memo-tabs.memo-tab-review{--tab-index:2}
+.mio-tabs{--tab-count:2}
+.mio-tabs.mio-tab-discover{--tab-index:1}
+.records-screen .memo-tabs button,.mio-screen .mio-tabs button{flex:1 1 0;min-width:0;border-bottom-color:transparent;transition:color .18s}
+.memo-tabs:after,.mio-tabs:after{content:"";position:absolute;bottom:0;left:0;width:calc(100% / var(--tab-count));height:2px;background:var(--blue);transform:translateX(calc(var(--tab-index) * 100%));transition:transform .26s cubic-bezier(.2,0,0,1);pointer-events:none}
+.memo-tab-content{min-width:0;animation:mayContentIn .16s ease-out both}
+@keyframes mayContentIn{from{opacity:.65}to{opacity:1}}
+/* Native snapshots match explicit elements only; underlying screens gently crossfade. */
+::view-transition-group(may-nav),::view-transition-group(may-brand),::view-transition-group(may-title),::view-transition-group(may-cover),::view-transition-group(may-container){animation-duration:.28s;animation-timing-function:cubic-bezier(.2,0,0,1)}
+::view-transition-group(root){animation-duration:.18s}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+::view-transition-old(may-container),::view-transition-new(may-container){border-radius:16px;overflow:clip}
+::view-transition-new(may-container){animation-duration:.24s}
+.may-shared-motion .sidebar,.may-shared-motion .primary-nav-indicator{transition:none!important}
+.may-shared-motion .may-brand-menu .may-mark path{animation:none!important;stroke-dasharray:none!important}
+.may-shared-motion .record-editor,.may-shared-motion .memo-tab-content{animation:none!important}
+@media(prefers-reduced-motion:reduce){
+ .memo-tabs:after,.mio-tabs:after,.records-screen .memo-tabs button,.mio-screen .mio-tabs button{transition:none}
+ .memo-tab-content{animation:none}
+}
