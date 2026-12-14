@@ -178,8 +178,14 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/api/logout":
             STORE.revoke(self.token())
             return self.json(200,{"ok":True},self.cookie(""))
+        if path=="/api/memory/compact":
+            if not SLOTS.acquire(blocking=False):return self.json(429,{"error":"并发已满，请稍后再试"})
+            try:return self.json(200,memory.propose_compaction(STORE,user["id"],DEFAULT_MODEL,lambda:STORE.charge(user["id"],DAILY_LIMIT)))
+            except (ValueError,TypeError,ModelError) as exc:return self.json(400,{"error":str(exc)[:200]})
+            finally:SLOTS.release()
         if path=="/api/memory":
-            try:return self.json(200,memory.change(STORE,user["id"],self.payload(8192)))
+            try:return self.json(200,memory.change(STORE,user["id"],self.payload(131072)))
+            except Conflict as exc:return self.json(409,{"error":str(exc)})
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path in ("/api/mio/preferences","/api/mio/feedback","/api/mio/refresh","/api/mio/focus"):
             try:
