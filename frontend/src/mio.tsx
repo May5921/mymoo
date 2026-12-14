@@ -25,6 +25,7 @@ export function Mio({api,nav,ask,save,disabled,visible,close,openSaved,changeVer
  const [savedArticles,setSavedArticles]=useState<Record<string,RecordSeed>>({}),[savingArticle,setSavingArticle]=useState(false);
  const [boards,setBoards]=useState<Board[]>([]),[fullBoard,setFullBoard]=useState<string|null>(null);
  const snapshots=useRef<Partial<Record<Stream,FeedSnapshot>>>({});
+ const seenVisible=useRef(visible);
  const currentBoard=boards.find(b=>b.id===fullBoard),boardTop=useRef(0),overviewTop=useRef(0);
  const articleBoard=useRef<string|null>(null);
  const articleLock=useRef(false),contentRef=useRef<HTMLDivElement>(null),feedTop=useRef(0);
@@ -55,7 +56,7 @@ export function Mio({api,nav,ask,save,disabled,visible,close,openSaved,changeVer
    const prev=snapshots.current[kind];const incoming=response.items as MioItem[];
    const pending=!!response.updating||(kind==="today"&&response.boards?.some((b:Board)=>b.status==="loading"));
    // A pending empty page must not wipe already displayed content.
-   const nextItems=p===1?(pending&&!incoming.length&&prev?.items.length?prev.items:incoming):[...(prev?.items||[]),...incoming.filter(x=>!prev?.items.some(o=>o.id===x.id))];
+   const nextItems=p===1?(pending&&!incoming.length&&prev?.items.length&&kind!=="today"?prev.items:incoming):[...(prev?.items||[]),...incoming.filter(x=>!prev?.items.some(o=>o.id===x.id))];
    const next:FeedSnapshot={items:nextItems,boards:Array.isArray(response.boards)?response.boards:[],total:pending&&prev?Math.max(response.total||0,prev.total):response.total||0,selection:response.selection||"source",stale:!!response.stale,emptyReason:response.empty_reason||"",page:pending&&p>1?(prev?.page||1):p,at:Date.now()};
    snapshots.current[kind]=next;applySnapshot(next);setUpdating(pending);
    if(pending)pollTimer.current=setTimeout(()=>{if(token===serial.current)void load(kind,p)},2000);
@@ -63,9 +64,9 @@ export function Mio({api,nav,ask,save,disabled,visible,close,openSaved,changeVer
   finally{if(token===serial.current)setLoading(false)}
  }
  useEffect(()=>{void load(stream);return()=>{serial.current++;if(pollTimer.current){clearTimeout(pollTimer.current);pollTimer.current=null}}},[stream]);
- useEffect(()=>{if(visible&&snapshots.current[stream]&&Date.now()-snapshots.current[stream]!.at>60000)void load(stream)},[visible]);
+ useEffect(()=>{if(!visible)return;const first=!seenVisible.current;seenVisible.current=true;if(first|| (snapshots.current[stream]&&Date.now()-snapshots.current[stream]!.at>60000))void load(stream)},[visible]);
  useEffect(()=>{if(!visible||lastChange.current===changeVersion)return;lastChange.current=changeVersion;setUndo(null);setSavedArticles({});delete snapshots.current.discover;let live=true;api("mio/preferences").then(x=>{if(!live||typeof x.brief!=="string")return;setBrief(x.brief);prefReady.current=true;setPreferencesReady(true);if(stream==="discover")setSelected(old=>old&&x.votes?.[old.key||""]==="hide"?null:old?{...old,vote:x.votes?.[old.key||""]||""}:null)}).catch(()=>{});void load(stream);return()=>{live=false}},[visible,changeVersion]);
- function changeStream(kind:Stream){if(stream===kind)return;setFullBoard(null);const cached=snapshots.current[kind];if(cached)applySnapshot(cached);else{setItems([]);setBoards([]);setSelection("");setTotal(0);setEmptyReason("");setPage(1)}setLoading(true);feedTop.current=0;setStream(kind);if(contentRef.current)contentRef.current.scrollTop=0}
+ function changeStream(kind:Stream){if(stream===kind)return;setFullBoard(null);const cached=snapshots.current[kind];if(cached)applySnapshot(cached);else{setItems([]);setBoards([]);setSelection("");setTotal(0);setEmptyReason("");setPage(1)}setUpdating(false);setLoading(true);feedTop.current=0;setStream(kind);if(contentRef.current)contentRef.current.scrollTop=0}
  function boardRows(board:Board,full=false){
   return <section className={"mio-board"+(full?" mio-board-full":" mio-board-preview")} key={board.id} data-board-id={board.id}>
    {!full&&<button className="mio-board-head mio-board-open" onClick={()=>openBoard(board,true)} aria-label={board.title+" 更多"}><h2 className="mio-board-title">{board.title}</h2><ChevronRight size={15}/></button>}
