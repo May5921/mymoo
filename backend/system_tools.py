@@ -11,7 +11,7 @@ May 可以自主调用下列系统工具，不需要用户使用特定关键词�
 读取工具：
 - memo.read {query: 查询内容}：查询笔记、待办、日程及真实 ID/revision。
 - memo.get {id: 记录ID}：读取具体记录正文。
-- mio.read {stream: today 或 discover}：获取真实信息流，附来源及文章 key。
+- mio.read {stream: today（公共榜单）、discover（个人推荐）或 featured（公共精选）}：获取真实信息流，附来源及文章 key。
 - mio.preferences {}：读取当前兴趣描述和 revision。
 - assets.search {query: 搜索词}：搜索个人空间。
 - assets.read {kind: chat/work/file,id: 对象ID}：读取对应内容。
@@ -20,7 +20,7 @@ May 可以自主调用下列系统工具，不需要用户使用特定关键词�
 写入提案工具（仅准备确认弹窗，不直接执行）：只有用户要求改变推荐、明确表达兴趣调整、要求收藏/隐藏/刷新时才调用；不要把一般问题误当成偏好指令。
 - mio.preferences.set {brief: 合并原兴趣后的完整描述,revision: 当前版本}：必须先读取偏好，保留用户没有要求改变的兴趣。不清空全部偏好。
 - mio.feedback {key: 真实文章key,vote: like/hide/clear}：仅操作实际文章。
-- mio.refresh {stream: today 或 discover}：重新生成所选信息流。
+- mio.refresh {stream: today（公共榜单）、discover（个人推荐）或 featured（公共精选）}：重新生成所选信息流。
 - mio.save {key: 真实文章key}：保存文章及真实来源至 Memo。
 - memo.delete {id: 真实记录ID,revision: 当前版本}：先读取目标，等待用户确认删除。
 Memo 新建笔记可用 memo.capture；计划和记录修改使用 record 确认草稿。所有写入必须等待用户确认；批量清空、账户及部署设置不支持。不要擅自修改权限。
@@ -39,7 +39,7 @@ def validate(v):
         if k not in a:continue
         if not isinstance(a[k],str) or not a[k].strip() or len(a[k])>({"brief":1200,"query":300,"id":100}.get(k,64)):raise ValueError("invalid argument")
     if "key" in a and not re.fullmatch(r"[a-f0-9]{64}",a["key"]):raise ValueError("invalid article key")
-    if "stream" in a and a["stream"] not in ("today","discover"):raise ValueError("invalid stream")
+    if "stream" in a and a["stream"] not in ("today","discover","featured"):raise ValueError("invalid stream")
     if "vote" in a and a["vote"] not in ("like","hide","clear"):raise ValueError("invalid vote")
     if "kind" in a and a["kind"] not in ("chat","work","file"):raise ValueError("invalid asset kind")
     if "revision" in a and (type(a["revision"]) is not int or a["revision"]<0):raise ValueError("invalid revision")
@@ -65,7 +65,8 @@ def execute(store,uid,call,zone,row,charge,known,*,allow_write=False,observed=No
         event={"target":"mio","label":"已更新 MIO 信息偏好"}
     elif n in ("mio.read","mio.refresh"):
         data=mio.personalized(store,uid,a["stream"],1,row,refresh=n=="mio.refresh",charge=charge)
-        data={**data,"items":[{**x,"summary":x["summary"][:600]} for x in data["items"][:15]]}
+        data={**{k:v for k,v in data.items() if k!="boards"},"items":[{**x,"summary":x["summary"][:600]} for x in data["items"][:15]]}
+        if a["stream"]=="today":data["说明"]="公共平台榜单，按平台顺序合并，不代表全网统一排名"
         if n=="mio.refresh":event={"target":"mio","label":"已刷新 MIO 信息流"}
     elif n in ("mio.feedback","mio.save"):
         item=mio.get_article(store,uid,a["key"])
