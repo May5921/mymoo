@@ -40,12 +40,14 @@ def bridge_feed(stream,page):
 
 # Keep pagination on the same provider when the bridge is empty on page one.
 _PROVIDER={}
-def feed(stream,page):
+def feed(stream,page,additional=None):
     if stream not in ("today","discover") or not 1<=page<=100:raise ValueError("无效信息流")
     from . import feed_sources
     import time
     key=(stream,os.getenv("MAY_MIO_URL",""),os.getenv("MAY_MIO_RSS",""))
     previous=_PROVIDER.get(key)
+    if additional:
+        return feed_sources.feed(stream,page,additional)
     # Explicit opt-in prioritizes the integrated collectors, retaining bridge fallback.
     if os.getenv("MAY_MIO_PUBLIC_SOURCES")=="1" and (page==1 or not previous or previous[0]=="rss"):
         try:
@@ -116,10 +118,10 @@ def feedback(store,uid,p):
             c.execute("DELETE FROM mio_feedback WHERE uid=? AND item_id NOT IN (SELECT item_id FROM mio_feedback WHERE uid=? ORDER BY updated DESC LIMIT 300)",(uid,uid))
     return preferences(store,uid)
 
-def candidates(kind):
-    first=feed(kind,1)
+def candidates(kind,additional=None):
+    first=feed(kind,1,additional) if additional else feed(kind,1)
     if first["total"]>len(first["items"]):
-        try:extra=feed(kind,2)["items"]
+        try:extra=(feed(kind,2,additional) if additional else feed(kind,2))["items"]
         except Unavailable:extra=[]
     else:extra=[]
     out=[];seen=set();titles=set()
@@ -175,7 +177,9 @@ def personalized(store,uid,kind,page,row=None,refresh=False,charge=None):
                 c.execute("DELETE FROM mio_articles WHERE uid=? AND id NOT IN (SELECT id FROM mio_articles WHERE uid=? ORDER BY updated DESC LIMIT 1000)",(uid,uid))
         return result
     if not state["brief"]:
-        data=feed(kind,page)
+        from . import mio_tavily
+        extra=mio_tavily.cached(store)
+        data=feed(kind,page,extra) if extra else feed(kind,page)
         shown=visible(data["items"])
         return {**data,"items":shown,"selection":"source","empty_reason":"no_match" if data["items"] and not shown else "no_source_items" if not data["items"] else ""}
     if page!=1:return {"items":[],"total":0,"selection":"personal"}
@@ -194,7 +198,9 @@ def personalized(store,uid,kind,page,row=None,refresh=False,charge=None):
         with store.db() as c:
             history=c.execute("SELECT title,category,vote FROM mio_feedback WHERE uid=? ORDER BY updated DESC LIMIT 40",(uid,)).fetchall()
         liked=[a+" "+b for a,b,v in history if v=="like"];hidden=[a+" "+b for a,b,v in history if v=="hide"]
-        items=[x for x in candidates(kind) if votes.get(x["key"])!="hide"]
+        from . import mio_tavily
+        extra=mio_tavily.personal(store,state["brief"])
+        items=[x for x in (candidates(kind,extra) if extra else candidates(kind)) if votes.get(x["key"])!="hide"]
         model_ok=bool(row and (row.get("key") or row.get("allow_no_key")))
         picked=rank(row,state["brief"],items,liked,hidden) if items and model_ok and (charge is None or charge()) else None
         result={"items":picked if picked is not None else local_rank(state["brief"],items,liked,hidden),"selection":"ai" if picked is not None else "keywords","day":day,"fetched_at":time.time()}
