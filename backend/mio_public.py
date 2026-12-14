@@ -141,7 +141,8 @@ def read_board(spec):
         # Independently tested aggregate, reject an old upstream timestamp.
         attempts.append(("uapis",lambda:mio_live.hotboard(key)))
     if key=="bilibili" and mio_live.enabled():
-        attempts.insert(0,("bilibili-public",lambda:mio_live.parse("bilibili",mio_live.fetch_json(mio_live.ENDPOINTS["bilibili"])))) if not attempts else attempts.append(("bilibili-public",lambda:mio_live.read("bilibili")))
+        pos=next((i for i,(provider,_) in enumerate(attempts) if provider=="direct"),len(attempts))
+        attempts.insert(pos,("bilibili-public",lambda:mio_live.read("bilibili")))
     failures=[]
     for provider,reader in attempts:
         try:
