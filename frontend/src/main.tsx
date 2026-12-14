@@ -202,6 +202,8 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const [notice,setNotice]=useState("");
  const [configError,setConfigError]=useState("");
  const [ready,setReady]=useState(false);
+ // Warm the cheap server snapshot after chat is ready; never block initial chat.
+ useEffect(()=>{if(!ready||mioVisited)return;const timer=window.setTimeout(()=>setMioVisited(true),1200);return()=>window.clearTimeout(timer)},[ready,mioVisited]);
  const jobs=useRef(new Map<string,AbortController>());
  const [listening,setListening]=useState(false);
  const recognition=useRef<{abort:()=>void}|null>(null);
