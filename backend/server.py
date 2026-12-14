@@ -89,6 +89,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200,{"imageGeneration":bool(imagegen.config()),"webRead":bool(research.search.TAVILY_KEY)})
             if path=="/api/memory":
                 return self.json(200,memory.view(STORE,user["id"]))
+            if path=="/api/mio/library":
+                from . import mio_library
+                return self.json(200,mio_library.listing(STORE,user["id"]))
             if path=="/api/mio/preferences":
                 return self.json(200,mio.preferences(STORE,user["id"]))
             if path.startswith("/api/mio/read/"):
@@ -162,6 +165,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(200,{"ok":True},self.cookie(""))
         if path=="/api/memory":
             try:return self.json(200,memory.change(STORE,user["id"],self.payload(8192)))
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+        if path=="/api/mio/library":
+            from . import mio_library
+            try:return self.json(200,mio_library.change(STORE,user["id"],self.payload(2048)))
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path=="/api/mio/search":
             from . import mio_search
