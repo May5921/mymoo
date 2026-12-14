@@ -29,5 +29,5 @@ class ToolTests(unittest.TestCase):
             s=Store(Path(d)/"test.db");u=s.bootstrap_personal()["id"]
             article={"id":"x","title":"Test","summary":"real","sourceUrl":"https://example.org/x"}
             with patch("backend.mio.feed",return_value={"items":[article],"total":1}):
-                item=mio.personalized(s,u,"today",1)["items"][0]
+                item=mio.personalized(s,u,"discover",1)["items"][0]
             self.assertEqual(mio.get_article(s,u,item["key"])["title"],"Test")
