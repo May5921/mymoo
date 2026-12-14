@@ -1,4 +1,5 @@
 import tempfile,unittest
+from datetime import datetime,timedelta,timezone
 from pathlib import Path
 from unittest.mock import patch
 from backend.storage import Store,Conflict
@@ -14,7 +15,7 @@ class ApprovalResumeTests(unittest.TestCase):
         self.other=self.store.create("other","password-456")["id"]
 
     def test_receipt_is_account_and_message_bound(self):
-        call={"type":"system.tool","name":"watch.remind","args":{"title":"test","due":"2099-01-01T10:00:00+08:00"}}
+        call={"type":"system.tool","name":"watch.remind","args":{"title":"test","due":(datetime.now(timezone.utc)+timedelta(days=1)).isoformat()}}
         with patch("backend.confirmations.watch.enabled",return_value=True):
             p=confirmations.propose(self.store,self.uid,"system",call,thread_id="thread",message_id="message")
         with self.assertRaises(ValueError):
@@ -33,6 +34,6 @@ class ApprovalResumeTests(unittest.TestCase):
     def test_read_only_resume_cannot_propose_writes(self):
         runtime=AgentRuntime(self.store,self.uid,None,{},lambda:True,{},allow_mutations=False)
         with self.assertRaises(ValueError):
-            runtime.invoke({"type":"system.tool","name":"watch.remind","args":{"title":"test","due":"2099-01-01T10:00:00+08:00"}})
+            runtime.invoke({"type":"system.tool","name":"watch.remind","args":{"title":"test","due":(datetime.now(timezone.utc)+timedelta(days=1)).isoformat()}})
 
 if __name__=="__main__":unittest.main()
