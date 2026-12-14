@@ -46,6 +46,13 @@ def feed(stream,page):
     import time
     key=(stream,os.getenv("MAY_MIO_URL",""),os.getenv("MAY_MIO_RSS",""))
     previous=_PROVIDER.get(key)
+    # Explicit opt-in prioritizes the integrated collectors, retaining bridge fallback.
+    if os.getenv("MAY_MIO_PUBLIC_SOURCES")=="1" and (page==1 or not previous or previous[0]=="rss"):
+        try:
+            local=feed_sources.feed(stream,page)
+            if local["items"] or (page>1 and previous and previous[0]=="rss"):
+                _PROVIDER[key]=("rss",time.monotonic());return local
+        except (ValueError,OSError):pass
     bridge=None;bridge_error=None
     if page==1 or not previous or previous[1]<time.monotonic()-600 or previous[0]=="bridge":
         try:
