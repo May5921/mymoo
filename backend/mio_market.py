@@ -7,7 +7,7 @@ from . import mio,mio_live
 LOG=logging.getLogger("may.mio.market")
 LOCK=threading.Lock()
 CST=timezone(timedelta(hours=8))
-def enabled():return os.getenv("MAY_MIO_MARKET","1")=="1" and mio_live.enabled()
+def enabled():return os.getenv("MAY_MIO_MARKET","1" if os.getenv("MAY_MIO_PUBLIC_SOURCES")=="1" else "0")=="1" and mio_live.enabled()
 def day():return datetime.now(CST).date().isoformat()
 def tables(c):
     c.execute("CREATE TABLE IF NOT EXISTS mio_market(id TEXT PRIMARY KEY,body TEXT NOT NULL,source TEXT NOT NULL,score REAL NOT NULL,first_seen INTEGER NOT NULL,last_seen INTEGER NOT NULL)")
@@ -102,6 +102,45 @@ def claim(store,name,seconds):
         now=int(time.time())
         if row and now-row[0]<seconds:return False
         c.execute("INSERT OR REPLACE INTO mio_market_state VALUES(?,?)",(name,now));return True
+def public_archive_rows(data,platform,stamp):
+    specs={"sspai":("少数派","生活与实用",r"https://sspai\.com/post/\d+"),"36kr":("36氪","商业与社会",r"https://36kr\.com/p/\d+"),"bilibili":("B站","视频",r"https://b23\.tv/(BV[0-9A-Za-z]{10})")}
+    if platform not in specs or not isinstance(data,list):return []
+    label,category,pattern=specs[platform];rows=[]
+    for raw in data[:100]:
+        if not isinstance(raw,dict):continue
+        url=raw.get("url","")
+        match=re.fullmatch(pattern,url) if isinstance(url,str) else None
+        if not match:continue
+        if platform=="bilibili":url="https://www.bilibili.com/video/"+match[1]
+        y=mio_live.make(raw.get("title"),url,label,"","","", "")
+        if not y or not eligible(y):continue
+        if platform!="bilibili" and re.search(r"MCP|Harness|CUDA|LLM|GitHub|编译器|内核|量化模型|SDK|代码框架|芯片架构|硬氪首发",y["title"],re.I):continue
+        y.update(category=category,marketEvidence="历史热门入选",marketPeriod=stamp,historicalPeriod=stamp,archiveCount=1,archiveDates=[stamp],sourceArchive="https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/"+platform+"/"+stamp+".json")
+        rows.append(y)
+        if len(rows)>=24:break
+    return rows
+
+def backfill_public_archives(store):
+    # Only fixed public archives. Each run samples up to three dates; keep a persisted cursor.
+    if not claim(store,"public_archive_fetch",21600):return
+    from concurrent.futures import ThreadPoolExecutor
+    with store.db() as c:
+        hit=c.execute("SELECT tick FROM mio_market_state WHERE name='public_archive_cursor'").fetchone()
+    offset=(hit[0] if hit else 1)%30 or 1
+    dates=[(datetime.now(CST).date()-timedelta(days=i)).isoformat() for i in range(offset,min(offset+3,31))]
+    tasks=[(p,d) for p in ("sspai","36kr","bilibili") for d in dates]
+    def one(task):
+        p,d=task
+        try:
+            raw=mio_live.fetch_json("https://raw.githubusercontent.com/cxyfreedom/website-hot-hub/main/raw/"+p+"/"+d+".json")
+            return public_archive_rows(raw,p,d)
+        except (OSError,ValueError,KeyError,TypeError,AttributeError):return []
+    with ThreadPoolExecutor(max_workers=3) as pool:rows=[x for group in pool.map(one,tasks) for x in group]
+    if rows:
+        put(store,rows)
+        with store.db() as c:c.execute("INSERT OR REPLACE INTO mio_market_state VALUES('public_archive_cursor',?)",((offset+3)%30 or 1,))
+        LOG.warning("MIO public archives: %d candidates from %d dates",len(rows),len(dates))
+
 def backfill(store):
     # Backfill five weekly selections at a time, across six months.
     if not claim(store,"history",21600):return
@@ -183,6 +222,7 @@ def collect(store):
                 put(store,data["items"])
                 if page*20>=data["total"]:break
         except (OSError,ValueError,mio.Unavailable):pass
+        backfill_public_archives(store)
         backfill(store)
         archive(store)
     except Exception:LOG.exception("market collection failed")
@@ -219,12 +259,27 @@ def serve(store,uid,kind,page):
             from .context import terms
             interest=terms(state["brief"])
             # Recent popularity gets a modest boost; historical material is still discoverable.
+            def geek(x):
+                return bool(re.search(r"GitHub|Hacker News|V2EX|开发者|MCP|SDK|内核|编译器",x["source"]+" "+x["title"],re.I))
             def ranking(x):
                 recent=x.get("marketPeriod")==day()
-                geek=bool(re.search(r"GitHub|Hacker News|V2EX|开发者|MCP|SDK|内核|编译器",x["source"]+" "+x["title"],re.I))
-                return score(x)+(.18 if recent else 0)+min(.12,.02*len(interest & terms(x["title"]+" "+x.get("category",""))))-(.20 if geek else 0)
+                return score(x)+(.18 if recent else 0)+min(.12,.02*len(interest & terms(x["title"]+" "+x.get("category",""))))-(.20 if geek(x) else 0)
             rows.sort(key=ranking,reverse=True)
-            rows=diverse(rows)
+            # At most six from one platform and four specialist items per 20 if alternatives exist.
+            from collections import Counter
+            pending=list(rows);rows=[]
+            while pending:
+                counts=Counter();specialist=0;batch=[]
+                for x in pending:
+                    g=source_group(x)
+                    if counts[g]>=6 or (geek(x) and specialist>=4):continue
+                    batch.append(x);counts[g]+=1;specialist+=int(geek(x))
+                    if len(batch)==20:break
+                if len(batch)<20:
+                    ids={x["key"] for x in batch}
+                    batch.extend([x for x in pending if x["key"] not in ids][:20-len(batch)])
+                ids={x["key"] for x in batch}
+                rows.extend(batch);pending=[x for x in pending if x["key"] not in ids]
         seen=set();out=[]
         for x in rows:
             k=x["key"]
