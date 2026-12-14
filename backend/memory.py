@@ -33,11 +33,13 @@ def change(store,uid,p):
         else:raise ValueError("无效操作")
     return view(store,uid)
 
-def context(store,uid,question):
-    from .context import terms
+def context(store,uid,question=None):
+    """Return the whole bounded, account-scoped memory, without relevance ranking."""
     state=view(store,uid)
     if not state["enabled"]:return []
-    q=terms(question)
-    items=state["items"]
-    items.sort(key=lambda m:len(terms(m["body"])&q),reverse=True)
-    return [m["body"] for m in items[:8]]
+    # change() already bounds this store to 50 entries of 500 characters.
+    return [m["body"] for m in state["items"]]
+
+def markdown(items):
+    """A readable snapshot; each saved entry stays a single list item."""
+    return "\n".join("- "+"\n  ".join(body.splitlines()) for body in items)

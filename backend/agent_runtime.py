@@ -1,14 +1,16 @@
 """Model-independent tool dispatch and approval boundary for one chat turn."""
-import json
-from . import confirmations, memo_assistant, system_tools
+import json,re
+from . import confirmations, memo_assistant, system_tools, search, planner
 from .storage import Conflict
 
 class AgentRuntime:
-    def __init__(self,store,uid,zone,row,charge,known,*,allow_mutations=True,allow_focus=False,thread_id=None,message_id=None):
+    def __init__(self,store,uid,zone,row,charge,known,*,allow_mutations=True,allow_focus=False,allow_memory=True,web_question=None,thread_id=None,message_id=None):
         self.store=store;self.uid=uid;self.zone=zone;self.row=row;self.charge=charge
         self.known=known;self.observed={};self.seen=set()
         self.allow_mutations=allow_mutations;self.allow_focus=allow_focus and allow_mutations
         self.thread_id=thread_id;self.message_id=message_id
+        self.allow_memory=allow_memory
+        self.web_question=web_question;self.web_used=False;self.focus_used=False
 
     def _propose(self,kind,payload):
         if not self.allow_mutations:raise ValueError("本轮禁止写入")
@@ -25,6 +27,15 @@ class AgentRuntime:
     def invoke(self,call):
         call=system_tools.validate(call)
         name=call["name"];args=call["args"]
+        if name=="memory.read" and not self.allow_memory:raise ValueError("本轮记忆已关闭")
+        if name=="web.search":
+            if self.web_question is None or self.web_used or self.focus_used:raise ValueError("本轮不允许再次联网搜索")
+            query=args["query"].strip()
+            if query not in self.web_question or planner.forbidden(self.web_question):raise ValueError("检索词必须直接来自当前用户问题，不得包含历史、记忆或工具资料")
+            if re.search(r"密码|密钥|身份证|银行卡|手机号|password|api.?key|token|https?://|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\d{11,}",query,re.I):raise ValueError("检索词可能包含私人信息，请改用公开关键词")
+            self.web_used=True
+            self.allow_focus=False
+            return search.search_web_queries([query]),None,None
         key=json.dumps(call,sort_keys=True,ensure_ascii=False)
         if key in self.seen:raise ValueError("本轮已经处理过同一工具调用")
         self.seen.add(key)
@@ -32,4 +43,5 @@ class AgentRuntime:
             proposal=self._propose("delete" if name=="memo.delete" else "system",args if name=="memo.delete" else call)
             return {"status":"pending_confirmation"},proposal,None
         data,receipt=system_tools.execute(self.store,self.uid,call,self.zone,self.row,self.charge,self.known,allow_write=False,allow_focus=self.allow_focus,observed=self.observed)
+        if name=="mio.focus":self.focus_used=True
         return data,None,receipt

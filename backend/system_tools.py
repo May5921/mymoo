@@ -2,7 +2,7 @@
 import re
 from . import mio,records,memo_assistant,asset_search,artifacts,documents,memory,watch
 from .storage import Conflict
-READ={"watch.list","memo.read","memo.get","mio.read","mio.preferences","assets.search","assets.read","review.list","memory.read"}
+READ={"watch.list","memo.read","memo.get","mio.read","mio.preferences","assets.search","assets.read","review.list","memory.read","web.search"}
 AUTO={"mio.focus"}
 WRITE={"watch.remind","watch.condition","watch.create","memo.delete","mio.preferences.set","mio.feedback","mio.refresh","mio.save"}
 PROMPT="""
@@ -34,7 +34,7 @@ def validate(v):
     name=v.get("name");a=v.get("args",{})
     if name not in READ|WRITE|AUTO or not isinstance(a,dict):raise ValueError("unknown tool")
     fields={
-      "watch.list":set(),"watch.remind":{"title","due"},"watch.condition":{"title","query","criterion","interval"},"watch.create":{"title","query","interval"},"memo.read":{"query"},"memo.get":{"id"},"mio.read":{"stream"},"mio.preferences":set(),"assets.search":{"query"},"assets.read":{"kind","id"},"review.list":set(),"memory.read":set(),
+      "watch.list":set(),"watch.remind":{"title","due"},"watch.condition":{"title","query","criterion","interval"},"watch.create":{"title","query","interval"},"memo.read":{"query"},"memo.get":{"id"},"mio.read":{"stream"},"mio.preferences":set(),"assets.search":{"query"},"assets.read":{"kind","id"},"review.list":set(),"memory.read":set(),"web.search":{"query"},
       "mio.focus":{"topic","action"},"memo.delete":{"id","revision"},"mio.preferences.set":{"brief","revision"},"mio.feedback":{"key","vote"},"mio.refresh":{"stream"},"mio.save":{"key"}
     }[name]
     if set(a)!=fields:raise ValueError("invalid tool arguments")
@@ -52,6 +52,7 @@ def validate(v):
     return {"type":"system.tool","name":name,"args":a}
 def execute(store,uid,call,zone,row,charge,known,*,allow_write=False,allow_focus=False,observed=None):
     call=validate(call);n,a=call["name"],call["args"]
+    if n=="web.search":raise ValueError("联网搜索必须经过本轮授权")
     if n=="memo.delete":raise ValueError("删除必须通过确认接口")
     if n in WRITE and not allow_write:raise ValueError("本轮不允许修改系统数据")
     if n in AUTO and not allow_focus:raise ValueError("本轮不允许自动调整近期关注")
