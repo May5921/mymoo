@@ -14,3 +14,8 @@ import("./main").catch((error:unknown)=>{
  if(message)message.textContent="加载失败，请重试。";
  document.getElementById("may-startup")?.classList.add("failed");
 });
+
+// The share worker only handles local share intents and does not cache API data.
+if("serviceWorker" in navigator && window.isSecureContext){
+ void navigator.serviceWorker.register(new URL("./sw.js",document.baseURI)).catch(error=>console.warn("May share target registration failed",error));
+}
