@@ -69,6 +69,9 @@ def put(store,rows):
                 prev=json.loads(old[0])
                 # Keep measured metrics and true publication date when a later feed omits them.
                 if prev.get("marketEvidence") and not x.get("marketEvidence"):x={**x,**prev}
+                if prev.get("marketPeriod","").startswith("第") or re.fullmatch(r"\d{4}-\d{2}",prev.get("marketPeriod","")):
+                    x["historicalPeriod"]=prev["marketPeriod"]
+                elif prev.get("historicalPeriod"):x["historicalPeriod"]=prev["historicalPeriod"]
                 elif prev.get("metricKind") and not x.get("metricKind"):
                     x={**x,**{k:prev[k] for k in ("metric","metricKind","metricValue") if k in prev}}
                 if not x.get("publishedAt") and prev.get("publishedAt"):x["publishedAt"]=prev["publishedAt"]
@@ -107,6 +110,7 @@ def collect(store):
     if not enabled() or not LOCK.acquire(blocking=False):return
     try:
         if not claim(store,"live",600):return
+        archive(store)
         boards,_=mio_public.board_state(store)
         for b in boards.values():
             if not b.get("items") or b.get("status")!="live":continue
@@ -119,11 +123,14 @@ def collect(store):
                 rows.append(y)
             put(store,rows)
         # Native popularity feeds have actual source order. Ordinary RSS/search is supplementary.
-        for i,x in enumerate(mio_live.collect()):
+        native=[];ranks={}
+        for x in mio_live.collect():
             y=dict(x)
             if y.get("source")=="B站" and str(y.get("metric","")).isdigit():metric(y,"播放",int(y["metric"]))
-            if y.get("metricKind")=="播放":y=observed(y,i+1,day(),"热门视频")
-            put(store,[y])
+            if y.get("metricKind")=="播放":
+                g=source_group(y);ranks[g]=ranks.get(g,0)+1;y=observed(y,ranks[g],day(),"热门视频")
+            native.append(y)
+        put(store,native)
         try:
             for page in range(1,5):
                 data=feed_sources.feed("discover",page,mio_tavily.cached(store))
@@ -156,7 +163,7 @@ def serve(store,uid,kind,page):
         tables(c)
         if kind=="featured":
             historical=[json.loads(b) for b, in c.execute("SELECT body FROM mio_market WHERE score>.12 ORDER BY score DESC,last_seen DESC LIMIT 1500")]
-            historical=[x for x in historical if x.get("marketEvidence") and (x.get("marketPeriod","").startswith("第") or re.fullmatch(r"\d{4}-\d{2}",x.get("marketPeriod","")))]
+            historical=[x for x in historical if x.get("marketEvidence") and (x.get("historicalPeriod") or x.get("marketPeriod","").startswith("第") or re.fullmatch(r"\d{4}-\d{2}",x.get("marketPeriod","")))]
             daily=[{**json.loads(b),"archiveDay":d} for d,b in c.execute("SELECT day,body FROM mio_market_daily ORDER BY day DESC,score DESC LIMIT 500")]
             rows=daily+[{**x,"archiveDay":"历史精选"} for x in diverse(historical)]
         else:
@@ -173,6 +180,7 @@ def serve(store,uid,kind,page):
             seen.add(k);out.append({**x,"vote":votes.get(k,"")})
         shown=out[(page-1)*20:page*20]
         c.executemany("INSERT INTO mio_articles VALUES(?,?,?,?) ON CONFLICT(uid,id) DO UPDATE SET body=excluded.body,updated=excluded.updated",[(uid,x["key"],json.dumps(x,ensure_ascii=False),int(time.time()*1000)) for x in shown])
+        c.execute("DELETE FROM mio_articles WHERE uid=? AND id NOT IN (SELECT id FROM mio_articles WHERE uid=? ORDER BY updated DESC LIMIT 1000)",(uid,uid))
     return {"items":shown,"total":len(out),"selection":"editorial" if kind=="featured" else "market","updating":not out and LOCK.locked()}
 def schedule(store):
     if not enabled() or LOCK.locked():return
