@@ -51,7 +51,7 @@ function load():Thread[]{
   try { const v=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(v)?v.filter(x=>x&&typeof x.id==="string"&&Array.isArray(x.messages)):[]; } catch{return []}
 }
 type User={id:string;username:string};
-type Snapshot={revision:number;threads:Thread[]};
+type Snapshot={revision:number;threads:Thread[];recovered?:boolean};
 async function requestApi(path:string,payload?:unknown,timeoutMs=0,account?:string){
  const controller=timeoutMs?new AbortController():undefined;
  const timer=controller?window.setTimeout(()=>controller.abort(),timeoutMs):undefined;
@@ -170,7 +170,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  }
  const openCode=useCallback((seed:WorkSeed)=>setWorkspace({seed}),[]);
  const revision=useRef(snapshot.revision);
- const saved=useRef(JSON.stringify(snapshot.threads.filter(t=>t.messages.length)));
+ const saved=useRef(snapshot.recovered?"":JSON.stringify(snapshot.threads.filter(t=>t.messages.length)));
  const saving=useRef(false);
  const blocked=useRef(false);
  const [syncTick,setSyncTick]=useState(0);
