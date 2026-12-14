@@ -10,10 +10,11 @@ class MarketTest(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         self.store=Store(Path(self.tmp.name)/"db")
         self.uid=self.store.bootstrap_personal()["id"]
-    def test_cold_start_uses_264_real_unique_archive_links(self):
+    def test_cold_start_uses_456_real_unique_archive_links(self):
         with patch.object(market.mio_live,"fetch_json",side_effect=AssertionError("no upstream needed for seed")):
             data=market.serve(self.store,self.uid,"featured",1)
-            self.assertEqual(data["total"],264)
+            with self.store.db() as c:self.assertEqual(c.execute("SELECT count(*) FROM mio_market").fetchone()[0],456)
+            self.assertGreaterEqual(data["total"],400)
             self.assertEqual(len(data["items"]),20)
             self.assertTrue(all(x.get("sourceArchive") and not x["publishedAt"] for x in data["items"]))
             self.assertTrue(all(not x.get("metricKind") for x in data["items"]))
@@ -44,5 +45,5 @@ class MarketTest(unittest.TestCase):
     def test_discovery_market_no_model_or_network(self):
         with patch.dict("os.environ",{"MAY_MIO_MARKET":"1","MAY_MIO_PUBLIC_SOURCES":"1"}),patch.object(market,"schedule"),patch.object(mio,"personalized",side_effect=AssertionError("no model")):
             a=mio_delivery.load(self.store,self.uid,"discover",1)
-            self.assertEqual(a["selection"],"market");self.assertGreaterEqual(a["total"],264)
+            self.assertEqual(a["selection"],"market");self.assertGreaterEqual(a["total"],400)
             self.assertEqual(len(a["items"]),20)
