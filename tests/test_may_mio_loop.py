@@ -20,5 +20,18 @@ class MayMioLoop(unittest.TestCase):
             self.assertIn("Full analysis",write.call_args.args[2]["body"])
             self.assertIn("https://example.org/b",write.call_args.args[2]["body"])
 
+    def test_plan(self):
+        key="b"*64
+        call={"type":"system.tool","name":"mio.plan","args":{"key":key,"title":"Evaluate research"}}
+        article={"title":"Research","sourceUrl":"https://example.org/a"}
+        with patch.object(system_tools.mio,"get_article",return_value=article), patch.object(system_tools.records,"save",return_value=({"id":"task1","title":"Evaluate research"},True)) as write:
+            with self.assertRaises(ValueError):
+                system_tools.execute(None,"user1",call,"UTC",None,None,{})
+            write.assert_not_called()
+            data,_=system_tools.execute(None,"user1",call,"UTC",None,None,{},allow_write=True)
+            self.assertEqual(data["id"],"task1")
+            self.assertEqual(write.call_args.args[2]["kind"],"task")
+            self.assertIn(article["sourceUrl"],write.call_args.args[2]["body"])
+
 if __name__=="__main__":
     unittest.main()
