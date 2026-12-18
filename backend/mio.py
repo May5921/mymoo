@@ -166,14 +166,14 @@ def local_rank(brief,items,liked,hidden):
 
 def research_articles(store,row,items,charge=None):
     """One bounded synthesis call, only public snapshot evidence."""
-    topics=[x for x in items if x.get("source")=="Last30days" and x.get("evidenceUrls") and x.get("summary")][:3]
+    topics=[x for x in items if x.get("source")=="Last30days" and x.get("evidenceUrls") and x.get("summary")]
     if not topics or not row or not (row.get("key") or row.get("allow_no_key")) or (charge is not None and not charge()):return items
     from . import mio_tavily
     payload=[]
     for i,x in enumerate(topics):
         evidence=x["summary"]
-        # At most one existing budgeted extraction per digest; never search arbitrary private text.
-        if i==0 and len(evidence)<1200:
+        # Enrich each thin topic; never search arbitrary private text.
+        if len(evidence)<1200:
             extracted=mio_tavily.extract(store,x["evidenceUrls"][0])
             if extracted and isinstance(extracted.get("body"),str):
                 evidence+="\n\nTavily 提取的第一条来源正文片段：\n"+extracted["body"][:3500]
@@ -185,11 +185,11 @@ def research_articles(store,row,items,charge=None):
         for event in it:
             if event.get("type")=="delta":
                 raw+=event["text"]
-                if len(raw)>12000:return items
+                if len(raw)>60000:return items
         data=json.loads(raw)
         if not isinstance(data,dict) or not isinstance(data.get("articles"),list):return items
         generated={}
-        for article in data["articles"][:3]:
+        for article in data["articles"][:len(topics)]:
             if not isinstance(article,dict):continue
             i=article.get("id");body=article.get("body")
             if type(i) is int and 0<=i<len(topics) and isinstance(body,str) and body.strip():
