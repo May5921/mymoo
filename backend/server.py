@@ -2,7 +2,7 @@
 import hmac, json, os, threading, mimetypes, logging, time, gzip, re
 from http.cookies import SimpleCookie, CookieError
 from .storage import Store, Conflict
-from . import images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets, memo_assistant, tools, asset_search, review, system_tools, confirmations, agent_runtime, watch, generation, checkpoints
+from . import mio_delivery, images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets, memo_assistant, tools, asset_search, review, system_tools, confirmations, agent_runtime, watch, generation, checkpoints
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, quote
@@ -94,6 +94,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200,{"imageGeneration":bool(imagegen.config()),"webRead":bool(research.search.TAVILY_KEY)})
             if path=="/api/memory":
                 return self.json(200,memory.view(STORE,user["id"]))
+            if path=="/api/mio/following":
+                from . import mio_library
+                return self.json(200,mio_library.following(STORE,user["id"]))
+            if path=="/api/mio/library":
+                from . import mio_library
+                return self.json(200,mio_library.listing(STORE,user["id"]))
             if path=="/api/mio/preferences":
                 return self.json(200,mio.preferences(STORE,user["id"]))
             if path.startswith("/api/mio/read/"):
@@ -105,13 +111,18 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/mio/"):
                 try:
                     _,_,_,stream_name,page=path.split("/")
-                    return self.json(200,mio.personalized(STORE,user["id"],stream_name,int(page),DEFAULT_MODEL,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT)))
+                    return self.json(200,mio_delivery.load(STORE,user["id"],stream_name,int(page),DEFAULT_MODEL,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT)))
                 except mio.Unavailable as exc:return self.json(503,{"error":str(exc)})
                 except (ValueError,TypeError):return self.json(400,{"error":"无效信息流请求"})
             if path=="/api/confirmations/pending":
                 return self.json(200,{"items":confirmations.pending(STORE,user["id"])})
             if path=="/api/watch/status":return self.json(200,{"unread":watch.unread_count(STORE,user["id"])})
             if path=="/api/watch":return self.json(200,watch.listing(STORE,user["id"]))
+            if path=="/api/records/completions":
+                return self.json(200,records.completions(STORE,user["id"]))
+            if path.startswith("/api/records/versions/"):
+                try:return self.json(200,records.versions(STORE,user["id"],path.rsplit("/",1)[-1]))
+                except ValueError as exc:return self.json(404,{"error":str(exc)})
             if path=="/api/records":
                 return self.json(200,{"items":records.listing(STORE,user["id"])})
             if path=="/api/assets":
@@ -187,13 +198,22 @@ class Handler(BaseHTTPRequestHandler):
             try:return self.json(200,memory.change(STORE,user["id"],self.payload(131072)))
             except Conflict as exc:return self.json(409,{"error":str(exc)})
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+        if path=="/api/mio/library":
+            from . import mio_library
+            try:return self.json(200,mio_library.change(STORE,user["id"],self.payload(2048)))
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+        if path=="/api/mio/search":
+            from . import mio_search
+            try:return self.json(200,mio_search.run(STORE,user["id"],self.payload(4096).get("query")))
+            except mio.Unavailable as exc:return self.json(503,{"error":str(exc)})
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path in ("/api/mio/preferences","/api/mio/feedback","/api/mio/refresh","/api/mio/focus"):
             try:
                 p=self.payload(8192)
                 if path.endswith("/preferences"):return self.json(200,mio.set_preferences(STORE,user["id"],p))
                 if path.endswith("/focus"):return self.json(200,mio.change_focus(STORE,user["id"],p))
                 if path.endswith("/feedback"):return self.json(200,mio.feedback(STORE,user["id"],p))
-                return self.json(200,mio.personalized(STORE,user["id"],p.get("stream"),1,DEFAULT_MODEL,refresh=True,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT)))
+                return self.json(200,mio_delivery.load(STORE,user["id"],p.get("stream"),1,DEFAULT_MODEL,refresh=True,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT)))
             except mio.Unavailable as exc:return self.json(503,{"error":str(exc)})
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path=="/api/review/summary":
@@ -217,6 +237,10 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/api/records/receipt":
             try:return self.json(200,records.receipt(STORE,user["id"],self.payload(4096).get("token")))
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)})
+        if path=="/api/records/complete":
+            try:return self.json(200,records.complete(STORE,user["id"],self.payload(2048)))
+            except Conflict as exc:return self.json(409,{"error":str(exc)})
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path in ("/api/records/save","/api/records/delete"):
             try:
                 p=self.payload(768*1024)
@@ -287,6 +311,7 @@ class Handler(BaseHTTPRequestHandler):
             except Conflict as exc:return self.json(409,{"error":str(exc)})
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path!="/api/chat":return self.json(404,{"error":"未找到接口"})
+        request_started=time.monotonic()
         try:
             p=self.payload()
             row=DEFAULT_MODEL
@@ -333,6 +358,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(429,{"error":"今日模型调用次数已达上限"})
         checkpoint=checkpoints.ReplyCheckpoint(STORE,user["id"],thread_id,message_id)
         heartbeat_stop=threading.Event();heartbeat_thread=None;write_lock=threading.Lock();disconnected=threading.Event()
+        # User opted into local learning; only explicit durable public topics, never raw chat.
+        if p.get("memory") is not False and not messages[-1].get("refs") and not messages[-1].get("files") and not messages[-1].get("images"):
+            try:
+                from . import mio_interests
+                mio_interests.observe(STORE,user["id"],question)
+            except Exception:logging.exception("MIO local interest update failed")
+        timings={"prepare_ms":round((time.monotonic()-request_started)*1000)}
+        first_delta=False;model_started=None
         try:
             self.send_response(200)
             self.send_header("Content-Type","application/x-ndjson; charset=utf-8")
@@ -341,10 +374,15 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("X-Content-Type-Options","nosniff")
             self.end_headers()
             def emit(event):
+                nonlocal first_delta
                 with write_lock:
                     if disconnected.is_set():raise BrokenPipeError("client disconnected")
                     if event.get("type")=="heartbeat" and heartbeat_stop.is_set():return
                     if event.get("type") in ("done","error"):heartbeat_stop.set()
+                    if not first_delta and event.get("type")=="delta" and event.get("text","").strip():
+                        first_delta=True
+                        timings["first_text_ms"]=round((time.monotonic()-request_started)*1000)
+                        if model_started is not None:timings["model_first_text_ms"]=round((time.monotonic()-model_started)*1000)
                     checkpoint.observe(event)
                     self.wfile.write((json.dumps(event,ensure_ascii=False)+"\n").encode())
                     self.wfile.flush()
@@ -371,7 +409,9 @@ class Handler(BaseHTTPRequestHandler):
             system+="\n当前日期："+today.isoformat()+"；当前时间："+datetime.now(ZoneInfo(zone)).isoformat(timespec="seconds")+"；时区："+zone+memo_assistant.AGENT_PROMPT+system_tools.PROMPT
             if not capture_allowed:system+="\n本轮禁止写入或提出保存草稿。"
             auto_web=mode=="auto" and search_ready() and bool(question.strip()) and not file_context and not has_refs and not any(m.get("files") or m.get("images") for m in messages)
+            search_started=time.monotonic()
             results=research.run(row,question,mode,lambda:STORE.charge(user["id"],DAILY_LIMIT),emit) if mode in ("on","research") else []
+            timings["search_ms"]=round((time.monotonic()-search_started)*1000)
             if auto_web:
                 system+="\n自动联网可用：只有需要公开时效或事实核实时，才调用 system.tool web.search，参数 {\"query\":\"当前用户问题中的原文公开关键词\"}。只允许一次，不得将记忆、历史、附件或个人信息发给搜索服务。有真实搜索结果后使用 [1] 等编号引用；无结果不得声称已联网核实。普通聊天直接回答。"
             else:system+="\n本轮不可调用 web.search。"
@@ -401,6 +441,7 @@ class Handler(BaseHTTPRequestHandler):
             emit({"type":"status","text":"正在生成"})
             try:
                 runtime=agent_runtime.AgentRuntime(STORE,user["id"],p.get("timezone"),row,lambda:STORE.charge(user["id"],DAILY_LIMIT),memo_original,allow_mutations=capture_allowed,allow_focus=focus_allowed,allow_memory=memory_allowed,web_question=question if auto_web else None,thread_id=thread_id,message_id=message_id)
+                model_started=time.monotonic();timings["before_model_ms"]=round((model_started-request_started)*1000)
                 generation.run(row,system,upstream,runtime,memo_original,question,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT),emit=emit,interactive=interactive,capture_allowed=capture_allowed,stream_fn=stream)
             except ModelError as exc:
                 emit({"type":"error","text":str(exc)})
@@ -414,11 +455,15 @@ class Handler(BaseHTTPRequestHandler):
             heartbeat_stop.set()
             if heartbeat_thread is not None:heartbeat_thread.join(timeout=2)
             checkpoint.flush()
+            timings.update(total_ms=round((time.monotonic()-request_started)*1000),search_mode=mode)
+            logging.getLogger("may.performance").info("chat_timing %s",json.dumps(timings,separators=(",",":")))
             SLOTS.release()
 
 def main():
     global STORE
     os.umask(0o077)
+    logging.basicConfig(level=logging.WARNING,format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    logging.getLogger("may.performance").setLevel(logging.INFO)
     STORE=Store(os.getenv("MAY_DB","data/may.sqlite3"))
     if SINGLE_USER:STORE.bootstrap_personal(PASSWORD)
     else:STORE.bootstrap(PASSWORD)

@@ -154,9 +154,11 @@ test("all primary pages and personal space subpages render",async({page},testInf
  await memo.getByRole("button",{name:"计划",exact:true}).click();await shot("audit-plan");
  await memo.getByRole("button",{name:"日历",exact:true}).click();await expect(memo.locator(".record-calendar")).toBeVisible();await shot("audit-calendar");
  await memo.getByRole("button",{name:"回顾",exact:true}).click();await expect(memo.getByRole("region",{name:"对话时间线"})).toBeVisible();await shot("audit-review");
+ const prefs=await page.request.post("http://127.0.0.1:4181/api/mio/preferences",{headers:{"X-May-Request":"1"},data:{brief:"开源项目",learnFromMay:false,learnFromMemo:false}});expect(prefs.ok()).toBeTruthy();
  await nav().getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:"发现",exact:true}).click();await page.getByRole("button",{name:/测试开源资讯/}).click();await shot("audit-article");
  await page.getByRole("button",{name:"返回信息流"}).click();await shot("audit-feed");
- await page.getByRole("button",{name:"信息偏好"}).click();await expect(page.getByRole("textbox",{name:"我的长期信息偏好"})).toBeVisible();await shot("audit-interest");await page.getByRole("button",{name:"返回信息流"}).click();
+ await page.getByRole("region",{name:"MIO",exact:true}).getByRole("button",{name:"搜索",exact:true}).click();await expect(page.getByRole("textbox",{name:"搜索互联网"})).toBeFocused();await shot("audit-search-expanded");await page.getByRole("button",{name:"关闭搜索",exact:true}).click();
+ await page.getByRole("button",{name:"定制兴趣",exact:true}).click();await expect(page.getByRole("textbox",{name:"我的信息偏好"})).toBeVisible();await shot("audit-interest");await page.getByRole("region",{name:"定制兴趣",exact:true}).getByRole("button",{name:"取消",exact:true}).click();await expect(page.locator(".mio-interest-panel")).toHaveCount(0);
  await nav().getByRole("button",{name:"May",exact:true}).click();
  const menu=page.getByRole("button",{name:"历史对话",exact:true});const sidebar=async()=>{if(await menu.isVisible())await menu.click()};
  await sidebar();await shot("audit-sidebar");await page.getByRole("button",{name:"搜索个人空间",exact:true}).click();await shot("audit-global-search");await page.getByRole("region",{name:"搜索个人空间"}).getByRole("button",{name:"返回",exact:true}).click();
@@ -219,8 +221,8 @@ test("May controls MIO preferences through model-selected tools and updates the 
  await expect(page.locator(".memo-saved-inline").last()).toContainText("已更新 MIO 信息偏好");
  expect((await (await page.request.get(url)).json()).brief).toBe("关注开源项目和设计");
  await page.locator(".memo-saved-inline").last().getByRole("button",{name:"查看",exact:true}).click();
- await page.getByRole("button",{name:"发现",exact:true}).click();await page.getByRole("button",{name:"信息偏好"}).click();
- await expect(page.getByRole("textbox",{name:"我的长期信息偏好"})).toHaveValue("关注开源项目和设计");
+ await page.getByRole("button",{name:"发现",exact:true}).click();await page.getByRole("button",{name:"定制兴趣",exact:true}).click();
+ await expect(page.getByRole("textbox",{name:"我的信息偏好"})).toHaveValue("关注开源项目和设计");
 });
 
 test("Memo uses compact brand header and expandable search across tabs",async({page})=>{
@@ -228,7 +230,7 @@ test("Memo uses compact brand header and expandable search across tabs",async({p
  await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();
  const memo=page.getByRole("region",{name:"Memo",exact:true});
- await expect(memo.locator("header .product-brand")).toHaveText("Memo");
+ await expect(memo.locator("header .product-brand b")).toHaveText("Memo");
  await expect(memo.locator("header").getByRole("button",{name:"搜索",exact:true})).toBeVisible();
  await expect(memo.locator("header").getByRole("button",{name:"新建笔记"})).toHaveCount(0);
  const fab=memo.getByRole("button",{name:"新建笔记"});await expect(fab).toHaveCSS("width","56px");await expect(fab).toHaveCSS("border-top-left-radius","16px");

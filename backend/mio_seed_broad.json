@@ -1,0 +1,3290 @@
+{
+  "version": "2026-12-14-v2",
+  "source": "https://github.com/cxyfreedom/website-hot-hub",
+  "sampledArchives": [
+    "raw/bilibili/2026-06-15.json",
+    "raw/bilibili/2026-07-15.json",
+    "raw/bilibili/2026-08-15.json",
+    "raw/bilibili/2026-09-15.json",
+    "raw/bilibili/2026-10-15.json",
+    "raw/bilibili/2026-11-15.json",
+    "raw/weread/2026-06-15.json",
+    "raw/weread/2026-07-15.json",
+    "raw/weread/2026-08-15.json",
+    "raw/weread/2026-09-15.json",
+    "raw/weread/2026-10-15.json",
+    "raw/weread/2026-11-15.json",
+    "raw/weread/2026-12-12.json"
+  ],
+  "failedArchives": [],
+  "items": [
+    {
+      "title": "天之下",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/4de326a0721770aa4de95f4",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-12",
+      "historicalPeriod": "2026-12-12",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-12-12",
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-12-12.json"
+    },
+    {
+      "title": "不理想的妻子（唐嫣、俞飞鸿、古力娜扎主演《此刻的生活》影视原著）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/b3032cc0813abc53eg0103a8",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-12",
+      "historicalPeriod": "2026-12-12",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-12"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-12-12.json"
+    },
+    {
+      "title": "中国菜市场（节选版）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/73632f90813abc5b7g0109e5",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-12",
+      "historicalPeriod": "2026-12-12",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-12"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-12-12.json"
+    },
+    {
+      "title": "悲惨世界（全册）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/87b32c707187836c87b1b12",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-12",
+      "historicalPeriod": "2026-12-12",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-12"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-12-12.json"
+    },
+    {
+      "title": "悲惨世界（插图珍藏版）（全5册）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/66b32a40813aba3e7g018a3f",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-12",
+      "historicalPeriod": "2026-12-12",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-12"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-12-12.json"
+    },
+    {
+      "title": "送你一颗子弹（微信读书特别版）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/3a2326105cb8723a270783d",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-12",
+      "historicalPeriod": "2026-12-12",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-12"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-12-12.json"
+    },
+    {
+      "title": "野蛮生长（微信读书特别版）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/fda32d705c9a0afda1bd01a",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-12",
+      "historicalPeriod": "2026-12-12",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-12"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-12-12.json"
+    },
+    {
+      "title": "人间旅馆",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/f9b322c0813aba1deg0130cf",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-12",
+      "historicalPeriod": "2026-12-12",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-12"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-12-12.json"
+    },
+    {
+      "title": "克拉多克太太",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/78432ff0813abb9bbg0133c0",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-12",
+      "historicalPeriod": "2026-12-12",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-12"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-12-12.json"
+    },
+    {
+      "title": "农民自杀研究",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/cb732e60813abc53cg01325a",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-12",
+      "historicalPeriod": "2026-12-12",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-12"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-12-12.json"
+    },
+    {
+      "title": "南明：大明最后的机会",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/dbe324c0813abc553g013a93",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-12",
+      "historicalPeriod": "2026-12-12",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-12"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-12-12.json"
+    },
+    {
+      "title": "嫁高门：先婚后爱X双强甜宠",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/dc232090813abc515g01772e",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-12-12",
+      "historicalPeriod": "2026-12-12",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-12-12"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-12-12.json"
+    },
+    {
+      "title": "AI未来已来：CEO、组织、个人的时代红利（微信读书特别版）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/9dc32090813abbbd7g0178b5",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-11-15.json"
+    },
+    {
+      "title": "国家命运：中国“两弹一星”的秘密历程",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/04232cc058d4f50421b7bf7",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-11-15.json"
+    },
+    {
+      "title": "戒糖：改变一生的科学饮食法",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/9e7326707234165d9e78773",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-11-15.json"
+    },
+    {
+      "title": "2030倒计时：马斯克预言AI取代人类",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/8c532500813abb4bdg019ddc",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-11-15.json"
+    },
+    {
+      "title": "二号首长（全三册）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/34c32450813abb64eg015022",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-11-15.json"
+    },
+    {
+      "title": "国公府小十娘：穿越佛系贵女×腹黑少年权臣",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/f9e32ea0813abc3acg018441",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-11-15.json"
+    },
+    {
+      "title": "夏洛的网",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/30132f6071a615df3012333",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-11-15.json"
+    },
+    {
+      "title": "她对此感到厌烦（三册合集）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/561324d0813abb5eeg019787",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-11-15.json"
+    },
+    {
+      "title": "彭德怀自述",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/97132be0813abc3aeg015224",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-11-15.json"
+    },
+    {
+      "title": "我用尽全力，过好平凡的一生（毛姆人生随笔）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/12732110813abc0f5g010fa7",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-11-15.json"
+    },
+    {
+      "title": "把日子过明白",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/a2732a40813ab7bb3g0112e7",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-11-15.json"
+    },
+    {
+      "title": "数学觉醒：学会更清晰地思考",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/bea32520813abb3f7g010cae",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-11-15.json"
+    },
+    {
+      "title": "天色已晚",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/1c432480813abb397g01954d",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-10-15",
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-10-15.json"
+    },
+    {
+      "title": "明朝那些事儿（全集）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/a57325c05c8ed3a57224187",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-10-15",
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-10-15.json"
+    },
+    {
+      "title": "唤醒自愈力：从心到身，身到心，找回全面的健康",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/11c32370813abb5b9g014486",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-10-15.json"
+    },
+    {
+      "title": "杜甫的红衣（全网活人感历史小说的神来之作）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/e4032ce0813abb77dg0137d1",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-10-15.json"
+    },
+    {
+      "title": "东宫有福",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/ffa32ec0813abad7bg015775",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-10-15.json"
+    },
+    {
+      "title": "人生由她",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/4cd329e0813abb39fg016d97",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-10-15.json"
+    },
+    {
+      "title": "天子谋（朱正廷、李兰迪主演电视剧《苏记》原著）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/deb323705d1debdeb524fc7",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-10-15.json"
+    },
+    {
+      "title": "快乐主义（果麦经典）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/aa932660813aba724g019b05",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-10-15.json"
+    },
+    {
+      "title": "我们今天的现实就是超现实",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/1d932090813abb5ddg015cb4",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-10-15.json"
+    },
+    {
+      "title": "我才不想做家务（全网剖析隐形家务最彻底的一本书！）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/800329f0813ab9643g0180bf",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-10-15.json"
+    },
+    {
+      "title": "掌控边界：如何真实地表达自己的需求和底线",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/fd232780813ab916cg0159d8",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-10-15.json"
+    },
+    {
+      "title": "油炸绿番茄",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/a3e32780813ab99c2g015bf4",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-10-15.json"
+    },
+    {
+      "title": "北京法源寺（文学性与思想性相结合的经典作品）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/dcc3296052ca04dccdbef6c",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-09-15.json"
+    },
+    {
+      "title": "《深渊》（任嘉伦主演《深渊无间》原著小说）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/a6432e70813aba78cg011112",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-09-15.json"
+    },
+    {
+      "title": "WorkBuddy工作台赚钱指南",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/f49320a0813abc04bg015452",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-09-15.json"
+    },
+    {
+      "title": "为什么精英都是时间控",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/5ed328f07159d3b85ed72b9",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-09-15.json"
+    },
+    {
+      "title": "人生的八个层级",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/4b8323c0813abb99bg0147c1",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-09-15.json"
+    },
+    {
+      "title": "住小房子的女人",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/3da32090813abc084g016af5",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-09-15.json"
+    },
+    {
+      "title": "兰香缘（谭松韵‌、‌刘学义主演电视剧《兰香如故》原著）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/10f32e6057877a10f1494c6",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-09-15.json"
+    },
+    {
+      "title": "哈利波特完整系列（全七册）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/88a322005cba2388ae991a5",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-09-15.json"
+    },
+    {
+      "title": "天幕红尘（《遥远的救世主》姊妹篇）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/552326f0813abc0a4g016216",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-09-15.json"
+    },
+    {
+      "title": "成年人情感避坑指南：上嫁吞针，下嫁吞声？",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/5fa32140813abc04bg01715c",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-09-15.json"
+    },
+    {
+      "title": "我以为这辈子完蛋了",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/39332f50813ab9cf3g010df3",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-09-15.json"
+    },
+    {
+      "title": "我的人生提问书",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/4e732940813abbfefg012901",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-09-15.json"
+    },
+    {
+      "title": "AI提效：人人都要用的WorkBuddy（微信读书特别版）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/82332100813abbd9eg010171",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-08-15.json"
+    },
+    {
+      "title": "优势累积：给中国家庭的松弛父母课",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/51232ca0813abb5b9g013b46",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-08-15.json"
+    },
+    {
+      "title": "奥德赛·荷马史诗：一分钟读懂诺兰电影背后",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/dc332d30813abbe06g01013f",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-08-15.json"
+    },
+    {
+      "title": "女生会学习，世界都让路",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/7e932e20813abbbc5g01397f",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-08-15.json"
+    },
+    {
+      "title": "心理罪（《人鱼》作者雷米作品｜全6册 ）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/40432e305cecca404c8e97c",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-08-15.json"
+    },
+    {
+      "title": "死者从不说谎：法医故事集",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/e1932a40813abbddcg016132",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-08-15.json"
+    },
+    {
+      "title": "看世界（2026年第16期）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/8b932000813abbe02g013b54",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-08-15.json"
+    },
+    {
+      "title": "长大后，把自己还给自己：26个中国式成长纪实故事",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/11e32370813abbc14g0120ba",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-08-15.json"
+    },
+    {
+      "title": "一个无政府主义者的意外死亡",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/a7a32960723fa2a6a7afb50",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-08-15.json"
+    },
+    {
+      "title": "卡拉马佐夫兄弟",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/f1d32be0813abb9cdg0160fc",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-08-15.json"
+    },
+    {
+      "title": "天真的人类学家",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/e4d323c0721a58bce4de379",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-08-15.json"
+    },
+    {
+      "title": "嫁新贵：善谋嫡女×腹黑将军",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/0ca32150813abbbd1g011c33",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-08-15.json"
+    },
+    {
+      "title": "马驹桥的时间：清华博士的日结手记",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/61a325e0813abb6ccg0107ad",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 2,
+      "archiveDates": [
+        "2026-07-15",
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-07-15.json"
+    },
+    {
+      "title": "人间杭州：我与一座城市的记忆",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/34e329a0727cf3ef34ec1a5",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-07-15.json"
+    },
+    {
+      "title": "欲望男女：脸红心跳故事集",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/b8832770813abbb51g015076",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-07-15.json"
+    },
+    {
+      "title": "生死疲劳【中国诺奖得主代表作】",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/c2f320f071935f63c2f1313",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-07-15.json"
+    },
+    {
+      "title": "经济运行的逻辑（中国金融四十人论坛书系）（精装）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/2dd321205c520b2dd1acb86",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-07-15.json"
+    },
+    {
+      "title": "《百花杀》影视原著",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/698323e0720deeb06984e5a",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-07-15.json"
+    },
+    {
+      "title": "AI 时代的财富密码：人工智能的11个底层认知",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/824326a0813abb9d8g0196e9",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-07-15.json"
+    },
+    {
+      "title": "上班是骗局，变富有方法",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/92432d10813abbb52g016b4c",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-07-15.json"
+    },
+    {
+      "title": "二号首长1：当官是一门技术活",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/12a32d80813abb99fg013b41",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-07-15.json"
+    },
+    {
+      "title": "人类灭绝（狂揽四大奖项！）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/01332340813ab7b42g011048",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-07-15.json"
+    },
+    {
+      "title": "功过华国锋：揭秘五大争议",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/f4c32790813abbb42g0154cc",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-07-15.json"
+    },
+    {
+      "title": "加油吧，大脑！",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/0e532cf072afa35c0e596ed",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-07-15.json"
+    },
+    {
+      "title": "一分钟读懂宇宙最大IPO：马斯克和Spacex的财富密码（轻商业）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/078322b0813abb958g015470",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-06-15.json"
+    },
+    {
+      "title": "看球不露怯：2026世界杯观赛指南（轻体育）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/d8832250813abb8fag017108",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-06-15.json"
+    },
+    {
+      "title": "一读就懂的楞严经",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/4bf32410813ab943bg014a4e",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-06-15.json"
+    },
+    {
+      "title": "七个被绞死的人",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/a5d32040715e8c96a5d04e2",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-06-15.json"
+    },
+    {
+      "title": "伊加利亚的女儿们",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/a0a32b20813abb7a0g01679c",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-06-15.json"
+    },
+    {
+      "title": "你不可不知的人性",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/bbe32320726cb7c7bbe431c",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-06-15.json"
+    },
+    {
+      "title": "凡人修仙传（杨洋主演同名电视剧原著）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/f8932040571886f89dbe6b5",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-06-15.json"
+    },
+    {
+      "title": "千山记",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/7d832bd05dff9f7d8e60780",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-06-15.json"
+    },
+    {
+      "title": "呼兰河传（萧红作品）",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/75a32840813ab7d81g011aff",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-06-15.json"
+    },
+    {
+      "title": "图解Skill：AI提效实战指南",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/4cf32300813abb84bg014cb4",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-06-15.json"
+    },
+    {
+      "title": "开口就是机会",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/665321f0813abb7f7g013a6e",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-06-15.json"
+    },
+    {
+      "title": "持证恋爱[婚后文]",
+      "sourceUrl": "https://weread.qq.com/web/bookDetail/94f32be0813abadc9g019c93",
+      "source": "微信读书",
+      "category": "阅读",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/weread/2026-06-15.json"
+    },
+    {
+      "title": "【唐唐】深度解析伪纪录片《放送禁止》细思极恐的答案！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1fPWg6XEFY",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "MJ宇宙校园之末日降临第一集",
+      "sourceUrl": "https://www.bilibili.com/video/BV1jDW963EWf",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "Vibe知识大赏 | 挣钱的本质",
+      "sourceUrl": "https://www.bilibili.com/video/BV1npWR6JE8j",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "不是所有的IP都叫CPOPwave  《鸣潮》用同一个频率引发世界的回响",
+      "sourceUrl": "https://www.bilibili.com/video/BV1G1Wi6QENH",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "世界上有一大半人拉屎不擦屁股",
+      "sourceUrl": "https://www.bilibili.com/video/BV16gWq6eE4z",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "世界第一芙芙殿下",
+      "sourceUrl": "https://www.bilibili.com/video/BV16hWi6cEct",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "传奇历史人物志——法拉第",
+      "sourceUrl": "https://www.bilibili.com/video/BV1jtWC6jEfs",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "动物:苦日子终于到头了！！！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1V7WY6VEWg",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "在这个世界里，你身后走过的地面会消失",
+      "sourceUrl": "https://www.bilibili.com/video/BV1QgWB6pEkQ",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "怪诞虫：一只看起来活不过三天的动物，真的存在过？",
+      "sourceUrl": "https://www.bilibili.com/video/BV1v4Wr6uEoG",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "无烟酒吧倒闭、张美玉抑郁、大学生无偿代跑拒绝供出同学【抽象周刊】",
+      "sourceUrl": "https://www.bilibili.com/video/BV1f4WR61EnR",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "球衣被印敌国广告，中国都帮不动的小国，出路在哪？【东非 05丨布隆迪】",
+      "sourceUrl": "https://www.bilibili.com/video/BV1ZBWB6PE2b",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "“由我来为这场大戏，写下开场的笑声！”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1ogWy62Ed5",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "“表白神曲”《我只对你没感觉》适合转发给对象或好友！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1tsWQ6nEPu",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "“这是解锁了什么吗？！”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1xsWQ6nE2v",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "《你跟他废什么话》",
+      "sourceUrl": "https://www.bilibili.com/video/BV1NvWg6YEjs",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "《再 试 一 次！》",
+      "sourceUrl": "https://www.bilibili.com/video/BV1FQWU6KErd",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "《草木皆兵》EP04 新来的寒冰射手为啥这么高冷",
+      "sourceUrl": "https://www.bilibili.com/video/BV1zRW26xEFK",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-11-15",
+      "historicalPeriod": "2026-11-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-11-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-11-15.json"
+    },
+    {
+      "title": "“上大学该谈个女朋友了”。我呀？我去谈恋爱啊？！那无敌了……",
+      "sourceUrl": "https://www.bilibili.com/video/BV1uvpg6zEdw",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "“这一刻我才真正明白，放下狗符咒的含金量有多高”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1T2p56mEyn",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "【Re:从零开始的AI学习】第一季总集篇｜从入门到用好 AI",
+      "sourceUrl": "https://www.bilibili.com/video/BV1VZWc6dECG",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "【抢先版】温柔刀天花板！没有生离狗血，只有跨物种安静又心碎的告别！",
+      "sourceUrl": "https://www.bilibili.com/video/BV15pWA6tEYd",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "deepseek 翻唱《人是猫》真完整版，大肥鱼觉得人和猫一样可爱,所以人是猫",
+      "sourceUrl": "https://www.bilibili.com/video/BV1fYpn6SEk9",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "传奇历史人物志——普朗克",
+      "sourceUrl": "https://www.bilibili.com/video/BV1EKWc6hEmQ",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "原来，小猫是这样认识武警哥哥的～",
+      "sourceUrl": "https://www.bilibili.com/video/BV1Eapz6PErV",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "发生在你身边的传闻！请辨别它是真是假！《走进科学》游戏版！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1F6po6QEeF",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "基米呐基米，狗哥断不了情根！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1uaWA6HESq",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "大庆，一座孤独的城市",
+      "sourceUrl": "https://www.bilibili.com/video/BV1Pupy6sExt",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "如何看待中国和巴西网友激情对线互开左籍？",
+      "sourceUrl": "https://www.bilibili.com/video/BV1Uopn6PEcf",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "婚礼摄影师记录下婚礼后感人一幕……喧闹落幕，新人相视一笑便红了眼眶",
+      "sourceUrl": "https://www.bilibili.com/video/BV19gp16kEAV",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "建议所有人直接学习大溜理论",
+      "sourceUrl": "https://www.bilibili.com/video/BV1Xtp96AE5V",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "或许在某个平行宇宙中，他们的故事是这样展开的.....",
+      "sourceUrl": "https://www.bilibili.com/video/BV1qPpo6jEqk",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "早起运动vlog｜向外求求而不得 向内求生生不息",
+      "sourceUrl": "https://www.bilibili.com/video/BV1UQpE6fEXp",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "来到中国最辣的城市！1天吃12家，我彻底服了！！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1oEpJ63Eoj",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "用十三年去拍一部纪录片，然后明白死亡只是一个炎热的夏天午后 【探照灯计划】",
+      "sourceUrl": "https://www.bilibili.com/video/BV1jkp36XEtz",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "若不是你突然闯进❤️我的世界❤️",
+      "sourceUrl": "https://www.bilibili.com/video/BV1yTpH64Eev",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-10-15",
+      "historicalPeriod": "2026-10-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-10-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-10-15.json"
+    },
+    {
+      "title": "《听见你的心声》05我能听见我的初恋在想什么。老师……你拉链真的开了。本故事纯属虚构，请相信科学。",
+      "sourceUrl": "https://www.bilibili.com/video/BV1u7YX67ETK",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "《魔兽世界》：“无限”宣传动画 《崭新的天地》",
+      "sourceUrl": "https://www.bilibili.com/video/BV1WQYd6DEgs",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "【假装讲电影】笑死！黑帮集体跳槽干物业！结果发现物业更黑啊！！！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1vnYQ6xEMr",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "【糖果】人类就要冲出太阳系了！然后被宇宙嫌弃了",
+      "sourceUrl": "https://www.bilibili.com/video/BV1WuYh6VEaS",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "【衡火中学】上厕所耽误学习时间，所以校长把椅子换成了马桶……",
+      "sourceUrl": "https://www.bilibili.com/video/BV1YQYu6NE1t",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "1%电量=1块钱！一线城市12小时极限消费体验！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1NAY962EZQ",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "Re：从零开始的异世界学园生活·序",
+      "sourceUrl": "https://www.bilibili.com/video/BV1PeYe69EWk",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "世纪大和解！腾讯米哈游历史首次联动！？强强联合含金量拉满！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1eNYX6xEqy",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "中国人能飞",
+      "sourceUrl": "https://www.bilibili.com/video/BV1URYD6VETC",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "中国超能，奶奶蔡明能，飞！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1P4YX63Emf",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "也许，世界本该如此",
+      "sourceUrl": "https://www.bilibili.com/video/BV1PKY96yEhL",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "人类点出科学后，疯狂补设定的上帝be like：",
+      "sourceUrl": "https://www.bilibili.com/video/BV1N3YY6DEPt",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "反转到最后一秒！狗血100%，伏笔全回收，年度抓马爽剧诞生！年度高分韩剧《现在不是出轨的问题》下",
+      "sourceUrl": "https://www.bilibili.com/video/BV1JKYm6nETk",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "我来接受中国朋友们的挑战啦！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1qdY76eE46",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "挑战0元城市生存（5-6）",
+      "sourceUrl": "https://www.bilibili.com/video/BV1TnYX6LE9j",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "探访野生狗奶原产地，味道居然还不错",
+      "sourceUrl": "https://www.bilibili.com/video/BV1cgYQ6PE8c",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "琵琶曲 | 海猫＆rua牛",
+      "sourceUrl": "https://www.bilibili.com/video/BV1Q9YX6QEF7",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "琵琶曲｜耄耋VS大狗",
+      "sourceUrl": "https://www.bilibili.com/video/BV1ZNYe6kEs9",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-09-15",
+      "historicalPeriod": "2026-09-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-09-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-09-15.json"
+    },
+    {
+      "title": "[审美积累]“黑暗时代所定义的中世纪电影美学”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1MKgL6DEpH",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "《下一个是谁》音乐特辑",
+      "sourceUrl": "https://www.bilibili.com/video/BV1nLgs6vEX5",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "11年前的我，突然在中国火了",
+      "sourceUrl": "https://www.bilibili.com/video/BV16Tuy6UEj1",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "为什么中国的素菜是世界上最好吃的？｜一个美国人最爱的八道中国素菜",
+      "sourceUrl": "https://www.bilibili.com/video/BV1Z9uY6mEJL",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "仔细想想我们这是被绑架了吧 😱 | TXT第一次旅行去上海 #要逃跑吗？#EP.1",
+      "sourceUrl": "https://www.bilibili.com/video/BV1gcgV6jEgU",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "你之前放弃的建筑，它们一起回来找你了。",
+      "sourceUrl": "https://www.bilibili.com/video/BV1ExgV6FE3k",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "厨师长下班，偷吃店里剩的边角料日常记录",
+      "sourceUrl": "https://www.bilibili.com/video/BV1UTuC6fE1D",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "悲催历史人物志——梵高",
+      "sourceUrl": "https://www.bilibili.com/video/BV1k8gH6tEN6",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "我追踪到一个外国组织想要影响中国，他们正在行动（我说的是真的，我有点害怕）",
+      "sourceUrl": "https://www.bilibili.com/video/BV1MwgV61EMj",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "老外教中国人说中文",
+      "sourceUrl": "https://www.bilibili.com/video/BV1ZWgV68EsC",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "路况千千万，总能遇到点新知识，今天是地上的大镜子",
+      "sourceUrl": "https://www.bilibili.com/video/BV16juq6bEFc",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "这不是黑历史…是23年 我奋斗的开始…差点gg也得拍视频",
+      "sourceUrl": "https://www.bilibili.com/video/BV1qVuv6XEBd",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "这个音乐最近很火，我也来跳一个！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1MnuK6xELh",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "预制奖，名利场，大众电影百花奖，大众不发音。",
+      "sourceUrl": "https://www.bilibili.com/video/BV1Zuuy67Ef1",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "“ 奔 跑 吧 五 区 兄 弟 ”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1KCgF6gEpV",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "“原神进入大回忆时代”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1A1gE6DEPu",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "“央妈这段运镜太有手法了，完全拍出了什么叫意气风发！”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1cXgp6aESY",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "“小傻龙，我给你报了几个暑假补习班~”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1pFuk61E3y",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-08-15",
+      "historicalPeriod": "2026-08-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-08-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-08-15.json"
+    },
+    {
+      "title": "“雷霆动物集体蹦迪，汽车光头百万撤离”【天堂的彼端-变速】【顶级智斗の小曲】",
+      "sourceUrl": "https://www.bilibili.com/video/BV1DFNt6yE9G",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "（全网最细）一口气看完三角洲四大内测相关知识，来看看你都知道多少？",
+      "sourceUrl": "https://www.bilibili.com/video/BV1EeNu6zEfV",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "《崩坏：星穹铁道》2026年微电影「姬子：One Last Kiss」",
+      "sourceUrl": "https://www.bilibili.com/video/BV1SfN36FEEr",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "《魔法的基本原理——相律层、世界抗性及天赋的本质》",
+      "sourceUrl": "https://www.bilibili.com/video/BV1cGNg6CEAV",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "【STN快报第8.5季13】在大学打游戏将不再被称为不务正业",
+      "sourceUrl": "https://www.bilibili.com/video/BV1gSNu6bE62",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "【小爱的日常】第二集｜“爱弥斯，你鬼鬼祟祟的干什么呢？”",
+      "sourceUrl": "https://www.bilibili.com/video/BV1rcNK6eEVj",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "【弑神TV】请大家多关注最近的自然灾害",
+      "sourceUrl": "https://www.bilibili.com/video/BV1rKNg62Eou",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "世界纪录",
+      "sourceUrl": "https://www.bilibili.com/video/BV1qLNg66ExY",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "举起小猫桑多涅",
+      "sourceUrl": "https://www.bilibili.com/video/BV1nfNc6nEGg",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "今天来广东韶关，挑战在200多年历史的悬崖小屋上住一晚，体验一把野外生存",
+      "sourceUrl": "https://www.bilibili.com/video/BV1RmN16vEhe",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "假如你生活在十万人的宿舍营",
+      "sourceUrl": "https://www.bilibili.com/video/BV1FhNn63E52",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "动态视频｜世界上所有的钱，加起来有多少？",
+      "sourceUrl": "https://www.bilibili.com/video/BV1R4Ny6cE57",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "妙脆角小猫，但是手绘动画",
+      "sourceUrl": "https://www.bilibili.com/video/BV1eSNs6CEso",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "完全看不懂中国网络梗的日本人，彻底崩溃了！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1WkNQ6PESi",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "当狗狗突然说话，那一定是。。。",
+      "sourceUrl": "https://www.bilibili.com/video/BV1VsNH6PEBi",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "当研一师弟第一次独立做实验...",
+      "sourceUrl": "https://www.bilibili.com/video/BV1BANP6sEpL",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "我们要拍木偶，不能只拍木偶...【原神摄影】",
+      "sourceUrl": "https://www.bilibili.com/video/BV1NFNy6SERb",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "有用知识+1，专业角度计算小米su7赚了多少亏了多少",
+      "sourceUrl": "https://www.bilibili.com/video/BV1ycNM6GE1v",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-07-15",
+      "historicalPeriod": "2026-07-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-07-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-07-15.json"
+    },
+    {
+      "title": "【微电影】星河外卖员：悠哉，忙碌，还是伟大？",
+      "sourceUrl": "https://www.bilibili.com/video/BV1JWJE6MERP",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "【鸣潮微电影】至今我仍深爱着你——坎特蕾拉",
+      "sourceUrl": "https://www.bilibili.com/video/BV11gEk63EF6",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "一个人一个包｜环游世界十二国｜地球最狂野的国家肯尼亚｜探索生命的禁区｜人类最原始的样子｜乞力马扎罗山｜",
+      "sourceUrl": "https://www.bilibili.com/video/BV1utJJ6sEjq",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "世界杯正式开赛，闹出了多少风波？",
+      "sourceUrl": "https://www.bilibili.com/video/BV1PcJH6DEVv",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "中国的危与机？中美俄欧中东，AI美债美元，混乱世界中|正在发生 ep1 翟东升",
+      "sourceUrl": "https://www.bilibili.com/video/BV1UFJN6jEZz",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "仅0.9%的人能在正确时机暂停这段《我的世界》视频！你能做到吗？",
+      "sourceUrl": "https://www.bilibili.com/video/BV1iEJH6uENN",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "今年最恶毒烂梗出炉，一个梗骂几亿中国人，我没见过这么恶心的营销手段！",
+      "sourceUrl": "https://www.bilibili.com/video/BV1GLER6sEVa",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "假如《凡人修仙传》是一款开放世界3A游戏 6分钟实机演示",
+      "sourceUrl": "https://www.bilibili.com/video/BV1dGE16vEeH",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "别再打死家里的蚰蜒！全网冷知识全是错，真相颠覆认知。 #蚰蜒 #科普",
+      "sourceUrl": "https://www.bilibili.com/video/BV1ZTEC6wEPz",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "动物园里有什么…（总感觉哪里不对",
+      "sourceUrl": "https://www.bilibili.com/video/BV1rCE16LEz9",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "听砖家说每天只睡四个小时对生活没有影响",
+      "sourceUrl": "https://www.bilibili.com/video/BV1DtJH6wEcU",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "小猫一样的Sarah",
+      "sourceUrl": "https://www.bilibili.com/video/BV16KEi6SEnm",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "峰哥教大学生区分鹅腿鸭腿",
+      "sourceUrl": "https://www.bilibili.com/video/BV1kwE165EJd",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "带猫结婚vlog，海棠给我当伴郎",
+      "sourceUrl": "https://www.bilibili.com/video/BV1M3Ev6tEJc",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "挑战给历史故事打tag（标签2）",
+      "sourceUrl": "https://www.bilibili.com/video/BV1nfJj6iErA",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "有什么比精神小妹爱上纯情男大的故事更狗血",
+      "sourceUrl": "https://www.bilibili.com/video/BV1xfEq6AEWd",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "洗衣机演奏一首《起风了》，以此纪念我的高中生活",
+      "sourceUrl": "https://www.bilibili.com/video/BV1J9EB6xEAB",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    },
+    {
+      "title": "社恐小猫第一次回老家",
+      "sourceUrl": "https://www.bilibili.com/video/BV1MDJn6tEV3",
+      "source": "B站",
+      "category": "视频",
+      "summary": "收录于公开历史热门榜归档。",
+      "publishedAt": "",
+      "cover": "",
+      "marketEvidence": "历史热门入选",
+      "marketPeriod": "2026-06-15",
+      "historicalPeriod": "2026-06-15",
+      "archiveCount": 1,
+      "archiveDates": [
+        "2026-06-15"
+      ],
+      "sourceArchive": "https://github.com/cxyfreedom/website-hot-hub/blob/main/raw/bilibili/2026-06-15.json"
+    }
+  ]
+}

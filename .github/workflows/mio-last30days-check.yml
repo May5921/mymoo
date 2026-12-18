@@ -1,0 +1,24 @@
+name: MIO Last30days integration
+on:
+  push:
+    branches: [feat/mio-live-sources]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q backend scripts/refresh_last30days.py
+      - run: python -m unittest discover -s tests -p test_last30days_integration.py
+      - run: python -m unittest discover -s tests -p test_may_mio_loop.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund && npm run build
+        working-directory: frontend

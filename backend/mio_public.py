@@ -1,9 +1,9 @@
 """Shared public rankings and durable editorial archive. No per-user ranking."""
 import json, os, re, time, threading, hashlib, urllib.request
 from datetime import datetime, timezone, timedelta
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import quote, urlencode
-from . import mio, feed_sources
+from . import mio, feed_sources, mio_live
 from .core import NoRedirect
 
 LOCK=threading.Lock()
@@ -13,10 +13,16 @@ BOARD_SPECS=[
  ("baidu","百度热搜","https://top.baidu.com/board?tab=realtime"),
  ("weibo","微博热搜","https://weibo.com/ajax/side/hotSearch"),
  ("zhihu","知乎热榜","https://www.zhihu.com/api/v3/feed/topstory/hot-lists/total?limit=20"),
- ("bilibili","B站热门视频","https://api.bilibili.com/x/web-interface/ranking/v2?rid=0&type=all"),
+ ("bilibili","B站热门视频","https://api.bilibili.com/x/web-interface/popular?ps=30&pn=1"),
  ("appstore","App Store 免费榜","https://rss.marketingtools.apple.com/api/v2/cn/apps/top-free/25/apps.json"),
  ("steam","Steam 热销","https://store.steampowered.com/api/featuredcategories?cc=cn&l=schinese"),
  ("douyin","抖音热搜",""),
+ ("toutiao","今日头条热榜",""),
+ ("douban-group","豆瓣小组热帖",""),
+ ("guokr","果壳热门",""),
+ ("kuaishou","快手热榜",""),
+ ("sspai","少数派",""),
+ ("ithome","IT之家",""),
  ("douban","豆瓣电影热门榜","https://movie.douban.com/chart"),
 ]
 AGG_IDS={"baidu":"baidu","weibo":"weibo","zhihu":"zhihu","douyin":"douyin","bilibili":"bilibili-ranking"}
@@ -131,17 +137,23 @@ def read_board(spec):
     if os.getenv("MAY_MIO_DAILYHOT_URL") and key in DAILY_IDS:attempts.append(("dailyhot",lambda:aggregate(key,label,"dailyhot")))
     if url:attempts.append(("direct",lambda:parse_direct(key,fetch(url,referers.get(key,"")),label)))
     if key=="zhihu":attempts.append(("direct-alternate",lambda:parse_direct(key,fetch("https://www.zhihu.com/api/v3/feed/topstory/hot-list-web?limit=20&desktop=true",referers[key]),label)))
+    if mio_live.enabled() and key in mio_live.HOT:
+        # Independently tested aggregate, reject an old upstream timestamp.
+        attempts.append(("uapis",lambda:mio_live.hotboard(key)))
+    if key=="bilibili" and mio_live.enabled():
+        pos=next((i for i,(provider,_) in enumerate(attempts) if provider=="direct"),len(attempts))
+        attempts.insert(pos,("bilibili-public",lambda:mio_live.read("bilibili")))
     failures=[]
     for provider,reader in attempts:
         try:
-            rows=reader();seen=set();out=[]
+            result=reader();rows,updated=result if provider=="uapis" else (result,int(time.time()));seen=set();out=[]
             for x in rows:
                 if not x or x["id"] in seen:continue
                 seen.add(x["id"]);out.append({**x,"rank":len(out)+1})
                 if len(out)>=30:break
             if out:
                 LOG.info("board=%s provider=%s count=%d",key,provider,len(out))
-                return {"id":key,"title":label,"items":out,"updated":int(time.time()),"status":"live","provider":provider}
+                return {"id":key,"title":label,"items":out,"updated":updated,"status":"live","provider":provider}
             failures.append(provider+":empty")
         except (OSError,ValueError,KeyError,TypeError,AttributeError,IndexError) as exc:
             # Log status/type only, never response bodies or credentials.
@@ -155,33 +167,60 @@ def tables(store):
         c.execute("CREATE TABLE IF NOT EXISTS mio_editorial(day TEXT NOT NULL,id TEXT NOT NULL,body TEXT NOT NULL,position INTEGER NOT NULL,PRIMARY KEY(day,id))")
         c.execute("CREATE TABLE IF NOT EXISTS mio_public_state(name TEXT PRIMARY KEY,updated INTEGER NOT NULL)")
 
-def boards(store,refresh=False):
+def board_state(store):
     tables(store)
+    with store.db() as c:
+        old={k:json.loads(v) for k,v in c.execute("SELECT id,body FROM mio_public_boards")}
+        tick=c.execute("SELECT updated FROM mio_public_state WHERE name='boards'").fetchone()
+    return old,tick[0] if tick else 0
+
+def board_due(old,tick,refresh=False):
+    return not all(k in old for k,_,_ in BOARD_SPECS) or time.time()-tick >= (60 if refresh or any(not v.get("items") for v in old.values()) else 900)
+
+def board_view(old,pending=False):
     now=int(time.time())
-    def snapshot():
-        with store.db() as c:
-            old={k:json.loads(v) for k,v in c.execute("SELECT id,body FROM mio_public_boards")}
-            tick=c.execute("SELECT updated FROM mio_public_state WHERE name='boards'").fetchone()
-        return old,tick
-    old,tick=snapshot()
-    if tick and now-tick[0]<(60 if refresh or any(not v.get("items") for v in old.values()) else 900) and all(k in old for k,_,_ in BOARD_SPECS):
-        return [old[k] for k,_,_ in BOARD_SPECS]
-    if not LOCK.acquire(blocking=False):
-        # Never block a request behind a network refresh; report per-board cache status.
-        return [{**old[k],"status":"stale"} if k in old and old[k].get("items") else {"id":k,"title":label,"items":[],"updated":0,"status":"loading"} for k,label,_ in BOARD_SPECS]
+    values=[]
+    for key,label,_ in BOARD_SPECS:
+        b=old.get(key)
+        if b and b.get("items") and now-b.get("updated",0)<86400:
+            values.append({**b,"status":"stale" if now-b["updated"]>=900 else b["status"]})
+        elif b and not pending:values.append({**b,"items":[],"status":"unavailable"})
+        else:values.append({"id":key,"title":label,"items":[],"updated":0,"status":"loading" if pending else "unavailable"})
+    return values
+
+def refresh_boards(store,old):
+    """LOCK is held by caller; commit each result immediately, not after the slowest source."""
     try:
-        old,tick=snapshot()
-        if tick and now-tick[0]<(60 if refresh or any(not v.get("items") for v in old.values()) else 900) and all(k in old for k,_,_ in BOARD_SPECS):
-            return [old[k] for k,_,_ in BOARD_SPECS]
-        with ThreadPoolExecutor(max_workers=7) as pool:results=list(pool.map(read_board,BOARD_SPECS))
-        for i,b in enumerate(results):
-            if not b["items"] and old.get(b["id"],{}).get("items") and now-old[b["id"]]["updated"]<86400:
-                results[i]={**old[b["id"]],"status":"stale"}
-        with store.db() as c:
-            c.executemany("INSERT OR REPLACE INTO mio_public_boards VALUES(?,?,?)",[(b["id"],json.dumps(b,ensure_ascii=False),now) for b in results])
-            c.execute("INSERT OR REPLACE INTO mio_public_state VALUES('boards',?)",(int(time.time()),))
-        return results
+        with ThreadPoolExecutor(max_workers=7) as pool:
+            futures={pool.submit(read_board,spec):spec for spec in BOARD_SPECS}
+            for f in as_completed(futures):
+                key,label,_=futures[f]
+                try:b=f.result()
+                except Exception:
+                    LOG.exception("MIO board refresh failed: %s",key)
+                    b={"id":key,"title":label,"items":[],"updated":0,"status":"unavailable"}
+                previous=old.get(key,{})
+                now=int(time.time())
+                if not b["items"] and previous.get("items") and now-previous["updated"]<86400:
+                    b={**previous,"status":"stale"}
+                with store.db() as c:
+                    c.execute("INSERT OR REPLACE INTO mio_public_boards VALUES(?,?,?)",(key,json.dumps(b,ensure_ascii=False),now))
+        with store.db() as c:c.execute("INSERT OR REPLACE INTO mio_public_state VALUES('boards',?)",(int(time.time()),))
     finally:LOCK.release()
+
+def boards(store,refresh=False,nonblocking=False):
+    old,tick=board_state(store)
+    if board_due(old,tick,refresh) and LOCK.acquire(blocking=False):
+        try:old,tick=board_state(store)
+        except Exception:LOCK.release();raise
+        if not board_due(old,tick,refresh):LOCK.release()
+        elif nonblocking:
+            try:threading.Thread(target=refresh_boards,args=(store,old),daemon=True,name="mio-boards-refresh").start()
+            except Exception:LOCK.release();raise
+        else:refresh_boards(store,old)
+    # Reading the snapshot never waits on upstream requests.
+    old,_=board_state(store)
+    return board_view(old,LOCK.locked())
 
 def editorial_day():
     return datetime.now(timezone(timedelta(hours=8))).date().isoformat()
@@ -197,9 +236,11 @@ def collect_editorial(store,row=None):
             c.execute("INSERT OR REPLACE INTO mio_public_state VALUES('editorial_attempt',?)",(int(time.time()),))
             seen={k for k, in c.execute("SELECT DISTINCT id FROM mio_editorial")}
         # Actual dated RSS previews; no paywall bypass or arbitrary URL fetching.
-        first=feed_sources.feed("today",1)
+        from . import mio_tavily
+        extra=mio_tavily.cached(store)
+        first=feed_sources.feed("today",1,extra) if extra else feed_sources.feed("today",1)
         rows=list(first["items"])
-        if first["total"]>20:rows+=feed_sources.feed("today",2)["items"]
+        if first["total"]>20:rows+=(feed_sources.feed("today",2,extra) if extra else feed_sources.feed("today",2))["items"]
         candidates=[];keys=set()
         for x in rows:
             key=mio.item_key(x)
@@ -219,19 +260,80 @@ def collect_editorial(store,row=None):
     except (OSError,ValueError,mio.Unavailable):return
     finally:EDITOR_LOCK.release()
 
-def editorial(store,page,row=None):
+EDITOR_SCHEDULE=threading.Lock()
+def schedule_editorial(store,row):
+    with store.db() as c:
+        tick=c.execute("SELECT updated FROM mio_public_state WHERE name='editorial_attempt'").fetchone()
+    if EDITOR_LOCK.locked() or EDITOR_SCHEDULE.locked():return True
+    if tick and time.time()-tick[0]<1800:return False
+    if not EDITOR_SCHEDULE.acquire(blocking=False):return True
+    def run():
+        try:collect_editorial(store,row)
+        finally:EDITOR_SCHEDULE.release()
+    try:threading.Thread(target=run,daemon=True,name="mio-editorial-refresh").start()
+    except Exception:EDITOR_SCHEDULE.release();raise
+    return True
+
+def editorial(store,page,row=None,nonblocking=False):
     tables(store)
-    if page==1:collect_editorial(store,row)
+    if page==1 and not nonblocking:collect_editorial(store,row)
     with store.db() as c:
         total=c.execute("SELECT count(*) FROM mio_editorial").fetchone()[0]
         rows=c.execute("SELECT body FROM mio_editorial ORDER BY day DESC,position LIMIT 20 OFFSET ?",((page-1)*20,)).fetchall()
     return {"contract":"mio-public-v1","items":[json.loads(x[0]) for x in rows],"total":total,"selection":"editorial"}
 
-def public_feed(store,uid,kind,page,row=None,refresh=False):
+def last30days_board(store=None):
+    """Read an operator-produced discovery snapshot; never run research in a request."""
+    import os
+    path=os.getenv("MAY_LAST30DAYS_SNAPSHOT","").strip()
+    from . import research_service
+    data=research_service.snapshot(store) if store is not None else None
+    if data is None and not path and not os.getenv("MAY_LAST30DAYS_ENGINE"):return None
+    board={"id":"last30days","title":"综合趋势 · Last30days","items":[],"updated":0,"status":"unavailable"}
+    try:
+        if data is None:
+            if not path:return board
+            with open(path,"rb") as f:raw=f.read(1024*1024+1)
+            if len(raw)>1024*1024:return board
+            data=json.loads(raw)
+        if not isinstance(data,dict) or data.get("kind")!="discovery" or data.get("schema_version")!="1.1":return board
+        stamp=datetime.fromisoformat(data["generated_at"].replace("Z","+00:00"))
+        if stamp.tzinfo is None:return board
+        updated=int(stamp.timestamp())
+        if updated>time.time()+300:return board
+        board["updated"]=updated
+        if data.get("outcome")!="ok" or not isinstance(data.get("results"),list):return board
+        seen=set()
+        for topic in data["results"][:30]:
+            if not isinstance(topic,dict):continue
+            rank=topic.get("rank")
+            name=topic.get("name")
+            urls=topic.get("evidence_urls")
+            if type(rank) is not int or rank<1 or rank in seen or not isinstance(name,str) or not name.strip() or not isinstance(urls,list):continue
+            url=next((mio.safe_url(u) for u in urls if mio.safe_url(u)),"")
+            if not url:continue
+            summary=topic.get("why_spiking","")
+            if not isinstance(summary,str):summary=""
+            seen.add(rank)
+            board["items"].append({"id":hashlib.sha256(("last30days:"+name+":"+url).encode()).hexdigest(),"title":name[:300],"summary":summary[:3000],"sourceUrl":url,"source":"Last30days","publishedAt":"","category":"趋势","cover":"","rank":rank,"evidenceUrls":list(dict.fromkeys(mio.safe_url(u) for u in urls if mio.safe_url(u)))[:12]})
+        board["items"].sort(key=lambda x:x["rank"])
+        if board["items"]:board["status"]="stale" if time.time()-updated>86400 else "live"
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError):pass
+    return board
+
+def public_feed(store,uid,kind,page,row=None,refresh=False,nonblocking=False):
     if kind=="today":
-        values=boards(store,refresh)
-        data={"contract":"mio-public-v1","boards":values,"items":[x for b in values for x in b["items"]],"selection":"public","total":sum(len(b["items"]) for b in values)}
-    else:data=editorial(store,page,row)
+        values=boards(store,refresh,nonblocking)
+        trend=last30days_board(store)
+        if trend is not None:values=[*values,trend]
+        data={"contract":"mio-public-v1","boards":values,"items":[x for b in values for x in b["items"]],"selection":"public","total":sum(len(b["items"]) for b in values),"updating":LOCK.locked()}
+    else:
+        data=editorial(store,page,row,nonblocking)
+        if nonblocking and page==1:
+            with store.db() as c:
+                exists=c.execute("SELECT 1 FROM mio_editorial WHERE day=? LIMIT 1",(editorial_day(),)).fetchone()
+            if not exists:
+                data["updating"]=schedule_editorial(store,row)
     items=[]
     for x in data["items"]:
         key=mio.item_key(x)
@@ -249,8 +351,15 @@ def run_worker(store,row):
     """One shared refresh loop; no per-account model calls."""
     while True:
         try:
-            boards(store)
-            collect_editorial(store,row)
+            boards(store,nonblocking=True)
+            mio_live.collect()
+            from . import mio_tavily
+            mio_tavily.warm(store)
+            from . import research_service
+            research_service.refresh(store)
+            from . import mio_market
+            if mio_market.enabled():mio_market.collect(store)
+            else:collect_editorial(store,row)
         except Exception:
             import logging
             logging.exception("MIO background collection failed")

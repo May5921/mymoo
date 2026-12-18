@@ -38,12 +38,16 @@ def propose(store,uid,kind,payload,known=None,observed=None,*,thread_id=None,mes
             current=mio.preferences(store,uid)
             if observed.get("mio_revision")!=a["revision"] or current["revision"]!=a["revision"]:raise ValueError("请先读取最新兴趣偏好")
             label="修改 MIO 兴趣";preview={"修改前":current["brief"],"修改后":a["brief"]}
+        elif name=="mio.plan":
+            item=mio.get_article(store,uid,a["key"])
+            if not item:raise ValueError("资讯不存在")
+            label="创建研究计划";preview={"事项":a["title"],"研究来源":item["title"],"链接":item["sourceUrl"]}
         elif name in ("mio.feedback","mio.save"):
             item=mio.get_article(store,uid,a["key"])
             if not item:raise ValueError("资讯不存在")
             label="收藏资讯到 Memo" if name=="mio.save" else "修改资讯偏好"
             preview={"目标":item["title"],"来源":item.get("source","")}
-            if name=="mio.save":preview.update({"摘要":item.get("summary",""),"链接":item.get("sourceUrl","")})
+            if name=="mio.save":preview.update({"正文":item.get("readerBody") if item.get("readerMode")=="may_research" else item.get("summary",""),"链接":item.get("sourceUrl",""),"证据":item.get("evidenceUrls",[])})
             else:preview["操作"]={"like":"喜欢","hide":"减少此类内容","clear":"取消反馈"}[a["vote"]]
         elif name=="mio.refresh":
             label="刷新 MIO 信息流";preview={"信息流":{"today":"今日","discover":"发现","featured":"精选"}[a["stream"]]}

@@ -1,4 +1,4 @@
-import React, {useState,useEffect,useLayoutEffect,useRef,useCallback} from "react";
+import React, {useState,useEffect,useLayoutEffect,useRef,useCallback,useMemo} from "react";
 import {createRoot} from "react-dom/client";
 import {sharedMotion,motionNode,animateFromRect,motionReduced} from "./motion";
 import {newId,owns} from "./compat";
@@ -19,6 +19,7 @@ import {PrimaryNav,type Destination} from "./navigation";
 import {Library,type AssetKind} from "./library";
 import {AssetSearch,type AssetHit} from "./asset-search";
 import {Mio} from "./mio";
+import {sharedId,readShared,clearShared} from "./share-inbox";
 import {Records,type RecordSeed,type MemoTab} from "./records";
 import {Watch,type WatchData} from "./watch";
 import {loadDrafts, type Draft, type Drafts} from "./drafts";
@@ -99,7 +100,7 @@ function Root(){
   try{const a=await api(register?"register":"login",{username:username.trim(),password,invite},15000);await open(a.user);setPassword("");setRepeat("");setInvite("")}catch(e){setError(e instanceof Error?e.message:"登录失败")}finally{setWorking(false)}
  }
  if(user&&snapshot)return <App key={user.id} user={user} snapshot={snapshot} singleUser={singleUser===true}/>;
- if(singleUser!==false)return <div className="app startup-chat"><aside className="sidebar"><div className="sidehead"><div className="product-brand"><MayMark size={27}/><b>May</b></div></div></aside><main><header><div className="product-brand"><MayMark size={24}/><b>May</b></div></header><div className="conversation"><div className="welcome"><MayMark size={42}/><h1>和 May 聊聊</h1><p role={loading?"status":"alert"}>{loading?"正在连接…":error||"无法连接服务"}</p>{!loading&&<button className="outline" onClick={()=>void connect()}>重试</button>}</div></div><div className="composer-wrap"><div className="composer"><div className="compose-line"><button className="icon may-add" disabled aria-label="添加内容"><Plus size={24}/></button><div className="composebox"><textarea rows={1} disabled placeholder="给 May 发消息" aria-label="连接中，暂不能发送"/><button className="send" disabled aria-label="发送"><ArrowUp size={22}/></button></div></div></div></div></main></div>;
+ if(singleUser!==false)return <div className="app startup-chat"><aside className="sidebar"><div className="sidehead"><div className="product-brand"><MayMark size={27}/><b>May</b><span className="product-caption">智能助手</span></div></div></aside><main><header><div className="product-brand"><MayMark size={24}/><b>May</b><span className="product-caption">智能助手</span></div></header><div className="conversation"><div className="welcome"><MayMark size={42}/><h1>和 May 聊聊</h1><p role={loading?"status":"alert"}>{loading?"正在连接…":error||"无法连接服务"}</p>{!loading&&<button className="outline" onClick={()=>void connect()}>重试</button>}</div></div><div className="composer-wrap"><div className="composer"><div className="compose-line"><button className="icon may-add" disabled aria-label="添加内容"><Plus size={24}/></button><div className="composebox"><textarea rows={1} disabled placeholder="给 May 发消息" aria-label="连接中，暂不能发送"/><button className="send" disabled aria-label="发送"><ArrowUp size={22}/></button></div></div></div></div></main></div>;
  return <main className="auth-page"><section className="auth-form">
  <MayMark size={42} motion="draw"/>
  <h1>{register?"创建 May 账号":"欢迎来到 May"}</h1><p className="muted">一个账号，连接 May、Memo 与 MIO。</p>
@@ -162,15 +163,28 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const [mioVisited,setMioVisited]=useState(false);
  const [mioChange,setMioChange]=useState(0);
  const [mioFocusChange,setMioFocusChange]=useState(0);
- const [memoTab,setMemoTab]=useState<MemoTab>("note");
+ const [memoTab,setMemoTab]=useState<MemoTab>("diary");
  const [mioReturn,setMioReturn]=useState<{tid:string;source:"MIO"|"Memo";recordId?:string}|null>(null);
  const [records,setRecords]=useState<{seed?:RecordSeed;returnAfterSave?:boolean;operation?:string;fromMio?:boolean;existing?:boolean}|null>(null);
+ const shareOpening=useRef<string|undefined>(undefined);
+ useEffect(()=>{
+  const openShare=async()=>{
+   const id=sharedId();if(!id||shareOpening.current===id)return;
+   shareOpening.current=id;
+   try{const seed=await readShared(id);if(!seed){setNotice("分享内容不存在或已过期，请重新分享");await clearShared(id);return}
+    setMio(false);setRecords({seed,operation:"pwa-share:"+id,returnAfterSave:true});
+   }catch{setNotice("读取分享内容失败，请重新分享")}finally{shareOpening.current=undefined}
+  };
+  void openShare();window.addEventListener("hashchange",openShare);return()=>window.removeEventListener("hashchange",openShare);
+ },[]);
+ function dismissShared(operation?:string){if(operation?.startsWith("pwa-share:"))void clearShared(operation.slice(10)).catch(()=>{})}
  function navigate(id:Destination){
   setWatchOpen(false);setDrawer(false);setAddOpen(false);setLibrary(null);setAssetTarget(undefined);setAssetSearch(false);setWorkspace(null);setMio(id==="mio");if(id==="mio")setMioVisited(true);setRecords(id==="records"?{}:null);
  }
  const openCode=useCallback((seed:WorkSeed)=>setWorkspace({seed}),[]);
  const revision=useRef(snapshot.revision);
- const saved=useRef(snapshot.recovered?"":JSON.stringify(snapshot.threads.filter(t=>t.messages.length)));
+ const initialHistory=useMemo(()=>JSON.stringify(snapshot.threads.filter(t=>t.messages.length)),[snapshot]);
+ const saved=useRef(snapshot.recovered?"":initialHistory);
  const saving=useRef(false);
  const blocked=useRef(false);
  const [syncTick,setSyncTick]=useState(0);
@@ -208,10 +222,15 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const [running,setRunning]=useState<Record<string,string>>({});
  const busy=owns(running,active),status=running[active]||"";
  const anyBusy=Object.keys(running).length>0;
- latest.current=JSON.stringify(threads.filter(t=>t.messages.length).map(t=>owns(running,t.id)?{...t,messages:t.messages.map((m,i)=>i===t.messages.length-1&&m.role==="assistant"?{...m,error:"页面恢复时回复尚未完成，可继续生成",stopped:undefined,processingSince:undefined}:m)}:t));
+ const serialized=useRef(new WeakMap<Thread,{normal?:string;interrupted?:string}>());
+ // Unchanged conversations are never re-serialized when another one streams.
+ const runningIds=Object.keys(running).sort().join(",");
+ latest.current=useMemo(()=>{const parts:string[]=[];for(const t of threads){if(!t.messages.length)continue;const active=owns(running,t.id),mode=active?"interrupted":"normal";let memo=serialized.current.get(t);if(!memo){memo={};serialized.current.set(t,memo)}if(memo[mode]===undefined)memo[mode]=JSON.stringify(active?{...t,messages:t.messages.map((m,i)=>i===t.messages.length-1&&m.role==="assistant"?{...m,error:"页面恢复时回复尚未完成，可继续生成",stopped:undefined,processingSince:undefined}:m)}:t);parts.push(memo[mode]!)}return "["+parts.join(",")+"]"},[threads,runningIds]);
  const [notice,setNotice]=useState("");
  const [configError,setConfigError]=useState("");
  const [ready,setReady]=useState(false);
+ // Warm the cheap server snapshot after chat is ready; never block initial chat.
+ useEffect(()=>{if(!ready||mioVisited)return;const timer=window.setTimeout(()=>setMioVisited(true),1200);return()=>window.clearTimeout(timer)},[ready,mioVisited]);
  const jobs=useRef(new Map<string,AbortController>());
  const [listening,setListening]=useState(false);
  const recognition=useRef<{abort:()=>void}|null>(null);
@@ -233,9 +252,10 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  function speak(text:string){if(!("speechSynthesis" in window)){setNotice("此浏览器不支持朗读");return}window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text.slice(0,30000));utterance.lang=navigator.language||"zh-CN";window.speechSynthesis.speak(utterance)}
  async function refreshConfig(){
   try{
+   const capabilities=api("capabilities").then(x=>x.imageGeneration===true,()=>false);
    const c=await api("config") as Config;
    setConfig(c);setReady(true);setConfigError("");
-   try{const capabilities=await api("capabilities");setImageAvailable(capabilities.imageGeneration===true)}catch{setImageAvailable(false)}
+   setImageAvailable(await capabilities)
   }catch(e){setConfigError(e instanceof Error?e.message:"无法连接 May 服务");throw e}
  }
  useEffect(()=>{void refreshConfig().catch(()=>{})},[]);
@@ -376,7 +396,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   let processingMs=0,processingSince:number|undefined=Date.now(),monotonicStart:number|undefined=performance.now();
   const setStatus=(text:string)=>setRunning(p=>owns(p,tid)?{...p,[tid]:text}:p);
   function startProcessing(text:string){if(monotonicStart===undefined){monotonicStart=performance.now();processingSince=Date.now();patch(tid,mid,m=>({...m,processingMs,processingSince}))}setStatus(text)}
-  function stopProcessing(){if(monotonicStart!==undefined){processingMs+=Math.max(0,performance.now()-monotonicStart);monotonicStart=undefined;processingSince=undefined;patch(tid,mid,m=>({...m,processingMs:Math.round(processingMs),processingSince:undefined}))}setStatus("")}
+  function stopProcessing(){if(monotonicStart===undefined)return;if(monotonicStart!==undefined){processingMs+=Math.max(0,performance.now()-monotonicStart);monotonicStart=undefined;processingSince=undefined;patch(tid,mid,m=>({...m,processingMs:Math.round(processingMs),processingSince:undefined}))}setStatus("")}
   setRunning(p=>({...p,[tid]:"正在连接"}));setNotice("");followLatest();
   const old=previous?allVersions(previous).slice(-4):[];
   const variant=old.length?{versions:old,version:old.length}:{};
@@ -397,7 +417,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
     if(!line.trim())return;
     let e:any;try{e=JSON.parse(line)}catch{throw Error("响应格式错误：服务没有返回有效的流式 JSON")}
     if(!e||typeof e!=="object"||typeof e.type!=="string")throw Error("响应事件格式错误");
-    if(e.type==="delta"&&typeof e.text==="string"){if(e.text.trim())stopProcessing();reply+=e.text;schedule()}
+    if(e.type==="delta"&&typeof e.text==="string"){if(e.text.trim())stopProcessing();const first=!reply;reply+=e.text;if(first)flush();else schedule()}
     else if(e.type==="status"&&typeof e.text==="string"){startProcessing(e.text);patch(tid,mid,m=>({...m,steps:[...new Set([...(m.steps||[]),e.text.slice(0,150)])].slice(0,16)}))}
     else if(e.type==="sources")patch(tid,mid,m=>({...m,sources:e.items}));
     else if(e.type==="component"&&e.item&&typeof e.item==="object"){componentsReceived++;patch(tid,mid,m=>({...m,components:[...(m.components||[]),e.item]}))}
@@ -527,7 +547,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  return <div className="app">
   {drawer&&<button className="scrim" aria-label="关闭历史" onClick={()=>moveDrawer(false)}/>}
   <aside id="may-sidebar" className={"sidebar "+(drawer?"open":"")}>
-   <div className="sidehead"><div className="product-brand"><MayMark size={27}/><b>May</b></div><button className="icon mobile-only" aria-label="关闭" onClick={()=>moveDrawer(false)}><X size={21}/></button></div>
+   <div className="sidehead"><div className="product-brand"><MayMark size={27}/><b>May</b><span className="product-caption">智能助手</span></div><button className="icon mobile-only" aria-label="关闭" onClick={()=>moveDrawer(false)}><X size={21}/></button></div>
    <button className="new" onClick={fresh} disabled={uploading||listening}><SquarePen size={19}/>新对话</button>
    <label className="history-search side-search"><Search size={18}/><input value={historyQuery} onChange={e=>setHistoryQuery(e.target.value)} placeholder="搜索对话" aria-label="搜索对话"/></label>
    <button className="side-asset" onClick={()=>{setDrawer(false);setAssetSearch(true)}}><Search size={20}/>搜索个人空间</button>
@@ -538,7 +558,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
    <button className="side-settings theme-entry" type="button" aria-label="主题颜色" aria-haspopup="dialog" aria-expanded={themeOpen} onClick={()=>setThemeOpen(true)}><Palette size={19}/>主题颜色<span className="theme-entry-value"><i aria-hidden="true" style={{background:themeFor(theme).accent}}/>{themeFor(theme).label}<ChevronRight size={14}/></span></button>
   </aside>
   <main>
-   <header><button type="button" className="mobile-only may-brand-menu" aria-label="历史对话" aria-expanded={drawer} aria-controls="may-sidebar" onClick={()=>moveDrawer(true)}><span className="product-brand"><MayMark key={active} size={24} motion="draw"/><b>May</b></span><ChevronRight className="may-menu-glyph" size={16} aria-hidden="true"/></button><span className="desktop-thread-title" title={thread?.title}>{messages.length?thread?.title||"新对话":"May"}</span><div className="watch-header-actions"><button className="icon watch-bell" aria-label="持续关注" onClick={()=>setWatchOpen(true)}><Bell size={21}/>{watchUnread>0&&<span aria-label={watchUnread+"条未读"}/>}</button><button className="icon" aria-label="新对话" onClick={fresh} disabled={uploading||listening}><SquarePen size={23}/></button></div></header>
+   <header><button type="button" className="mobile-only may-brand-menu" aria-label="历史对话" aria-expanded={drawer} aria-controls="may-sidebar" onClick={()=>moveDrawer(true)}><span className="product-brand"><MayMark key={active} size={24} motion="draw"/><b>May</b><span className="product-caption">智能助手</span></span><ChevronRight className="may-menu-glyph" size={16} aria-hidden="true"/></button><span className="desktop-thread-title" title={thread?.title}>{messages.length?thread?.title||"新对话":"May"}</span><div className="watch-header-actions"><button className="icon watch-bell" aria-label="持续关注" onClick={()=>setWatchOpen(true)}><Bell size={21}/>{watchUnread>0&&<span aria-label={watchUnread+"条未读"}/>}</button><button className="icon" aria-label="新对话" onClick={fresh} disabled={uploading||listening}><SquarePen size={23}/></button></div></header>
    <div className="conversation" ref={scroll} onScroll={onScroll}>
     {!messages.length?<div ref={scrollContent} className="welcome feed-reveal" key={active}><MayMark size={42} motion="draw"/><h1>和 May 聊聊</h1>{configError?<p role="alert">{configError}</p>:ready&&!model?<p>服务暂未配置，请联系管理员。</p>:<p>提问、探索、创造。</p>}</div>:<div ref={scrollContent} className="messages">{messages.map((m,i)=><MessageBoundary key={active+":"+m.id+":"+(m.version??0)} message={m} retry={()=>retry(i)} canRetry={m.role==="assistant"&&!busy&&model&&!m.imageTask}><MessageContent render={()=><article data-message-id={m.id} className={"message "+m.role+(busy&&i===messages.length-1?" generating":"")}>
       {m.role==="user"?<div className="user-message">{!!m.images?.length&&<div className="message-images">{m.images.map(id=><a key={id} href={apiUrl("images/"+id)} target="_blank" rel="noopener noreferrer"><img src={apiUrl("images/"+id)} alt="用户上传的图片" loading="lazy"/></a>)}</div>}{!!m.files?.length&&<div className="message-files">{m.files.map(f=><FileCard key={f.id} file={f} open={()=>void openFile(f)}/>)}</div>}{m.refs?.length?<div className="context-links">{m.refs.map(ref=><span key={ref.kind+ref.id}><FileText size={15}/>{ref.kind==="record"?"Memo":"MIO"} · {ref.title}</span>)}</div>:null}{m.content&&<div className="user-bubble" dir="auto">{m.content}</div>}<div className="actions user-actions"><button className="icon user-edit" aria-label="编辑消息并创建分支" disabled={busy||uploading} onClick={()=>setEdit({index:i,text:m.content})}><Pencil size={16}/></button><button className="icon" aria-label="更多消息操作" disabled={busy||uploading} onClick={()=>setMore(i)}><MoreHorizontal size={19}/></button></div></div>:<><AssistantHeading message={m} generating={busy&&i===messages.length-1} status={busy&&i===messages.length-1?status:""}/><div className="markdown"><RichText text={m.content} onOpenCode={openCode} sources={m.sources} onCitation={setSourceDetail}/>{!!m.generatedImages?.length&&<div className="generated-images">{m.generatedImages.map(id=><div key={id}><a href={apiUrl("images/"+id)} target="_blank" rel="noopener noreferrer"><img src={apiUrl("images/"+id)} alt="May 生成的图片" loading="lazy"/></a><button className="text-link" onClick={()=>{const link=document.createElement("a");link.href=apiUrl("images/"+id);link.download="may-image.jpg";link.click()}}>保存图片</button>{config.vision&&<button className="text-link" disabled={busy||uploading||attachments.length>=4} onClick={()=>setAttachments(p=>p.includes(id)?p:[...p,id])}>用于对话</button>}</div>)}</div>}</div>
@@ -563,7 +583,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   {assetSearch&&<AssetSearch api={api} close={()=>setAssetSearch(false)} open={openHit}/>}
   {workspace&&<Workspace seed={workspace.seed} api={api} close={()=>setWorkspace(null)} useInChat={body=>{setInput(p=>p+(p?"\n\n":"")+body);setWorkspace(null);requestAnimationFrame(()=>textarea.current?.focus())}}/>}
   {mioVisited&&<div hidden={!mio}><Mio changeVersion={mioChange} focusVersion={mioFocusChange} visible={mio} close={()=>setMio(false)} api={api} nav={<PrimaryNav active="mio" onChange={navigate}/>} disabled={!model||uploading||listening||jobs.current.size>=2} ask={(body,item)=>askFromModule(item.key?"请分析这条 MIO 资讯的要点与价值，并区分事实和推断："+item.title:body,"MIO",item.key?{kind:"article",id:item.key,title:item.title}:undefined)} save={saveArticle} openSaved={seed=>{setMio(false);setRecords({seed,fromMio:true,existing:true})}}/></div>}
-  {records&&<Records api={api} threads={threads} summaryReady={model&&!anyBusy&&syncStatus==="已同步"&&latest.current===saved.current} openConversation={openConversation} seed={records.seed} existing={records.existing} initialTab={memoTab} onTab={setMemoTab} operation={records.operation} onSaved={()=>{setRecordChange(n=>n+1);if(records.returnAfterSave||records.fromMio){setRecords(null);if(records.fromMio)setMio(true);else setNotice("已保存到 Memo")}}} close={()=>{setRecords(null);if(records.fromMio)setMio(true)}} ask={(body,record)=>askFromModule(record?.id?"帮我分析这条 Memo 记录："+record.title:"帮我分析这条 Memo 记录：\n"+body,"Memo",record?.id?{kind:"record",id:record.id,title:record.title}:undefined)} nav={<PrimaryNav active="records" onChange={navigate}/>} useInChat={body=>{setInput(p=>p+(p?"\n\n":"")+body);setRecords(null);requestAnimationFrame(()=>textarea.current?.focus())}}/>}
+  {records&&<Records api={api} threads={threads} summaryReady={model&&!anyBusy&&syncStatus==="已同步"&&latest.current===saved.current} openConversation={openConversation} seed={records.seed} existing={records.existing} initialTab={memoTab} onTab={setMemoTab} operation={records.operation} onSaved={()=>{dismissShared(records.operation);setRecordChange(n=>n+1);if(records.returnAfterSave||records.fromMio){setRecords(null);if(records.fromMio)setMio(true);else setNotice("已保存到 Memo")}}} close={()=>{dismissShared(records.operation);setRecords(null);if(records.fromMio)setMio(true)}} ask={(body,record)=>askFromModule(record?.id?"帮我分析这条 Memo 记录："+record.title:"帮我分析这条 Memo 记录：\n"+body,"Memo",record?.id?{kind:"record",id:record.id,title:record.title}:undefined)} nav={<PrimaryNav active="records" onChange={navigate}/>} useInChat={body=>{setInput(p=>p+(p?"\n\n":"")+body);setRecords(null);requestAnimationFrame(()=>textarea.current?.focus())}}/>}
   {library&&<Library key={library+":"+assetTarget} kind={library} initialId={assetTarget} api={api} threads={threads} close={()=>setLibrary(null)} vision={config.vision} disabled={busy||uploading||listening} openThread={id=>{if(uploading||listening)return;setActive(id);setLibrary(null);setNotice("")}} addFile={f=>{if(files.length>=4&&!files.some(x=>x.id===f.id)){setNotice("每条消息最多 4 个文件");setLibrary(null);return}setFiles(prev=>prev.some(x=>x.id===f.id)?prev:[...prev,f]);setLibrary(null)}} addImage={id=>{if(attachments.length>=4&&!attachments.includes(id)){setNotice("每条消息最多 4 张图片");setLibrary(null);return}setAttachments(prev=>prev.includes(id)?prev:[...prev,id]);setLibrary(null)}}/>}
   {settings&&<section className="settings-screen" aria-label="设置"><header><button className="icon" aria-label="返回" onClick={()=>settingsPage==="home"?setSettings(false):setSettingsPage("home")}><ArrowLeft size={23}/></button><b>{({home:"设置",reply:"回复方式",memory:"个性化与记忆",account:"账号",data:"数据管理"})[settingsPage]}</b><span className="settings-header-spacer"/></header><div className="settings-content">
   {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.24.0</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="settings-link" disabled={busy||passwordBusy} onClick={()=>{setPasswordEditing(v=>!v);setCurrentPassword("");setNewPassword("");setConfirmPassword("");setPasswordError("")}}><div><b>修改密码</b></div><ChevronRight size={19}/></button>{passwordEditing&&<form className="account-password-form" onSubmit={changePassword}><label>当前密码<input type="password" autoComplete="current-password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} minLength={8} maxLength={128} required/></label><label>新密码<input type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} minLength={8} maxLength={128} required/></label><label>确认新密码<input type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={8} maxLength={128} required/></label><p className="muted">修改后需要重新登录，其他设备会退出。</p>{passwordError&&<p role="alert" className="error">{passwordError}</p>}<button className="auth-submit" disabled={passwordBusy||busy||latest.current!==saved.current}>确认修改</button></form>}<button className="outline" disabled={busy||passwordBusy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}

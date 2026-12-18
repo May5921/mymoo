@@ -181,10 +181,10 @@ test("records supports note creation, completion and calendar selection",async({
 test("three original brand destinations and MIO to May and Memo",async({page})=>{
  const item={id:"one",title:"测试资讯",summary:"测试摘要",sourceUrl:"https://example.org/article",source:"测试来源",publishedAt:"2026-12-14",category:"科技",cover:""};await page.route("**/api/mio/**",route=>route.fulfill({json:{total:1,items:[item],boards:[{id:"test",title:"测试热榜",items:[item],updated:1,status:"live"}]}}));
  const nav=page.getByRole("navigation",{name:"主导航"}).last();
- await expect(nav.getByRole("button")).toHaveCount(3);for(const [i,name] of ["Memo","May","MIO"].entries())await expect(nav.getByRole("button").nth(i)).toHaveAccessibleName(name);await expect(nav.getByRole("button",{name:"May",exact:true})).toHaveAttribute("aria-current","page");
+ await expect(nav.getByRole("button")).toHaveCount(3);for(const [i,name] of ["Memo","May","MIO"].entries()){await expect(nav.getByRole("button").nth(i)).toHaveAccessibleName(name);await expect(nav.getByRole("button").nth(i)).toHaveText("");}await expect(nav.getByRole("button",{name:"May",exact:true})).toHaveAttribute("aria-current","page");
  await page.route("**/api/records/save",route=>route.fulfill({json:{...route.request().postDataJSON(),id:"saved",revision:0,updated:1}}));
  await page.getByRole("textbox",{name:"消息",exact:true}).fill("原有草稿");
- await nav.getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:/测试资讯/}).click();await page.getByRole("button",{name:"站内阅读",exact:true}).click();await page.getByRole("button",{name:"问 May"}).click();await expect(page.locator(".user-bubble")).toContainText("测试资讯");
+ await nav.getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:/测试资讯/}).click();await page.getByRole("button",{name:"问 May"}).click();await expect(page.locator(".user-bubble")).toContainText("测试资讯");
  await expect(page.getByRole("button",{name:"返回 MIO",exact:true})).toBeVisible();await page.getByRole("button",{name:"返回 MIO",exact:true}).click();
  await expect(page.getByRole("heading",{name:"测试资讯"})).toBeVisible();await page.getByRole("button",{name:"保存到 Memo"}).click();await expect(page.getByRole("button",{name:/已保存 · 查看笔记/})).toBeVisible();await page.getByRole("button",{name:/已保存 · 查看笔记/}).click();await expect(page.getByRole("button",{name:"编辑标题"})).toHaveText("测试资讯");await page.getByRole("button",{name:"编辑标题"}).click();await expect(page.getByRole("textbox",{name:"标题"})).toHaveValue("测试资讯");
 });
@@ -209,8 +209,8 @@ test("MIO interest description persists and article feedback hides a source",asy
  let brief="",hidden=false;const item={id:"one",key:"a".repeat(64),title:"开源资讯",summary:"真实摘要",sourceUrl:"https://example.org/article",source:"测试来源",publishedAt:"2026-12-14",category:"AI",cover:""};
  await page.route("**/api/mio/**",route=>{const path=new URL(route.request().url()).pathname;if(path.endsWith("/preferences")){if(route.request().method()==="POST")brief=route.request().postDataJSON().brief;return route.fulfill({json:{brief,revision:1,votes:{}}})}if(path.endsWith("/feedback")){hidden=route.request().postDataJSON().vote==="hide";return route.fulfill({json:{brief,revision:1,votes:{}}})}return route.fulfill({json:{total:hidden?0:1,items:hidden?[]:[item],selection:brief?"ai":"source"}})});
  await page.getByRole("navigation",{name:"主导航"}).getByRole("button",{name:"MIO",exact:true}).click();
- await page.getByRole("button",{name:"发现",exact:true}).click();await page.getByRole("button",{name:"信息偏好"}).click();const input=page.getByRole("textbox",{name:"我的长期信息偏好"});await input.fill("喜欢开源项目");
- await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.getByText("为你精选",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"发现",exact:true}).click();await page.getByRole("button",{name:"定制兴趣",exact:true}).click();const input=page.getByRole("textbox",{name:"我的信息偏好"});await input.fill("喜欢开源项目");
+ await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.locator(".mio-discover-toolbar")).toContainText("为你精选");
  expect(brief).toBe("喜欢开源项目");await page.getByRole("button",{name:/开源资讯/}).click();
  await page.getByRole("button",{name:"不感兴趣",exact:true}).click();await expect(page.getByText("已减少类似内容",{exact:false})).toBeVisible();await expect(page.getByRole("button",{name:/开源资讯/})).toHaveCount(0);
  await page.getByRole("button",{name:"撤销",exact:true}).click();await expect(page.getByRole("button",{name:/开源资讯/})).toBeVisible();
@@ -234,7 +234,18 @@ test("theme selection persists and applies across May Memo and MIO",async({page}
  await page.route("**/api/mio/**",r=>r.fulfill({json:{items:[],boards:[],total:0,brief:"",revision:0,votes:{}}}));
  const root=page.locator("html"),entry=page.getByRole("button",{name:"主题颜色",exact:true});
  await expect(root).toHaveAttribute("data-may-theme","mono");
- const show=async()=>{await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();const opener=page.getByRole("button",{name:"历史对话",exact:true});if(await opener.isVisible()&&!(await entry.isVisible()&&await entry.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})))await opener.click();await entry.click()};
+ const show=async()=>{
+  await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+  const opener=page.getByRole("button",{name:"历史对话",exact:true});
+  if(await opener.isVisible()){
+   if(await opener.getAttribute("aria-expanded")!=="true")await opener.click();
+   await expect(opener).toHaveAttribute("aria-expanded","true");
+  }
+  await expect(entry).toBeVisible();
+  await entry.scrollIntoViewIfNeeded();
+  await expect(entry).toBeInViewport();
+  await entry.click();
+ };
  await show();
  const dialog=page.getByRole("dialog",{name:"主题颜色",exact:true});
  await dialog.getByRole("button",{name:"淡紫主题"}).click();
@@ -258,17 +269,19 @@ test("MIO native back returns from article to board to May",async({page})=>{
  const items=Array.from({length:7},(_,i)=>({id:String(i),title:"榜单条目 "+(i+1),summary:"真实测试摘要",sourceUrl:"https://example.org/"+i,source:"测试榜单",publishedAt:"",category:"热榜",cover:""}));
  await page.route("**/api/mio/**",r=>r.fulfill({json:{total:items.length,items,boards:[{id:"test",title:"测试榜单",items,updated:1,status:"live"}],brief:"",revision:0,votes:{}}}));
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ await page.getByRole("button",{name:"趋势",exact:true}).click();
  await page.getByRole("button",{name:"测试榜单 更多"}).click();
  await page.getByRole("button",{name:/榜单条目 6/}).click();
- await page.getByRole("button",{name:"站内阅读",exact:true}).click();
+ 
  await expect(page.locator(".mio-reader h1")).toHaveText("榜单条目 6");
  await page.goBack();await expect(page.getByRole("button",{name:"返回榜单"})).toBeVisible();
  await page.goBack();await expect(page.getByRole("button",{name:"测试榜单 更多"})).toBeVisible();
  await page.goBack();await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
 });
 test("MIO does not disguise a legacy feed as a public leaderboard",async({page})=>{
- await page.route("**/api/mio/**",r=>r.fulfill({json:{total:1,items:[{id:"old",title:"旧版资讯"}]}}));
+ await page.route("**/api/mio/**",r=>r.fulfill({json:{total:1,items:[{id:"old",title:"旧版资讯",summary:"",publishedAt:"",source:"测试来源",sourceUrl:"https://example.org/old",category:"",cover:""}]}}));
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ await page.getByRole("button",{name:"趋势",exact:true}).click();
  await expect(page.getByRole("alert")).toContainText("旧版信息流接口");
  await expect(page.getByText("旧版资讯",{exact:true})).toHaveCount(0);
 });
@@ -308,4 +321,187 @@ test("watch inbox displays reminders and possible evidence separately",async({pa
  await expect(screen.getByRole("button",{name:"全部已读"})).toHaveCount(0);
  await screen.getByRole("button",{name:"返回",exact:true}).click();
  await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
+});
+
+test("MIO compact overview and cached refresh keep content visible",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});
+ const make=(id:string)=>Array.from({length:8},(_,i)=>({id:id+i,title:id+" 条目 "+(i+1),summary:"摘要",sourceUrl:"https://example.org/"+id+i,source:id,publishedAt:"",category:"热榜",cover:""}));
+ const a=make("A"),b=make("B");
+ let hold=false;let release:()=>void=()=>{};const gate=new Promise<void>(resolve=>release=resolve);
+ await page.route("**/api/mio/**",async r=>{
+   const p=new URL(r.request().url()).pathname;
+   if(p.endsWith("/preferences"))return r.fulfill({json:{brief:"",revision:0,votes:{}}});
+   if(p.endsWith("/discover/1"))return r.fulfill({json:{total:1,items:[a[0]],selection:"source"}});
+   if(hold)await gate;
+   return r.fulfill({json:{total:16,items:[...a,...b],boards:[{id:"a",title:"A 榜",items:a,updated:Date.now()/1000,status:"live"},{id:"b",title:"B 榜",items:b,updated:Date.now()/1000,status:"stale"}]}});
+ });
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ await page.getByRole("button",{name:"趋势",exact:true}).click();
+ const grid=page.locator(".mio-board-grid");
+ await expect(grid.locator(".mio-board")).toHaveCount(2);
+ await expect(grid.locator(".mio-rank-item")).toHaveCount(6);
+ expect(await grid.evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(" ").length)).toBe(2);
+ await expect(grid.locator(".mio-board-stale")).toHaveText("上次");
+ const firstRows=await grid.locator(".mio-board").evaluateAll(boards=>boards.map(b=>b.querySelector(".mio-rank-row")?.getBoundingClientRect().top??0));
+ expect(Math.abs(firstRows[0]-firstRows[1])).toBeLessThanOrEqual(2);
+ await grid.getByRole("button",{name:/A 条目 1/}).click();await expect(page.locator(".mio-reader h1")).toHaveText("A 条目 1");
+ await page.getByRole("button",{name:"返回信息流"}).click();
+ await grid.getByRole("button",{name:"A 榜 更多"}).click();await expect(page.locator(".mio-board-full .mio-rank-item")).toHaveCount(8);
+ await page.locator(".mio-board-switch").getByRole("button",{name:"B 榜",exact:true}).click();
+ await expect(page.locator(".mio-board-full")).toContainText("B 条目 8");
+ await page.getByRole("button",{name:"返回榜单"}).click();
+ hold=true;
+ await page.getByRole("button",{name:"刷新信息流",exact:true}).click();
+ await expect(grid.locator(".mio-rank-item")).toHaveCount(6);
+ release();
+ await expect(page.getByRole("button",{name:"刷新信息流",exact:true})).toBeEnabled();
+});
+
+test("MIO read later and history stay separate from Memo",async({page})=>{
+ const item={id:"shelf-test",key:"a".repeat(64),title:"值得稍后阅读",summary:"内容摘要",source:"测试来源",sourceUrl:"https://example.org/article",publishedAt:"",category:"生活",cover:""};
+ let later=false,opened=false,historyEnabled=true,memoWrites=0;
+ await page.route("**/api/records/save",route=>{memoWrites++;return route.fulfill({json:{id:"note"}})});
+ await page.route("**/api/mio/**",route=>{
+   const path=new URL(route.request().url()).pathname;
+   if(path.endsWith("/preferences"))return route.fulfill({json:{brief:"",revision:0,votes:{}}});
+   if(path.includes("/read/"))return route.fulfill({json:{mode:"extracted",body:"文章正文"}});
+   if(path.endsWith("/library")){
+     if(route.request().method()==="POST"){
+       const p=route.request().postDataJSON();
+       if(p.action==="open"&&historyEnabled)opened=true;
+       if(p.action==="save")later=true;
+       if(p.action==="remove")later=false;
+       if(p.action==="clear_history")opened=false;
+       if(p.action==="settings")historyEnabled=p.historyEnabled;
+       return route.fulfill({json:{later,historyEnabled,ok:true}});
+     }
+     const row={...item,later,savedAt:Date.now(),openedAt:Date.now()};
+     return route.fulfill({json:{later:later?[row]:[],history:opened?[row]:[],historyEnabled,saveLimit:200}});
+   }
+   return route.fulfill({json:{total:1,items:[item],boards:[{id:"shelf",title:"测试榜",items:[item],updated:Date.now()/1000,status:"live"}]}});
+ });
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ await page.getByRole("button",{name:/值得稍后阅读/}).click();
+ await page.getByRole("button",{name:"稍后阅读",exact:true}).click();
+ await expect(page.getByRole("button",{name:"取消稍后阅读",exact:true})).toHaveAttribute("aria-pressed","true");
+ await page.getByRole("button",{name:"返回信息流",exact:true}).click();
+ await page.getByRole("button",{name:"我的阅读",exact:true}).click();
+ const shelf=page.getByRole("region",{name:"我的阅读"});
+ await expect(shelf.getByRole("button",{name:/值得稍后阅读/}).first()).toBeVisible();
+ await shelf.getByRole("button",{name:"浏览历史",exact:true}).click();
+ await expect(shelf.getByRole("button",{name:/值得稍后阅读/}).first()).toBeVisible();
+ await shelf.getByRole("checkbox",{name:"记录浏览历史"}).click();
+ await expect(shelf.getByRole("checkbox",{name:"记录浏览历史"})).not.toBeChecked();
+ expect(memoWrites).toBe(0);
+});
+
+test("Memo pins and filters notes, imports text without AI",async({page})=>{
+ let items:any[]=[{id:"note1",revision:0,updated:1,kind:"note",title:"旧笔记",body:"已有正文",origin:"手动",date:"",time:"",end_time:"",done:false,tags:["学习"]}];
+ await page.route("**/api/records**",route=>{const path=new URL(route.request().url()).pathname;if(path.endsWith("/save")){const p=route.request().postDataJSON(),item={...p,id:p.id||"note"+(items.length+1),revision:(p.revision??-1)+1,updated:Date.now()};items=[item,...items.filter(x=>x.id!==item.id)];return route.fulfill({json:item})}return route.fulfill({json:{items}})});
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();
+ await page.getByRole("button",{name:/旧笔记/}).click();
+ await page.locator(".memo-note-more summary").click();
+ await page.getByRole("button",{name:"置顶",exact:true}).click();
+ await page.locator(".memo-note-more summary").click();
+ await expect(page.getByRole("button",{name:"取消置顶",exact:true})).toBeVisible();
+ await page.locator(".memo-note-more summary").click();
+ await page.getByRole("button",{name:"返回",exact:true}).click();
+ await page.getByRole("button",{name:"学习",exact:true}).click();
+ await expect(page.getByRole("button",{name:/旧笔记/})).toBeVisible();
+ await page.getByRole("button",{name:"全部",exact:true}).click();
+ await page.locator('.records-screen input[type="file"][accept*=".md"]').setInputFiles({name:"导入测试.md",mimeType:"text/markdown",buffer:Buffer.from("记录测试正文")});
+ await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("记录测试正文");
+ await page.getByRole("textbox",{name:"笔记标签"}).fill("工作、生活");
+ await page.getByRole("button",{name:"保存",exact:true}).click();
+ await expect(page.getByRole("button",{name:/导入测试/})).toBeVisible();
+ expect(items.find(x=>x.title==="导入测试").tags).toEqual(["工作","生活"]);
+});
+
+test("Memo and MIO expose contextual tools inline without drawers or extra tabs",async({page})=>{
+ await page.route("**/api/records**",r=>r.fulfill({json:{items:[]}}));
+ await page.route("**/api/mio/**",r=>r.fulfill({json:{items:[],boards:[],total:0,brief:"",votes:{}}}));
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();
+ for(const name of ["笔记","计划","回顾"])await expect(page.getByRole("button",{name,exact:true})).toBeVisible();
+ const memo=page.getByRole("region",{name:"Memo",exact:true});
+ await expect(memo.getByRole("button",{name:"导入笔记",exact:true})).toBeVisible();
+ await expect(memo.getByRole("button",{name:"备份全部记录",exact:true})).toBeVisible();
+ const rects=await memo.locator(".memo-list-toolbar").evaluate(e=>({width:e.clientWidth,scroll:e.scrollWidth,height:e.getBoundingClientRect().height}));
+ expect(rects.scroll).toBeLessThanOrEqual(rects.width+1);expect(rects.height).toBeLessThan(55);
+ await page.getByRole("button",{name:"计划",exact:true}).click();
+ await expect(memo.getByRole("button",{name:"导入笔记",exact:true})).toHaveCount(0);
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ for(const name of ["趋势","发现"])await expect(page.getByRole("button",{name,exact:true})).toBeVisible();
+ await expect(page.locator(".mio-tabs button")).toHaveCount(2);
+ await expect(page.getByRole("button",{name:"发现",exact:true})).toHaveAttribute("aria-pressed","true");
+ await expect(page.getByRole("button",{name:"推荐",exact:true})).toHaveCount(0);
+ const mio=page.getByRole("region",{name:"MIO",exact:true});
+ await expect(mio.getByRole("button",{name:"我的阅读",exact:true})).toBeVisible();
+ await expect(mio.getByRole("button",{name:"定制兴趣",exact:true})).toBeVisible();
+ await expect(mio.getByRole("button",{name:"刷新信息流",exact:true})).toBeVisible();
+ await expect(page.locator(".module-drawer")).toHaveCount(0);
+});
+
+test("MIO search morph expands left in the same header and restores Discover",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.setViewportSize({width:page.viewportSize()!.width,height:480});
+ const item={id:"one",key:"a".repeat(64),title:"精选文章",summary:"摘要",sourceUrl:"https://example.org/a",source:"来源",publishedAt:"",category:"开源",cover:""};
+ const hit={...item,id:"search",key:"b".repeat(64),title:"搜索结果文章"};
+ const rows=Array.from({length:8},(_,i)=>({...item,id:"one"+i,key:String(i).repeat(64),title:i?"精选文章 "+i:"精选文章",summary:"可读摘要。".repeat(40)}));
+ await page.route("**/api/mio/**",r=>{const p=new URL(r.request().url()).pathname;if(p.endsWith("/preferences"))return r.fulfill({json:{brief:"开源",revision:1,votes:{}}});if(p.endsWith("/search"))return r.fulfill({json:{items:[hit],total:1}});return r.fulfill({json:{items:rows,total:8,selection:"personal"}})});
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ const mio=page.getByRole("region",{name:"MIO",exact:true}),form=mio.locator(".mio-morph-search"),header=mio.locator("header");
+ await expect(mio.getByRole("button",{name:/精选文章/}).first()).toBeVisible();
+ const before=await form.boundingBox(),height=(await header.boundingBox())!.height;
+ const content=mio.locator(".workspace-content");await content.evaluate(e=>{e.scrollTop=240});const origin=await content.evaluate(e=>e.scrollTop);expect(origin).toBeGreaterThan(0);
+ await expect(mio.getByRole("textbox",{name:"搜索互联网"})).toHaveCount(0);
+ await mio.getByRole("button",{name:"搜索",exact:true}).click();
+ const input=mio.getByRole("textbox",{name:"搜索互联网"});
+ await expect(input).toBeFocused();
+ await expect(mio.locator(".mio-header-brand")).toHaveCSS("opacity","0");
+ const after=await form.boundingBox();
+ expect(after!.width).toBeGreaterThan(before!.width*3);
+ expect(Math.abs(after!.x+after!.width-before!.x-before!.width)).toBeLessThan(2);
+ expect((await header.boundingBox())!.height).toBe(height);
+ await input.fill("开源工具");await input.press("Enter");
+ await expect(mio.getByRole("button",{name:/搜索结果文章/})).toBeVisible();
+ await mio.getByRole("button",{name:"关闭搜索",exact:true}).click();
+ await expect(mio.getByRole("button",{name:/精选文章/}).first()).toBeVisible();
+ await expect(mio.locator(".mio-header-brand")).toHaveCSS("opacity","1");
+ await expect.poll(()=>content.evaluate(e=>e.scrollTop)).toBe(origin);
+ await expect(mio.getByRole("textbox",{name:"搜索互联网"})).toHaveCount(0);
+});
+test("MIO interest expands inline, keeps tabs and feed, and collapses after save",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});
+ let brief="开源";const item={id:"one",title:"精选条目",summary:"摘要",sourceUrl:"https://example.org/a",source:"来源",publishedAt:"",category:"开源",cover:""};
+ await page.route("**/api/mio/**",r=>{const p=new URL(r.request().url()).pathname;if(p.endsWith("/preferences")){if(r.request().method()==="POST")brief=r.request().postDataJSON().brief;return r.fulfill({json:{brief,revision:1,votes:{}}})}return r.fulfill({json:{items:[item],total:1,selection:"personal"}})});
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ const mio=page.getByRole("region",{name:"MIO",exact:true});
+ await mio.getByRole("button",{name:"定制兴趣",exact:true}).click();
+ const panel=mio.getByRole("region",{name:"定制兴趣",exact:true});
+ await expect(panel).toBeVisible();await expect(mio.getByRole("button",{name:"趋势",exact:true})).toBeVisible();
+ await expect(mio.getByRole("button",{name:/精选条目/})).toBeVisible();
+ await panel.getByRole("textbox",{name:"我的信息偏好"}).fill("开源与设计");
+ await panel.getByRole("button",{name:"保存",exact:true}).click();
+ await expect(panel).toHaveCount(0);
+ expect(brief).toBe("开源与设计");
+ await expect(mio.getByRole("button",{name:"定制兴趣",exact:true})).toBeVisible();
+});
+
+test("MIO inline preferences cancel without extra confirmation and keep a single entry point",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});
+ let writes=0;
+ await page.route("**/api/mio/**",r=>{const p=new URL(r.request().url()).pathname;if(p.endsWith("/preferences")){if(r.request().method()==="POST")writes++;return r.fulfill({json:{brief:"开源",revision:1,votes:{}}})}return r.fulfill({json:{items:[],total:0,selection:"personal",empty_reason:"no_match"}})});
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
+ const mio=page.getByRole("region",{name:"MIO",exact:true});
+ await expect(mio.getByRole("button",{name:"定制兴趣",exact:true})).toHaveCount(1);
+ await expect(mio.getByRole("button",{name:"刷新信息流",exact:true})).toHaveCount(1);
+ await expect(mio.getByRole("button",{name:"调整兴趣",exact:true})).toHaveCount(0);
+ await mio.getByRole("button",{name:"定制兴趣",exact:true}).click();
+ const panel=mio.getByRole("region",{name:"定制兴趣",exact:true});
+ await panel.getByRole("textbox",{name:"我的信息偏好"}).fill("英语");
+ let dialogs=0;page.on("dialog",async d=>{dialogs++;await d.dismiss()});
+ await panel.getByRole("button",{name:"取消",exact:true}).click();
+ await expect(panel).toHaveCount(0);expect(dialogs).toBe(0);expect(writes).toBe(0);
+ await mio.getByRole("button",{name:"定制兴趣",exact:true}).click();
+ await expect(panel.getByRole("textbox",{name:"我的信息偏好"})).toHaveValue("开源");
 });
