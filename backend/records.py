@@ -40,6 +40,7 @@ def validate(p):
     if not isinstance(title,str) or len(title)>160 or not isinstance(body,str) or len(body.encode())>512*1024:raise ValueError("标题或正文超出限制")
     if kind in ("note","diary"):
         if not body.strip():raise ValueError("笔记不能为空" if kind=="note" else "日记不能为空")
+        if kind=="diary" and not title.strip():raise ValueError("日记需要简略版")
         title=(title.strip() or body.strip().splitlines()[0])[:160]
     elif not title.strip():raise ValueError("请填写事项标题")
     day,start,end=p.get("date",""),p.get("time",""),p.get("end_time","")
