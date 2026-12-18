@@ -33,3 +33,11 @@ def refresh(store):
             c.execute("UPDATE research_snapshots SET body=?,updated=? WHERE provider='last30days' AND (updated=0 OR ?)",(json.dumps(data,ensure_ascii=False),now,int(bool(data["results"]))))
     except (OSError,ValueError,subprocess.SubprocessError):
         LOG.exception("Public research refresh failed")
+
+
+def lookup(store,query):
+    from . import mio_public,mio
+    board=mio_public.last30days_board(store)
+    words=mio.terms(query)
+    matches=[x for x in (board or {}).get("items",[]) if words & mio.terms(x["title"]+" "+x["summary"])]
+    return {"status":(board or {}).get("status","unavailable"),"updated":(board or {}).get("updated",0),"items":[{**x,"key":mio.item_key(x)} for x in matches[:15]],"说明":"共享公共研究快照，非实时联网检索"}
