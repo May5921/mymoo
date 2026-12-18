@@ -282,9 +282,46 @@ def editorial(store,page,row=None,nonblocking=False):
         rows=c.execute("SELECT body FROM mio_editorial ORDER BY day DESC,position LIMIT 20 OFFSET ?",((page-1)*20,)).fetchall()
     return {"contract":"mio-public-v1","items":[json.loads(x[0]) for x in rows],"total":total,"selection":"editorial"}
 
+def last30days_board():
+    """Read an operator-produced discovery snapshot; never run research in a request."""
+    import os
+    path=os.getenv("MAY_LAST30DAYS_SNAPSHOT","").strip()
+    if not path:return None
+    board={"id":"last30days","title":"综合趋势 · Last30days","items":[],"updated":0,"status":"unavailable"}
+    try:
+        with open(path,"rb") as f:raw=f.read(1024*1024+1)
+        if len(raw)>1024*1024:return board
+        data=json.loads(raw)
+        if not isinstance(data,dict) or data.get("kind")!="discovery" or data.get("schema_version")!="1.1":return board
+        stamp=datetime.fromisoformat(data["generated_at"].replace("Z","+00:00"))
+        if stamp.tzinfo is None:return board
+        updated=int(stamp.timestamp())
+        if updated>time.time()+300:return board
+        board["updated"]=updated
+        if data.get("outcome")!="ok" or not isinstance(data.get("results"),list):return board
+        seen=set()
+        for topic in data["results"][:30]:
+            if not isinstance(topic,dict):continue
+            rank=topic.get("rank")
+            name=topic.get("name")
+            urls=topic.get("evidence_urls")
+            if type(rank) is not int or rank<1 or rank in seen or not isinstance(name,str) or not name.strip() or not isinstance(urls,list):continue
+            url=next((mio.safe_url(u) for u in urls if mio.safe_url(u)),"")
+            if not url:continue
+            summary=topic.get("why_spiking","")
+            if not isinstance(summary,str):summary=""
+            seen.add(rank)
+            board["items"].append({"id":hashlib.sha256(("last30days:"+name+":"+url).encode()).hexdigest(),"title":name[:300],"summary":summary[:3000],"sourceUrl":url,"source":"Last30days","publishedAt":"","category":"趋势","cover":"","rank":rank})
+        board["items"].sort(key=lambda x:x["rank"])
+        if board["items"]:board["status"]="stale" if time.time()-updated>86400 else "live"
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError):pass
+    return board
+
 def public_feed(store,uid,kind,page,row=None,refresh=False,nonblocking=False):
     if kind=="today":
         values=boards(store,refresh,nonblocking)
+        trend=last30days_board()
+        if trend is not None:values=[*values,trend]
         data={"contract":"mio-public-v1","boards":values,"items":[x for b in values for x in b["items"]],"selection":"public","total":sum(len(b["items"]) for b in values),"updating":LOCK.locked()}
     else:
         data=editorial(store,page,row,nonblocking)
