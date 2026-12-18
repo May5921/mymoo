@@ -242,7 +242,7 @@ def personalized(store,uid,kind,page,row=None,refresh=False,charge=None):
         extra=mio_tavily.personal(store,state["brief"])
         items=[x for x in (candidates(kind,extra) if extra else candidates(kind)) if votes.get(x["key"])!="hide"]
         from . import mio_public
-        trend=mio_public.last30days_board()
+        trend=mio_public.last30days_board(store)
         if trend and trend["status"]=="live":
             known={x["key"] for x in items}
             items=[{**x,"key":item_key(x)} for x in trend["items"] if item_key(x) not in known and votes.get(item_key(x))!="hide"]+items
