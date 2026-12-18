@@ -172,6 +172,7 @@ test("primary destinations preserve draft and reuse a historical attachment",asy
 test("records supports note creation, completion and calendar selection",async({page})=>{
  let items:any[]=[];await page.route("**/api/records**",route=>{const path=new URL(route.request().url()).pathname;if(path.endsWith("/save")){const p=route.request().postDataJSON(),item={...p,id:p.id||String(items.length+1),revision:(p.revision??-1)+1,updated:Date.now()};items=[item,...items.filter(x=>x.id!==item.id)];return route.fulfill({json:item})}return route.fulfill({json:{items}})});
  await page.getByRole("navigation",{name:"主导航"}).getByRole("button",{name:"Memo",exact:true}).click();
+ await page.getByRole("button",{name:"笔记",exact:true}).click();
  await expect(page.getByText("还没有笔记",{exact:true})).toBeVisible();await page.getByRole("button",{name:"新建笔记"}).click();await page.getByRole("textbox",{name:"笔记正文"}).fill("测试笔记");await page.getByRole("textbox",{name:"标题"}).fill("笔记标题");await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.getByText("笔记标题",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"计划",exact:true}).click();await page.getByRole("button",{name:"新建计划"}).click();await page.getByRole("button",{name:"新建待办"}).click();await page.getByRole("textbox",{name:"标题"}).fill("测试任务");await page.getByRole("button",{name:"保存",exact:true}).click();await page.getByRole("button",{name:"完成待办 测试任务"}).click();await expect(page.getByText("已完成",{exact:false}).last()).toBeVisible();
  await page.getByRole("button",{name:"新建计划"}).click();await page.getByRole("button",{name:"新建日程"}).click();await page.getByRole("textbox",{name:"标题"}).fill("测试日程");await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.getByText("测试日程",{exact:true})).toBeVisible();
@@ -256,6 +257,7 @@ test("theme selection persists and applies across May Memo and MIO",async({page}
  await page.getByRole("textbox",{name:"消息",exact:true}).fill("主题测试");
  await expect(page.getByRole("button",{name:"发送",exact:true})).toHaveCSS("background-color","rgb(118, 83, 166)");
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();
+ await page.getByRole("button",{name:"笔记",exact:true}).click();
  await expect(page.getByRole("button",{name:"新建笔记",exact:true})).toHaveCSS("background-color","rgb(234, 221, 255)");
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
  await expect(page.locator(".mio-tabs button.current")).toHaveCSS("color","rgb(118, 83, 166)");
@@ -399,6 +401,7 @@ test("Memo pins and filters notes, imports text without AI",async({page})=>{
  let items:any[]=[{id:"note1",revision:0,updated:1,kind:"note",title:"旧笔记",body:"已有正文",origin:"手动",date:"",time:"",end_time:"",done:false,tags:["学习"]}];
  await page.route("**/api/records**",route=>{const path=new URL(route.request().url()).pathname;if(path.endsWith("/save")){const p=route.request().postDataJSON(),item={...p,id:p.id||"note"+(items.length+1),revision:(p.revision??-1)+1,updated:Date.now()};items=[item,...items.filter(x=>x.id!==item.id)];return route.fulfill({json:item})}return route.fulfill({json:{items}})});
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();
+ await page.getByRole("button",{name:"笔记",exact:true}).click();
  await page.getByRole("button",{name:/旧笔记/}).click();
  await page.locator(".memo-note-more summary").click();
  await page.getByRole("button",{name:"置顶",exact:true}).click();
@@ -421,8 +424,9 @@ test("Memo and MIO expose contextual tools inline without drawers or extra tabs"
  await page.route("**/api/records**",r=>r.fulfill({json:{items:[]}}));
  await page.route("**/api/mio/**",r=>r.fulfill({json:{items:[],boards:[],total:0,brief:"",votes:{}}}));
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();
- for(const name of ["笔记","计划","回顾"])await expect(page.getByRole("button",{name,exact:true})).toBeVisible();
+ for(const name of ["日记","笔记","计划","回顾"])await expect(page.getByRole("button",{name,exact:true})).toBeVisible();
  const memo=page.getByRole("region",{name:"Memo",exact:true});
+ await page.getByRole("button",{name:"笔记",exact:true}).click();
  await expect(memo.getByRole("button",{name:"导入笔记",exact:true})).toBeVisible();
  await expect(memo.getByRole("button",{name:"备份全部记录",exact:true})).toBeVisible();
  const rects=await memo.locator(".memo-list-toolbar").evaluate(e=>({width:e.clientWidth,scroll:e.scrollWidth,height:e.getBoundingClientRect().height}));
@@ -505,3 +509,4 @@ test("MIO inline preferences cancel without extra confirmation and keep a single
  await mio.getByRole("button",{name:"定制兴趣",exact:true}).click();
  await expect(panel.getByRole("textbox",{name:"我的信息偏好"})).toHaveValue("开源");
 });
+
