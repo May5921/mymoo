@@ -153,7 +153,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const [mio,setMio]=useState(false);
  const [mioVisited,setMioVisited]=useState(false);
  const [mioChange,setMioChange]=useState(0);
- const [memoTab,setMemoTab]=useState<MemoTab>("note");
+ const [memoTab,setMemoTab]=useState<MemoTab>("diary");
  const [mioReturn,setMioReturn]=useState<{tid:string;source:"MIO"|"Memo";recordId?:string}|null>(null);
  const [records,setRecords]=useState<{seed?:RecordSeed;returnAfterSave?:boolean;operation?:string;fromMio?:boolean;existing?:boolean}|null>(null);
  const shareOpening=useRef<string|undefined>(undefined);

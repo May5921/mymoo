@@ -182,8 +182,17 @@
 .primary-nav button{position:relative}
 .primary-nav-icon{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
 .memo-tabs,.mio-tabs{position:relative;gap:0;--tab-count:3;--tab-index:0}
-.memo-tabs.memo-tab-plan{--tab-index:1}
-.memo-tabs.memo-tab-review{--tab-index:2}
+.memo-tabs{--tab-count:4}
+.memo-tabs.memo-tab-note{--tab-index:1}
+.memo-tabs.memo-tab-plan{--tab-index:2}
+.memo-tabs.memo-tab-review{--tab-index:3}
+/* Diary: one continuous timeline, date then body, nothing else. */
+.memo-diary-timeline{position:relative;padding:6px 4px 10px 28px}
+.memo-diary-timeline:before{content:"";position:absolute;left:9px;top:0;bottom:0;width:2px;background:var(--line,#e3e8eb)}
+.memo-diary-item{position:relative;padding:16px 0 20px;cursor:pointer}
+.memo-diary-item:before{content:"";position:absolute;left:-23px;top:22px;width:8px;height:8px;border-radius:50%;background:#202124}
+.memo-diary-item time{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.memo-diary-item p{font-size:16px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .mio-tabs{--tab-count:3}
 .mio-tabs.mio-tab-featured{--tab-index:2}
 .mio-tabs.mio-tab-discover{--tab-index:1}

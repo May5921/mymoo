@@ -35,11 +35,11 @@ def validate_metadata(p):
     return pin,tags
 def validate(p):
     kind=p.get("kind")
-    if kind not in ("note","task","event"):raise ValueError("无效记录类型")
+    if kind not in ("note","task","event","diary"):raise ValueError("无效记录类型")
     title,body=p.get("title",""),p.get("body","")
     if not isinstance(title,str) or len(title)>160 or not isinstance(body,str) or len(body.encode())>512*1024:raise ValueError("标题或正文超出限制")
-    if kind=="note":
-        if not body.strip():raise ValueError("笔记不能为空")
+    if kind in ("note","diary"):
+        if not body.strip():raise ValueError("笔记不能为空" if kind=="note" else "日记不能为空")
         title=(title.strip() or body.strip().splitlines()[0])[:160]
     elif not title.strip():raise ValueError("请填写事项标题")
     day,start,end=p.get("date",""),p.get("time",""),p.get("end_time","")
@@ -50,12 +50,14 @@ def validate(p):
     for t in (start,end):
         if t and not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d",t):raise ValueError("无效时间")
     if kind=="event" and not day:raise ValueError("日程需要日期")
+    if kind=="diary" and not day:raise ValueError("日记需要日期")
+    if kind=="diary" and (start or end):raise ValueError("日记不需要时间")
     if start and not day or end and (not start or end<=start):raise ValueError("时间范围无效")
     if kind=="note" and (day or start or end):raise ValueError("笔记不需要日期")
     done=p.get("done",False)
     if type(done) is not bool or (kind!="task" and done):raise ValueError("无效完成状态")
     origin=p.get("origin","手动")
-    if origin not in ("手动","对话","导入"):raise ValueError("无效来源")
+    if origin not in ("手动","对话","导入","自动"):raise ValueError("无效来源")
     return kind,title.strip(),body,day,start,end,int(done),origin
 def receipt(store,uid,token):
     if not isinstance(token,str) or not 1<=len(token)<=220:raise ValueError("无效操作编号")
