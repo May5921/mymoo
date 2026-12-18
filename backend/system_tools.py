@@ -2,7 +2,7 @@
 import re
 from . import mio,mio_delivery,records,memo_assistant,asset_search,artifacts,documents,memory
 from .storage import Conflict
-READ={"memo.read","memo.get","mio.read","mio.preferences","assets.search","assets.read","review.list","memory.read"}
+READ={"memo.read","memo.get","mio.read","mio.article","mio.preferences","assets.search","assets.read","review.list","memory.read"}
 WRITE={"memo.delete","mio.preferences.set","mio.feedback","mio.refresh","mio.save"}
 PROMPT="""
 May 可以自主调用下列系统工具，不需要用户使用特定关键词。工具参数必须来自用户真实意图及已获取的数据。
@@ -12,6 +12,7 @@ May 可以自主调用下列系统工具，不需要用户使用特定关键词�
 - memo.read {query: 查询内容}：查询笔记、待办、日程及真实 ID/revision。
 - memo.get {id: 记录ID}：读取具体记录正文。
 - mio.read {stream: today（公共榜单）、discover（发现，含历史精选）或 featured（兼容旧版归档）}：获取真实信息流，附来源及文章 key。
+- mio.article {key: 真实文章key}：读取已获取的研究文章、正文与证据链接。
 - mio.preferences {}：读取当前兴趣描述和 revision。
 - assets.search {query: 搜索词}：搜索个人空间。
 - assets.read {kind: chat/work/file,id: 对象ID}：读取对应内容。
@@ -31,7 +32,7 @@ def validate(v):
     name=v.get("name");a=v.get("args",{})
     if name not in READ|WRITE or not isinstance(a,dict):raise ValueError("unknown tool")
     fields={
-      "memo.read":{"query"},"memo.get":{"id"},"mio.read":{"stream"},"mio.preferences":set(),"assets.search":{"query"},"assets.read":{"kind","id"},"review.list":set(),"memory.read":set(),
+      "memo.read":{"query"},"memo.get":{"id"},"mio.read":{"stream"},"mio.article":{"key"},"mio.preferences":set(),"assets.search":{"query"},"assets.read":{"kind","id"},"review.list":set(),"memory.read":set(),
       "memo.delete":{"id","revision"},"mio.preferences.set":{"brief","revision"},"mio.feedback":{"key","vote"},"mio.refresh":{"stream"},"mio.save":{"key"}
     }[name]
     if set(a)!=fields:raise ValueError("invalid tool arguments")
@@ -70,9 +71,18 @@ def execute(store,uid,call,zone,row,charge,known,*,allow_write=False,observed=No
         else:
             data=mio.personalized(store,uid,a["stream"],1,None,refresh=n=="mio.refresh",charge=charge)
             data=mio_interests.curate(data,mio.preferences(store,uid))
+        boards=data.get("boards",[])
         data={**{k:v for k,v in data.items() if k!="boards"},"items":[{**{k:v for k,v in x.items() if k!="readerBody"},"summary":x["summary"][:600]} for x in data["items"][:15]]}
-        if a["stream"]=="today":data["说明"]="公共平台榜单，按平台顺序合并，不代表全网统一排名"
+        if a["stream"]=="today":
+            data["boards"]=[{"id":b["id"],"title":b["title"],"status":b["status"],"items":[{k:x.get(k) for k in ("key","title","rank","sourceUrl")} for x in b["items"][:5]]} for b in boards]
+            data["说明"]="各榜单独立排名，不代表全网统一排名"
         if n=="mio.refresh":event={"target":"mio","label":"已刷新 MIO 信息流"}
+    elif n=="mio.article":
+        item=mio.get_article(store,uid,a["key"])
+        if not item:raise ValueError("资讯不存在，请先读取信息流")
+        data={k:item.get(k) for k in ("key","title","summary","source","sourceUrl","evidenceUrls","readerMode")}
+        if item.get("readerMode")=="may_research":
+            data["researchBody"]=item.get("readerBody","")[:12000]
     elif n in ("mio.feedback","mio.save"):
         item=mio.get_article(store,uid,a["key"])
         if not item:raise ValueError("资讯不存在，请先读取信息流")
@@ -81,7 +91,7 @@ def execute(store,uid,call,zone,row,charge,known,*,allow_write=False,observed=No
             data={"title":item["title"],"vote":a["vote"]}
             event={"target":"mio","label":{"like":"已标记喜欢","hide":"已减少此类资讯","clear":"已取消反馈"}[a["vote"]]+" · "+item["title"][:80]}
         else:
-            body="\n\n".join(x for x in (item.get("summary"),"来源："+item.get("source",""),"发布时间："+item.get("publishedAt",""),item["sourceUrl"]) if x)
+            body="\n\n".join(x for x in ((item.get("readerBody") if item.get("readerMode")=="may_research" else item.get("summary")),"\n".join(item.get("evidenceUrls") or []),"来源："+item.get("source",""),"发布时间："+item.get("publishedAt",""),item["sourceUrl"]) if x)
             saved,created=records.save(store,uid,{"kind":"note","title":item["title"][:160],"body":body,"origin":"导入","operation":"mio:"+a["key"]},with_created=True)
             data={"id":saved["id"],"title":saved["title"],"created":created}
             event={"target":"record","id":saved["id"],"label":("已保存到 Memo" if created else "已在 Memo 中")+" · "+saved["title"][:80]}
