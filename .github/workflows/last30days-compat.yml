@@ -1,0 +1,38 @@
+name: Last30days compatibility
+on:
+  push:
+    branches: [test/last30days-compat]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Clone upstream
+        run: |
+          git clone --depth 1 https://github.com/mvanhorn/last30days-skill.git upstream
+          cd upstream
+          git rev-parse HEAD
+          cat pyproject.toml
+          find . -name last30days.py
+      - name: Probe CLI
+        run: |
+          cd upstream
+          python -m pip install .
+          python scripts/last30days.py --help
+      - name: Keyless research
+        run: |
+          cd upstream
+          export HOME="$(mktemp -d)"
+          /usr/bin/time -v timeout 180 python scripts/last30days.py "open source AI agents" --emit=json --search=hn,github > result.json
+          python -c 'import json; x=json.load(open("result.json")); print(type(x).__name__); print(list(x) if isinstance(x,dict) else len(x)); assert x'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: research-result
+          path: upstream/result.json
