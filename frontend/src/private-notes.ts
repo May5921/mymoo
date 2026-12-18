@@ -14,15 +14,16 @@ export function noteRequest(input:string):RequestNote|null{
  const save=saving.test(t),lookup=looking.test(t);
  const specific=!!name||/私密|密钥|密码|口令|账号|账户|令牌|之前|存过|上次|我的|以前|找一下|找找|给我|复制|保存的|搜索\s*API/i.test(t);
  const data=sensitive(t);
- if(data||privateTopic.test(t)&&(save||lookup&&specific||/私密便签/.test(t))){
+ const accountLine=/(?:账号|帐号|账户|密码|密钥|口令|私钥|api[ _-]?key)[：:=]|(?:密码|口令|密钥)[A-Za-z0-9]{3,}/i.test(t);
+ if(data||accountLine||privateTopic.test(t)&&(save||lookup&&specific||/私密便签/.test(t))){
   const token=t.match(/\b(?:sk-|tvly-|ghp_|github_pat_)[\w.-]{8,}/i);
   const question=lookup&&!save&&!token&&/(?:是什么|是多少|在哪里|有哪|哪个|找一下|查一下|看看)/.test(t)&&!/[：:=@]/.test(t);
-  const text=question?"":token&&!/(账号|密码|口令|https?:|@|\n)/i.test(t)?token[0]:data||save&&(!lookup||/替换|换成|更新为|修改为/.test(t))?t:"";
+  const text=question?"":token&&t.split(token[0]).length===2&&!/(账号|密码|口令|https?:|@|\n)/i.test(t)&&!/(?:sk-|tvly-|ghp_|github_pat_)/i.test(t.replace(token[0],""))?token[0]:data||accountLine||save&&(!lookup||/替换|换成|更新为|修改为/.test(t))?t:"";
   return {mode:"private",text,query:name||(!text&&/搜索/.test(t)?"搜索":"")};
  }
- const body=t.match(/^(?:请)?(?:帮我)?(?:(?:记一下|记住|记下|存入便签|存到便签|保存到便签|保存便签)[：:\s]*|便签[：:\s]+)([\s\S]+)/);
+ const body=t.match(/^(?:请)?(?:帮我)?(?:(?:记一下|存入便签|存到便签|保存到便签|保存便签)[：:\s]*|便签[：:\s]+)([\s\S]+)/);
  if(body&&body[1].trim())return {mode:"save",text:body[1],query:""};
- if(/便签/.test(t)&&lookup)return {mode:"find",text:"",query:t.replace(/请|帮我|找一下|查一下|找找|搜索|查找|打开|看看|我的|之前|上次|保存|的|便签|[：:？?]/g,"").trim()};
+ if(/便签/.test(t)&&lookup)return {mode:"find",text:"",query:t.replace(/请|帮我|找一下|查一下|找找|搜索|查找|打开|看看|我的|之前|上次|保存|里面|里|关于|给我|的|便签|[：:？?]/g,"").trim()};
  return null;
 }
 // Only ciphertext and key derivation parameters are persisted, never the passphrase.

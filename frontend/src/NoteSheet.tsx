@@ -18,7 +18,7 @@ export function NoteSheet({owner,request,close,api,openNote}:Props){
  const [index,setIndex]=useState<number|null>(request.text?-1:null);
  const [error,setError]=useState(""),[info,setInfo]=useState("");
  const [ordinary,setOrdinary]=useState<PublicNote[]>([]);
- const [initial]=useState(()=>{try{return localStorage.getItem(key)}catch{return undefined}});
+ const [initial]=useState(()=>{try{return privateMode?localStorage.getItem(key):null}catch{return undefined}});
  const exit=useRef(close);exit.current=close;
  useEffect(()=>{
   const el=dialog.current!;el.showModal();
@@ -49,6 +49,7 @@ export function NoteSheet({owner,request,close,api,openNote}:Props){
    await api("records/save",{kind:"note",title:title.trim()||value.slice(0,35),body:value,origin:"对话"});
    close("已保存到 Memo 笔记");return
   }
+  if(sensitive(title)){setError("名称只填服务名或用途，密钥请放在内容里");return}
   if(!vault||!title.trim()){setError("请输入便签名称");return}
   const target=title.trim(),items=[...vault.items];
   const same=items.findIndex(x=>x.title.toLowerCase()===target.toLowerCase());

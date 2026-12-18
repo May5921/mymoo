@@ -150,7 +150,7 @@ test("all primary pages and personal space subpages render",async({page},testInf
  await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
  const nav=()=>page.getByRole("navigation",{name:"主导航"}).last();
  const shot=async(name:string)=>{expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();await page.screenshot({path:testInfo.outputPath(name+".png"),animations:"disabled"})};
- await nav().getByRole("button",{name:"Memo",exact:true}).click();const memo=page.getByRole("region",{name:"Memo"});await expect(memo).toBeVisible();await expect(memo.getByRole("button",{name:"新建笔记"})).toBeEnabled();await shot("audit-notes");
+ await nav().getByRole("button",{name:"Memo",exact:true}).click();const memo=page.getByRole("region",{name:"Memo"});await expect(memo).toBeVisible();await memo.getByRole("button",{name:"笔记",exact:true}).click();await expect(memo.getByRole("button",{name:"新建笔记"})).toBeEnabled();await shot("audit-notes");
  await memo.getByRole("button",{name:"计划",exact:true}).click();await shot("audit-plan");
  await memo.getByRole("button",{name:"日历",exact:true}).click();await expect(memo.locator(".record-calendar")).toBeVisible();await shot("audit-calendar");
  await memo.getByRole("button",{name:"回顾",exact:true}).click();await expect(memo.getByRole("region",{name:"对话时间线"})).toBeVisible();await shot("audit-review");
@@ -233,6 +233,7 @@ test("Memo uses compact brand header and expandable search across tabs",async({p
  await expect(memo.locator("header .product-brand b")).toHaveText("Memo");
  await expect(memo.locator("header").getByRole("button",{name:"搜索",exact:true})).toBeVisible();
  await expect(memo.locator("header").getByRole("button",{name:"新建笔记"})).toHaveCount(0);
+ await memo.getByRole("button",{name:"笔记",exact:true}).click();
  const fab=memo.getByRole("button",{name:"新建笔记"});await expect(fab).toHaveCSS("width","56px");await expect(fab).toHaveCSS("border-top-left-radius","16px");
  await expect(memo.getByRole("textbox",{name:"搜索记录"})).toHaveCount(0);
  const originalIcon=memo.locator(".memo-morph-toggle");
@@ -271,7 +272,7 @@ test("Memo tabs divide the width equally and share a moving indicator",async({pa
  const memo=page.getByRole("region",{name:"Memo",exact:true}),tabs=memo.locator(".memo-tabs");
  await expect(tabs).toBeVisible();
  const sizes=await tabs.getByRole("button").evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().width));
- expect(sizes.length).toBe(3);expect(Math.max(...sizes)-Math.min(...sizes)).toBeLessThan(1);
+ expect(sizes.length).toBe(4);expect(Math.max(...sizes)-Math.min(...sizes)).toBeLessThan(1);
  await tabs.getByRole("button",{name:"计划",exact:true}).click();
  await expect(tabs).toHaveClass(/memo-tab-plan/);
  await tabs.getByRole("button",{name:"回顾",exact:true}).click();
@@ -283,3 +284,4 @@ test("Memo tabs divide the width equally and share a moving indicator",async({pa
  await memo.getByRole("button",{name:"返回",exact:true}).click();
  await expect(tabs).toBeVisible();
 });
+
