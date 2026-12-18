@@ -42,3 +42,38 @@ class CoreTest(unittest.TestCase):
         self.assertEqual(validate_messages([{"role":"user","content":"  x\n    y\n"}])[0]["content"],"  x\n    y\n")
 
 if __name__=="__main__": unittest.main()
+
+class GatewayHeaders(unittest.TestCase):
+    def test_opencode_gateway_headers_and_effort(self):
+        import backend.core as core
+        captured={}
+        class Resp:
+            headers={"Content-Type":"text/event-stream"}
+            def __enter__(self):return self
+            def __exit__(self,*a):return False
+            def readline(self,n=-1):return b'data: {"choices":[{"delta":{"content":"ok"}}]}\n' if not captured.get("read") else b'data: [DONE]\n'
+            def read(self,n=-1):return b''
+        orig=core.urllib.request.build_opener
+        class Opener:
+            def open(self,req,timeout=None):
+                captured["headers"]=dict(req.header_items())
+                captured["payload"]=__import__("json").loads(req.data)
+                captured["read"]=False
+                r=Resp()
+                def readline(n=-1):
+                    if not captured["read"]:
+                        captured["read"]=True
+                        return b'data: {"choices":[{"delta":{"content":"ok"}}]}\n'
+                    return b'data: [DONE]\n'
+                r.readline=readline
+                return r
+        core.urllib.request.build_opener=lambda *a:Opener()
+        try:
+            row={"model":"muse-ember-1.1","url":"https://opencode.ai/inference/go/v1/chat/completions","key":"k","reasoning_effort":"medium"}
+            out=list(core.stream(row,[{"role":"user","content":"hi"}]))
+        finally:
+            core.urllib.request.build_opener=orig
+        self.assertEqual(captured["payload"]["reasoning_effort"],"medium")
+        hdrs={k.lower():v for k,v in captured["headers"].items()}
+        self.assertEqual(hdrs.get("x-opencode-session"),"may")
+        self.assertIn("Mozilla",hdrs.get("user-agent",""))

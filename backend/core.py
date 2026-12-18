@@ -130,8 +130,17 @@ def read_response(response, *, native=False):
 def stream(row,messages,*,native=False,allow_tools=True):
     if not row.get("key") and not row.get("allow_no_key"): raise ModelError("未配置模型 API Key")
     payload={"model":row["model"],"messages":messages,"stream":True}
+    effort=row.get("reasoning_effort")
+    if effort in ("none","low","medium","high","xhigh"):payload["reasoning_effort"]=effort
     if native:payload.update(tools=[NATIVE_TOOL],tool_choice="auto" if allow_tools else "none")
     headers={"Content-Type":"application/json","Accept":"text/event-stream","Accept-Encoding":"identity"}
+    # OpenCode Go gateway rejects requests without a browser UA and session header.
+    if (urlsplit(row["url"]).hostname or "").endswith("opencode.ai"):
+        headers.update({"User-Agent":"Mozilla/5.0","x-opencode-session":row.get("session") or "may"})
+    extra=row.get("headers")
+    if isinstance(extra,dict):
+        for k,v in extra.items():
+            if isinstance(k,str) and isinstance(v,str) and k.lower()!="authorization":headers[k]=v
     if row.get("key"): headers["Authorization"]="Bearer "+row["key"]
     req=urllib.request.Request(row["url"],data=json.dumps(payload,ensure_ascii=False).encode(),headers=headers,method="POST")
     try:
