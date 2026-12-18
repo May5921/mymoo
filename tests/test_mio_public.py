@@ -40,7 +40,6 @@ class PublicMioTest(unittest.TestCase):
 
     def test_configured_aggregator_and_correct_video_rank(self):
         import os
-        from urllib.error import HTTPError
         rows={"status":"success","items":[{"title":"Video","url":"https://www.bilibili.com/video/BV1"}]}
         with patch.dict(os.environ,{"MAY_MIO_NEWSNOW_URL":"http://127.0.0.1:4444","MAY_MIO_DAILYHOT_URL":""}),patch.object(mio_public,"fetch",return_value=json.dumps(rows)) as fetch:
             board=mio_public.read_board(("bilibili","B站热门视频","https://example.org/direct"))

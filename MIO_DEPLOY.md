@@ -1,6 +1,6 @@
 # MIO 信息源部署交接
 
-部署分支：feat/mio-live-sources（基于 May main）。保留已有数据库、模型、HTTPS、私有访问配置。禁止为了部署而清空数据库或暴露免登录服务。Muse 不需要重写业务逻辑。
+部署分支：integration/mymoo-unified（feat/mio-live-sources 已合并；合并到 main 后以 main 为准）。保留已有数据库、模型、HTTPS、私有访问配置。禁止为了部署而清空数据库或暴露免登录服务。Muse 不需要重写业务逻辑。
 
 ## 配置
 在原有 .env 增加 MAY_MIO_PUBLIC_SOURCES=1，保留原来的 MAY_MIO_URL（旧服务作为回退）。若 MAY_MIO_RSS 未配置，将使用内置 RSS；自定义 RSS 仍有效。原 NewsNow、DailyHotApi 自建地址仍优先于公共聚合器。MAY_MIO_WORKER=1。
@@ -8,10 +8,10 @@
 
 ## 部署
 1. 备份数据库（SQLite backup API 或 .backup），记录当前部署 commit。
-2. 拉取功能分支，确认工作树干净，切换至该分支（未合并 main 时不得仅 pull main）。
+2. 拉取部署分支，确认工作树干净并切换至该分支（未合并 main 时不得仅 pull main）。
 3. .venv/bin/pip install -r requirements.txt
 4. .venv/bin/python -m unittest discover -s tests -v
-5. cd frontend && npm ci && npm run build && cd ..
+5. cd frontend && npm install --no-audit --no-fund && npm run build && cd ..
 6. 按原 systemd 服务配置重启。检查日志和本机 /api/mio/today/1、/api/mio/discover/1、/api/mio/featured/1（使用现有认证方式）。
 7. 从实际手机页面点击 B站热门视频、V2EX帖子、Bluesky帖子、NASA资讯，验证播放、正文、原文返回与收藏；X 用已知的合法公开帖子测试官方嵌入。不可将 iframe HTTP 200 当作播放成功。
 
@@ -50,7 +50,7 @@ MIO 页面内搜索直接使用 Tavily（不经模型），也接纳安全公开
 
 PWA：构建后确认 HTTPS 的 /manifest.webmanifest、/sw.js 和两枚图标正常返回；Android Chrome 安装（已有旧版本安装可能需要重新安装才能注册新分享目标）。在 X、B站、小红书实际分享链接/文字到 May，验证进入已有 Memo 笔记编辑器、用户确认保存、取消不会写入数据库。分享正文由 service worker 接收并暂存在本地 IndexedDB，不进入 URL 查询参数或代理日志，不由 AI 处理。iOS、不同浏览器及第三方 App 分享支持有差异；不承诺均可用。未安装也能使用普通网页。严禁为 PWA 缓存私人 API 响应。
 
-部署验收：/api/mio/featured/1 冷启动应至少有20条；总数初始264（后台采集后可变）。检查每条 sourceArchive；测试市场发现分页、站内搜索、点击阅读、收藏到 Memo；测试跨日归档及分享目标。GitHub CI 无真实 Tavily Key，不能用 mock 宣称线上搜索通过。推广前确认账号隔离、入口认证和额度，不得直接暴露单用户数据。
+部署验收：/api/mio/featured/1 冷启动应至少有20条；总数初始456（v2 三份种子；后台采集后可变）。检查每条 sourceArchive；测试市场发现分页、站内搜索、点击阅读、收藏到 Memo；测试跨日归档及分享目标。GitHub CI 无真实 Tavily Key，不能用 mock 宣称线上搜索通过。推广前确认账号隔离、入口认证和额度，不得直接暴露单用户数据。
 
 ## MIO 内容质量升级 v2
 

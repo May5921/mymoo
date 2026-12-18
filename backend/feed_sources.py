@@ -90,7 +90,7 @@ def request_refresh():
 def feed(stream,page,additional=None):
     if stream not in ("today","discover") or not 1<=page<=100:raise ValueError("无效信息流")
     urls=configured_urls()
-    if not urls and not additional and not os.getenv("MAY_MIO_PUBLIC_SOURCES")=="1":raise OSError("RSS 信息源已关闭")
+    if not urls and not additional and not os.getenv("MAY_MIO_PUBLIC_SOURCES","1")=="1":raise OSError("RSS 信息源已关闭")
     config=json.dumps(urls)
     with LOCK:
         if CACHE["config"]!=config or not CACHE["time"] or time.monotonic()-CACHE["time"]>(600 if CACHE["items"] else 60):
@@ -103,7 +103,7 @@ def feed(stream,page,additional=None):
         items=list(CACHE["items"])
     from . import mio_live
     # An explicit custom RSS list remains an operator override unless explicitly enabled.
-    if os.getenv("MAY_MIO_PUBLIC_SOURCES","1" if not os.getenv("MAY_MIO_RSS","").strip() else "0")=="1":
+    if os.getenv("MAY_MIO_PUBLIC_SOURCES","1")=="1":
         social=mio_live.collect()
         combined={}
         for i in range(max(len(items),len(social))):

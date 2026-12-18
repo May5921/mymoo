@@ -1,5 +1,5 @@
 import unittest
-from datetime import datetime,timezone,timedelta
+from datetime import datetime,timezone
 from collections import Counter
 from backend import mio_quality as q
 

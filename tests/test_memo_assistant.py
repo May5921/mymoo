@@ -41,14 +41,14 @@ class MemoAssistantTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             s=Store(Path(d)/"test.db");u=s.bootstrap_personal()["id"]
             self.assertEqual(records.listing(s,u),[])
-            a,created=memo.execute_capture(s,u,tool,text)
-            self.assertTrue(created);self.assertEqual(a["body"],text)
-            b,created=memo.execute_capture(s,u,tool,text)
-            self.assertFalse(created);self.assertEqual(a["id"],b["id"])
-            self.assertEqual(len(records.listing(s,u)),1)
-            c,created=memo.execute_capture(s,u,{"type":"memo.capture","title":"总结","source":"composed","body":"明确结论"}, "之前讨论的内容")
-            self.assertTrue(created);self.assertEqual(c["body"],"明确结论")
-            with self.assertRaises(ValueError):memo.execute_capture(s,u,dict(tool,body="override"),text)
-            with self.assertRaises(ValueError):memo.execute_capture(s,u,tool,"password: private123")
-            records.delete(s,u,{"id":a["id"],"revision":a["revision"]})
-            with self.assertRaises(Conflict):memo.execute_capture(s,u,tool,text)
+            from backend.agent_runtime import AgentRuntime
+            from backend import confirmations
+            runtime=AgentRuntime(s,u,None,None,lambda:True,{})
+            proposal=runtime.capture(tool,text)
+            self.assertEqual(records.listing(s,u),[])  # proposal only, no write before confirmation
+            receipt=confirmations.resolve(s,u,proposal["token"],"confirm",None,lambda:True)
+            self.assertEqual(receipt["target"],"record")
+            saved=records.listing(s,u)
+            self.assertEqual(len(saved),1);self.assertEqual(saved[0]["body"],text)
+            with self.assertRaises(ValueError):runtime.capture(dict(tool,body="override"),text)
+            with self.assertRaises(ValueError):runtime.capture(tool,"password: private123")

@@ -120,10 +120,3 @@ def validate_capture(v):
 
 # A narrow safety check for credentials, not an intent classifier.
 SECRET=re.compile(r"-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----|\bsk-[A-Za-z0-9_-]{16,}\b|(?:password|api[_ -]?key|access[_ -]?token|密码|密钥)\s*[:=：]\s*[^\s]{6,}",re.I)
-def execute_capture(store,uid,tool,question):
-    call=validate_capture(tool)
-    body=question if call["source"]=="current_message" else call["body"]
-    if not isinstance(body,str) or not body.strip() or SECRET.search(body) or SECRET.search(question):raise ValueError("这份资料不适合自动保存")
-    # Stable content key across retries; the model cannot choose storage IDs or an account.
-    op="capture:"+hashlib.sha256(body.encode()).hexdigest()
-    return records.save(store,uid,{"kind":"note","title":call["title"],"body":body,"origin":"对话","operation":op},with_created=True)

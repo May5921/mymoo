@@ -1,6 +1,6 @@
 import unittest,tempfile
 from pathlib import Path
-from datetime import datetime,timezone
+from datetime import datetime
 from unittest.mock import patch
 from backend import mio_tavily as t, mio, mio_reader, feed_sources
 from backend.storage import Store

@@ -46,7 +46,7 @@ def clean(s,limit=3000):
 def make(title,url,source,summary="",published="",category="发现",cover="",**extras):
     title=clean(title,300);url=safe(url)
     if not title or not url:return None
-    if os.getenv("MAY_SINGLE_USER","1")!="1" and extras.get("readerMode")=="public_post":
+    if os.getenv("MAY_SINGLE_USER","0")!="1" and extras.get("readerMode")=="public_post":
         extras.pop("readerBody",None);extras.pop("readerMode",None)
     return dict(id=hashlib.sha256(url.encode()).hexdigest(),title=title,sourceUrl=url,source=source,summary=clean(summary),publishedAt=date(published),category=category,cover=safe(cover),**extras)
 def hotboard(key):
@@ -60,7 +60,7 @@ def hotboard(key):
         extra=x.get("extra") or {}
         info=extra.get("info","") if isinstance(extra,dict) else ""
         if isinstance(info,list):info=" ".join(str(i) for i in info[:3])
-        y=make(x.get("title"),x.get("url"),HOT[key],x.get("desc") or info,category="热榜",cover=x.get("cover") or "",metric=str(x.get("hot_value") or "")[:60])
+        y=make(x.get("title"),x.get("url"),HOT[key],x.get("desc") or info,category="趋势",cover=x.get("cover") or "",metric=str(x.get("hot_value") or "")[:60])
         if y:out.append(y)
     if not out:raise ValueError("empty hotboard")
     return out,int(datetime.fromisoformat(date(updated)).timestamp())
@@ -105,7 +105,7 @@ def parse(key,data):
         for x in data["appnews"]["newsitems"]:
             # Steam may syndicate third-party articles. Only official announcements receive a reader body.
             body=reading_text(x.get("contents") or "")
-            add(x.get("title"),x.get("url"),"Steam",body,x.get("date"),"游戏",readerBody=body if x.get("feedname")=="steam_community_announcements" else "",readerMode="public_post")
+            add(x.get("title"),x.get("url"),"Steam · TF2",body,x.get("date"),"游戏",readerBody=body if x.get("feedname")=="steam_community_announcements" else "",readerMode="public_post")
     elif key=="github":
         for x in data["items"]:
             add(x.get("full_name"),x.get("html_url"),"GitHub",x.get("description"),x.get("created_at"),"开源项目",metric=str(x.get("stargazers_count","")))

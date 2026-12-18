@@ -1,7 +1,7 @@
 """Verify the running local May deployment without printing private records."""
 import argparse,json,urllib.request
 from html.parser import HTMLParser
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit,urljoin
 
 class Assets(HTMLParser):
     def __init__(self):
@@ -28,7 +28,7 @@ def main():
         html=Assets();html.feed(body.decode("utf-8"))
         if not any(p.endswith(".js") for p in html.paths):raise RuntimeError("未发现已构建的 JavaScript 入口")
         for path in html.paths:
-            p=urlsplit(path)
+            p=urlsplit(urljoin("/",path))
             if p.scheme or p.netloc or not p.path.startswith("/assets/"):raise RuntimeError("非预期的静态资源路径")
             mime,body=fetch(p.path)
             if (p.path.endswith(".js") and mime not in ("text/javascript","application/javascript")) or (p.path.endswith(".css") and mime!="text/css"):raise RuntimeError("静态资源 MIME 异常: "+p.path)
@@ -36,7 +36,12 @@ def main():
         print("PASS: production index and referenced assets")
         mime,body=fetch("/api/auth")
         auth=json.loads(body)
-        if mime!="application/json" or auth.get("singleUser") is not True or not isinstance(auth.get("user"),dict):raise RuntimeError("个人模式未初始化")
+        if mime!="application/json" or not isinstance(auth.get("singleUser"),bool):raise RuntimeError("认证接口异常")
+        if not auth["singleUser"]:
+            # Account mode: unauthenticated checks must not read private data.
+            print("PASS: account mode (login required for history and configuration)")
+            return 0
+        if not isinstance(auth.get("user"),dict):raise RuntimeError("个人模式未初始化")
         mime,body=fetch("/api/threads")
         history=json.loads(body)
         if mime!="application/json" or type(history.get("revision")) is not int or not isinstance(history.get("threads"),list):raise RuntimeError("历史接口异常")

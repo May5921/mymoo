@@ -1,5 +1,5 @@
 """CI-only proxy: model backend root mounted at /may-ai/, no shared root API."""
-import http.client,threading
+import http.client
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 class PrefixProxy(BaseHTTPRequestHandler):
     def relay(self):

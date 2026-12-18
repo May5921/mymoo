@@ -49,7 +49,7 @@ def feed(stream,page,additional=None):
     if additional:
         return feed_sources.feed(stream,page,additional)
     # Explicit opt-in prioritizes the integrated collectors, retaining bridge fallback.
-    if os.getenv("MAY_MIO_PUBLIC_SOURCES")=="1" and (page==1 or not previous or previous[0]=="rss"):
+    if os.getenv("MAY_MIO_PUBLIC_SOURCES","1")=="1" and (page==1 or not previous or previous[0]=="rss"):
         try:
             local=feed_sources.feed(stream,page)
             if local["items"] or (page>1 and previous and previous[0]=="rss"):
@@ -75,7 +75,6 @@ def feed(stream,page,additional=None):
 
 # A small, account-scoped selection layer. Only source-backed items can be returned.
 from datetime import datetime,timezone
-from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import hashlib, re, threading, time
 from .core import stream as model_stream, ModelError

@@ -1,7 +1,6 @@
 """Bounded tools available to May; model chooses, service validates and executes."""
 import re
 from . import mio,mio_delivery,records,memo_assistant,asset_search,artifacts,documents,memory,watch
-from .storage import Conflict
 READ={"watch.list","memo.read","memo.get","mio.read","mio.article","research.recent","mio.preferences","assets.search","assets.read","review.list","memory.read","web.search"}
 AUTO={"mio.focus"}
 WRITE={"watch.remind","watch.condition","watch.create","memo.delete","mio.preferences.set","mio.feedback","mio.refresh","mio.save","mio.plan"}

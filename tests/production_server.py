@@ -48,7 +48,7 @@ if __name__=="__main__":
     upstream=ThreadingHTTPServer(("127.0.0.1",0),Upstream)
     threading.Thread(target=upstream.serve_forever,daemon=True).start()
     with tempfile.TemporaryDirectory(prefix="may-ci-") as tmp:
-        os.environ.update(MAY_DB=tmp+"/smoke.sqlite3",MAY_SINGLE_USER="1",MAY_PORT="4181",MAY_HOST="127.0.0.1",MAY_MODELS=json.dumps([{"id":"smoke","name":"Smoke","model":"test-model","url":f"http://127.0.0.1:{upstream.server_port}/chat/completions","allow_no_key":True}]),MAY_DEFAULT_MODEL="smoke",MAY_SANDBOX_ENABLED="0",MAY_MIO_WORKER="0",MAY_MIO_URL=f"http://127.0.0.1:{upstream.server_port}")
+        os.environ.update(MAY_DB=tmp+"/smoke.sqlite3",MAY_SINGLE_USER="1",MAY_PORT="4181",MAY_HOST="127.0.0.1",MAY_MODELS=json.dumps([{"id":"smoke","name":"Smoke","model":"test-model","url":f"http://127.0.0.1:{upstream.server_port}/chat/completions","allow_no_key":True}]),MAY_DEFAULT_MODEL="smoke",MAY_SANDBOX_ENABLED="0",MAY_MIO_WORKER="0",MAY_MIO_PUBLIC_SOURCES="0",MAY_MIO_MARKET="0",MAY_MIO_TAVILY="0",MAY_MIO_URL=f"http://127.0.0.1:{upstream.server_port}")
         from backend import mio_public
         def fixture_board(spec):
             key,title,_=spec

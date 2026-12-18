@@ -1,6 +1,5 @@
 """Generate conventional documents from explicit user content; no code execution."""
 import io,csv,re,textwrap
-from xml.sax.saxutils import escape
 
 def generate(p):
     title,body,kind=(p.get(k) for k in ("title","body","kind"))

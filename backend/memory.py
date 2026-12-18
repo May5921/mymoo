@@ -1,7 +1,7 @@
 """Explicit account-scoped memory. Disabled until the user opts in."""
 import secrets,time,json,hashlib
 from .storage import Conflict
-from .core import stream,ModelError
+from .core import stream
 
 def view(store,uid):
     with store.db() as c:

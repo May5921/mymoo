@@ -1,11 +1,12 @@
 """Search adapters extracted from Memo, notes_server.py lines 1814-1895."""
 import os, re, json, logging, urllib.request
+from .core import NoRedirect
 from urllib.parse import urlsplit
 from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
 SEARCH_PROVIDER=os.getenv("MAY_SEARCH_PROVIDER","google")
 SERPER_KEY=os.getenv("SERPER_KEY","")
-TAVILY_KEY=os.getenv("TAVILY_KEY","")
+TAVILY_KEY=os.getenv("TAVILY_KEY","") or os.getenv("TAVILY_API_KEY","")
 def search_ready():
     return bool((SEARCH_PROVIDER == "google" and SERPER_KEY) or (SEARCH_PROVIDER == "tavily" and TAVILY_KEY))
 
@@ -25,7 +26,7 @@ def web_search(q, freshness=""):
             req = urllib.request.Request("https://google.serper.dev/search", method="POST",
                 data=json.dumps(params).encode("utf-8"),
                 headers={"X-API-KEY":SERPER_KEY,"Content-Type":"application/json","Accept":"application/json"})
-            with urllib.request.urlopen(req, timeout=12) as res:
+            with urllib.request.build_opener(NoRedirect()).open(req, timeout=12) as res:
                 rows = json.loads(res.read(1024*1024)).get("organic",[])
             entries = [(x.get("title",""),x.get("link",""),x.get("snippet",""),x.get("date",""),"Google (Serper)") for x in rows[:8]]
         elif SEARCH_PROVIDER == "tavily" and TAVILY_KEY:
@@ -36,7 +37,7 @@ def web_search(q, freshness=""):
             req = urllib.request.Request("https://api.tavily.com/search", method="POST",
                 data=json.dumps(params).encode("utf-8"),
                 headers={"Authorization":"Bearer "+TAVILY_KEY,"Content-Type":"application/json","Accept":"application/json"})
-            with urllib.request.urlopen(req, timeout=12) as res:
+            with urllib.request.build_opener(NoRedirect()).open(req, timeout=12) as res:
                 rows = json.loads(res.read(1024*1024)).get("results",[])
             entries = [(x.get("title",""),x.get("url",""),x.get("content",""),x.get("published_date",""),"Tavily") for x in rows[:8]]
         else:

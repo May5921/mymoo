@@ -7,7 +7,7 @@ from . import mio,mio_live,mio_quality
 LOG=logging.getLogger("may.mio.market")
 LOCK=threading.Lock()
 CST=timezone(timedelta(hours=8))
-def enabled():return os.getenv("MAY_MIO_MARKET","1" if os.getenv("MAY_MIO_PUBLIC_SOURCES")=="1" else "0")=="1" and mio_live.enabled()
+def enabled():return os.getenv("MAY_MIO_MARKET","1" if os.getenv("MAY_MIO_PUBLIC_SOURCES","1")=="1" else "0")=="1" and mio_live.enabled()
 def day():return datetime.now(CST).date().isoformat()
 def tables(c):
     c.execute("CREATE TABLE IF NOT EXISTS mio_market(id TEXT PRIMARY KEY,body TEXT NOT NULL,source TEXT NOT NULL,score REAL NOT NULL,first_seen INTEGER NOT NULL,last_seen INTEGER NOT NULL)")
@@ -231,10 +231,6 @@ def collect(store):
         archive(store)
     except Exception:LOG.exception("market collection failed")
     finally:LOCK.release()
-def diverse(rows):
-    groups={}
-    for x in rows:groups.setdefault(source_group(x),[]).append(x)
-    return [g[i] for i in range(max((len(g) for g in groups.values()),default=0)) for g in groups.values() if i<len(g)]
 def archive(store):
     # Recover all completed observed days after downtime, not only yesterday.
     today=day();now=datetime.now(timezone.utc)

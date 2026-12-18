@@ -1,6 +1,5 @@
 """Opt-in rootless Podman runner. No host paths, inherited secrets, or network."""
 import os,re,json,shutil,subprocess,selectors,time,secrets
-from pathlib import Path
 MAX_CODE=24000
 MAX_OUTPUT=32768
 def config():

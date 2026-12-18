@@ -1,6 +1,6 @@
 """One bounded model decision. No private memory sent to search planner."""
 import json,re
-from .core import stream,ModelError
+from .core import stream
 
 def forbidden(question):
     # Explicit user prohibitions take priority; conservative substring matching.

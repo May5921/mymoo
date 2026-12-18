@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, quote
 from .core import providers, default_model, stream, validate_messages, ModelError
-from .search import search_ready, search_web_queries
+from .search import search_ready
 
 ROOT=Path(__file__).resolve().parents[1]/"frontend"/"dist"
 MODELS=providers()

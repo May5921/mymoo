@@ -2,7 +2,7 @@
 import json, os, re, time, threading, hashlib, urllib.request
 from datetime import datetime, timezone, timedelta
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from urllib.parse import quote, urlencode
+from urllib.parse import urlencode
 from . import mio, feed_sources, mio_live
 from .core import NoRedirect
 
@@ -43,7 +43,7 @@ def item(title,url,source,summary="",cover="",metric=""):
     if not title:return None
     return {"id":hashlib.sha256(url.encode()).hexdigest(),"title":title,"sourceUrl":url,
         "source":source,"summary":feed_sources.plain(str(summary or ""))[:600],"publishedAt":"",
-        "category":"热榜","cover":mio.safe_url(cover),"metric":str(metric or "")[:60]}
+        "category":"趋势","cover":mio.safe_url(cover),"metric":str(metric or "")[:60]}
 
 def parse_chinanews(raw,label):
     """Extract only the publisher's own visible hot-list section, never arbitrary links."""

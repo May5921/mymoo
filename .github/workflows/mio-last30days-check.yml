@@ -1,7 +1,7 @@
 name: MIO Last30days integration
 on:
   push:
-    branches: [feat/mio-live-sources]
+    branches: [integration/mymoo-unified, main]
   workflow_dispatch:
 permissions:
   contents: read

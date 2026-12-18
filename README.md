@@ -1,12 +1,20 @@
-# May
+# MyMoo
 
-独立的移动端优先 AI 聊天客户端。复用 Memo 的搜索和流式传输经验，保留 Memo 原仓库。
+统一个人智能信息与知识系统，移动端优先。由三个贯通的模块组成：
+
+- **May**：统一 AI 智能体。聊天、联网搜索、研究、记忆、记录与持续关注走同一 Agent Runtime（原生工具调用、工具注册表、确认弹窗、回复检查点、流式事件），授权范围内调用 Memo 与 MIO。
+- **Memo**：个人知识与记录。日记、笔记、计划、回顾与长期记忆；MIO 有价值的信息可存入 Memo 并被 May 检索；私密便签本机加密、不上传。
+- **MIO**：信息发现与趋势。趋势榜单与个性化发现共享底层采集；研究底座为 Last30days（mvanhorn/last30days-skill，MIT，pin 见 docs/mio-last30days.md）的共享快照，Tavily 作补充搜索与网页提取；站内阅读区分原文提取、摘要与外部链接，保留来源与时间。
+
+统一底层：账号认证与按账号隔离的 SQLite、模型与工具调用、搜索/研究/证据、记忆与跨模块检索、缓存与持续关注任务、统一 API 与流式事件、统一前端组件与导航。
 
 ## 当前产品模式
 
 默认 MAY_SINGLE_USER=0，统一账号登录 May、Memo、MIO，SQLite 按账号隔离。默认邀请码注册（配置 MAY_INVITE_CODE 后开放）；MAY_REGISTRATION=open 可明确开启公开注册。个人免登录模式仅限隔离网络。既有 may 账号 UID 与数据保持不变，迁移前备份数据库并通过 `python -m scripts.reset_owner_password` 安全设置原账号密码。
 
 May 是内置 AI 助手，不开放用户切换模型或添加 API。服务器通过 MAY_MODELS 和 MAY_DEFAULT_MODEL 统一选择模型；未设置默认 ID 时使用第一项。前端仅获取服务可用性、图片和搜索能力，不获取模型列表或密钥。旧自定义模型功能保留源码与数据，但接口停用。
+
+MIO 趋势/发现、市场归档与 Tavily 配置见 MIO_DEPLOY.md；Last30days 共享研究见 docs/mio-last30days.md；本机加密私密便签见 PRIVATE_NOTES.md。
 
 ## 开发启动
 
@@ -19,7 +27,7 @@ May 是内置 AI 助手，不开放用户切换模型或添加 API。服务器�
 5. set -a; . ./.env; set +a; python3 -m backend.server
 6. 浏览器打开 http://127.0.0.1:8765，通过账号登录；本地私有模式可显式设置 MAY_SINGLE_USER=1。
 
-测试：python3 -m unittest discover -s tests -v。
+测试：python3 -m unittest discover -s tests；前端 cd frontend && npx tsc --noEmit && npm run build && npm run test:e2e。
 
 ## v0.2
 

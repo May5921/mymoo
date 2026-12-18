@@ -12,7 +12,7 @@ Muse 仅负责部署与验收，不负责实现产品功能。使用新服务器
 
 ## 安装或升级
 
-- Clone/Pull May main 到独立目录（如 /opt/may），确认 Python 3.10+ 和 Node 22+。创建 .venv，使用 .venv/bin/pip install -r requirements.txt 安装依赖。
+- Clone/Pull mymoo main（集成验证通过后） 到独立目录（如 /opt/may），确认 Python 3.10+ 和 Node 22+。创建 .venv，使用 .venv/bin/pip install -r requirements.txt 安装依赖。
 - 保留现有 .env，参照 .env.example 补齐 MAY_DB、MAY_COOKIE_SECURE=1、MAY_DAILY_LIMIT；首次启动必须设置 8–128 位强 MAY_PASSWORD。默认邀请码注册，部署时设置强 MAY_INVITE_CODE；不自动开启公开注册。
 - 使用部署者提供的合法 API 密钥及模型 ID 配置 .env，chmod 600。不得将密钥写入 Git 或日志。
 - cd frontend && npm install && npm run build；返回仓库根目录执行  .venv/bin/python -m unittest discover -s tests -v。

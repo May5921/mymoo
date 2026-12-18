@@ -27,9 +27,6 @@ def default_model(rows, selected=""):
         return rows[selected]
     return next(iter(rows.values()),None)
 
-def public_models(rows):
-    return [{"id":k,"name":v.get("name",v["model"]),"vision":v.get("vision") is True} for k,v in rows.items()]
-
 def content_text(value):
     if isinstance(value,str):return value
     if isinstance(value,list):

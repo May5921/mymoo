@@ -1,7 +1,6 @@
 """Model-independent tool dispatch and approval boundary for one chat turn."""
 import json,re
 from . import confirmations, memo_assistant, system_tools, search, planner
-from .storage import Conflict
 
 class AgentRuntime:
     def __init__(self,store,uid,zone,row,charge,known,*,allow_mutations=True,allow_focus=False,allow_memory=True,web_question=None,thread_id=None,message_id=None):
@@ -22,6 +21,7 @@ class AgentRuntime:
     def capture(self,item,question):
         call=memo_assistant.validate_capture(item)
         body=question if call["source"]=="current_message" else call["body"]
+        if not isinstance(body,str) or not body.strip() or memo_assistant.SECRET.search(body) or memo_assistant.SECRET.search(question):raise ValueError("这份资料不适合自动保存")
         return self.record({"action":"create","record":{"kind":"note","title":call["title"],"body":body}})
 
     def invoke(self,call):
