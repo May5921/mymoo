@@ -13,23 +13,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Clone upstream
+      - name: Clone pinned upstream
         run: |
-          git clone --depth 1 https://github.com/mvanhorn/last30days-skill.git upstream
+          git init upstream
           cd upstream
-          git rev-parse HEAD
-          cat pyproject.toml
-          find . -name last30days.py
-      - name: Probe CLI
+          git fetch --depth 1 https://github.com/mvanhorn/last30days-skill.git 38a6cfb52081aa77c3bf9264cc254bc959d3903a
+          git checkout --detach FETCH_HEAD
+          du -sh skills/last30days/scripts
+          find skills/last30days/scripts -maxdepth 2 -type f | sort
+          cat LICENSE
+      - name: Inspect engine
         run: |
           cd upstream
-          python -m pip install .
-          python scripts/last30days.py --help
+          grep -nE 'add_argument|^def |^from |^import ' skills/last30days/scripts/last30days.py
+          python skills/last30days/scripts/last30days.py --help
       - name: Keyless research
         run: |
           cd upstream
           export HOME="$(mktemp -d)"
-          /usr/bin/time -v timeout 180 python scripts/last30days.py "open source AI agents" --emit=json --search=hn,github > result.json
+          /usr/bin/time -v timeout 180 python skills/last30days/scripts/last30days.py "open source AI agents" --emit=json > result.json
           python -c 'import json; x=json.load(open("result.json")); print(type(x).__name__); print(list(x) if isinstance(x,dict) else len(x)); assert x'
       - uses: actions/upload-artifact@v4
         if: always()
