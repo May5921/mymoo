@@ -33,8 +33,16 @@ jobs:
           export HOME="$(mktemp -d)"
           /usr/bin/time -v timeout 180 python skills/last30days/scripts/last30days.py "open source AI agents" --emit=json > result.json
           python -c 'import json; x=json.load(open("result.json")); print(type(x).__name__); print(list(x) if isinstance(x,dict) else len(x)); assert x'
+      - name: Live discovery feed
+        run: |
+          cd upstream
+          export HOME="$(mktemp -d)"
+          timeout 240 python skills/last30days/scripts/last30days.py --discover "AI agents" --discover-shallow --emit=json > discovery.json
+          python -m json.tool discovery.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: research-result
-          path: upstream/result.json
+          path: |
+            upstream/result.json
+            upstream/discovery.json
