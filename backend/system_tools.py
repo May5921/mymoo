@@ -2,7 +2,7 @@
 import re
 from . import mio,mio_delivery,records,memo_assistant,asset_search,artifacts,documents,memory
 from .storage import Conflict
-READ={"memo.read","memo.get","mio.read","mio.article","mio.preferences","assets.search","assets.read","review.list","memory.read"}
+READ={"memo.read","memo.get","mio.read","mio.article","research.recent","mio.preferences","assets.search","assets.read","review.list","memory.read"}
 WRITE={"memo.delete","mio.preferences.set","mio.feedback","mio.refresh","mio.save","mio.plan"}
 PROMPT="""
 May 可以自主调用下列系统工具，不需要用户使用特定关键词。工具参数必须来自用户真实意图及已获取的数据。
@@ -12,6 +12,7 @@ May 可以自主调用下列系统工具，不需要用户使用特定关键词�
 - memo.read {query: 查询内容}：查询笔记、待办、日程及真实 ID/revision。
 - memo.get {id: 记录ID}：读取具体记录正文。
 - mio.read {stream: today（公共榜单）、discover（发现，含历史精选）或 featured（兼容旧版归档）}：获取真实信息流，附来源及文章 key。
+- research.recent {query: 公开研究主题}：从共享趋势研究库检索相关证据，不触发外部搜索。
 - mio.article {key: 真实文章key}：读取已获取的研究文章、正文与证据链接。
 - mio.preferences {}：读取当前兴趣描述和 revision。
 - assets.search {query: 搜索词}：搜索个人空间。
@@ -33,7 +34,7 @@ def validate(v):
     name=v.get("name");a=v.get("args",{})
     if name not in READ|WRITE or not isinstance(a,dict):raise ValueError("unknown tool")
     fields={
-      "memo.read":{"query"},"memo.get":{"id"},"mio.read":{"stream"},"mio.article":{"key"},"mio.preferences":set(),"assets.search":{"query"},"assets.read":{"kind","id"},"review.list":set(),"memory.read":set(),
+      "memo.read":{"query"},"memo.get":{"id"},"mio.read":{"stream"},"mio.article":{"key"},"research.recent":{"query"},"mio.preferences":set(),"assets.search":{"query"},"assets.read":{"kind","id"},"review.list":set(),"memory.read":set(),
       "memo.delete":{"id","revision"},"mio.preferences.set":{"brief","revision"},"mio.feedback":{"key","vote"},"mio.refresh":{"stream"},"mio.save":{"key"},"mio.plan":{"key","title"}
     }[name]
     if set(a)!=fields:raise ValueError("invalid tool arguments")
@@ -78,6 +79,16 @@ def execute(store,uid,call,zone,row,charge,known,*,allow_write=False,observed=No
             data["boards"]=[{"id":b["id"],"title":b["title"],"status":b["status"],"items":[{k:x.get(k) for k in ("key","title","rank","sourceUrl")} for x in b["items"][:5]]} for b in boards]
             data["说明"]="各榜单独立排名，不代表全网统一排名"
         if n=="mio.refresh":event={"target":"mio","label":"已刷新 MIO 信息流"}
+    elif n=="research.recent":
+        from . import mio_public
+        board=mio_public.last30days_board(store)
+        words=mio.terms(a["query"])
+        matches=[x for x in (board or {}).get("items",[]) if words & mio.terms(x["title"]+" "+x["summary"])]
+        data={"status":(board or {}).get("status","unavailable"),"updated":(board or {}).get("updated",0),"items":[{**x,"key":mio.item_key(x)} for x in matches[:15]],"说明":"共享公共研究快照，非实时联网检索"}
+        if matches:
+            import json,time
+            with store.db() as c:
+                c.executemany("INSERT OR IGNORE INTO mio_articles VALUES(?,?,?,?)",[(uid,x["key"],json.dumps(x,ensure_ascii=False),int(time.time()*1000)) for x in data["items"] if x["key"]])
     elif n=="mio.article":
         item=mio.get_article(store,uid,a["key"])
         if not item:raise ValueError("资讯不存在，请先读取信息流")
