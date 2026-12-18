@@ -311,7 +311,7 @@ def last30days_board():
             summary=topic.get("why_spiking","")
             if not isinstance(summary,str):summary=""
             seen.add(rank)
-            board["items"].append({"id":hashlib.sha256(("last30days:"+name+":"+url).encode()).hexdigest(),"title":name[:300],"summary":summary[:3000],"sourceUrl":url,"source":"Last30days","publishedAt":"","category":"趋势","cover":"","rank":rank})
+            board["items"].append({"id":hashlib.sha256(("last30days:"+name+":"+url).encode()).hexdigest(),"title":name[:300],"summary":summary[:3000],"sourceUrl":url,"source":"Last30days","publishedAt":"","category":"趋势","cover":"","rank":rank,"evidenceUrls":list(dict.fromkeys(mio.safe_url(u) for u in urls if mio.safe_url(u)))[:12]})
         board["items"].sort(key=lambda x:x["rank"])
         if board["items"]:board["status"]="stale" if time.time()-updated>86400 else "live"
     except (OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError):pass
