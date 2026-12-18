@@ -166,7 +166,7 @@ def local_rank(brief,items,liked,hidden):
 
 def research_articles(store,row,items,charge=None):
     """One bounded synthesis call, only public snapshot evidence."""
-    topics=[x for x in items if x.get("source")=="Last30days" and x.get("evidenceUrls") and x.get("summary")]
+    topics=[x for x in items if (x.get("source")=="Last30days" or x.get("searchProvider")=="Tavily") and x.get("evidenceUrls") and x.get("summary")]
     if not topics or not row or not (row.get("key") or row.get("allow_no_key")) or (charge is not None and not charge()):return items
     from . import mio_tavily
     payload=[]
@@ -246,6 +246,8 @@ def personalized(store,uid,kind,page,row=None,refresh=False,charge=None):
         if trend and trend["status"]=="live":
             known={x["key"] for x in items}
             items=[{**x,"key":item_key(x)} for x in trend["items"] if item_key(x) not in known and votes.get(item_key(x))!="hide"]+items
+        if not trend or not trend["items"]:
+            items=[{**x,"evidenceUrls":[x["sourceUrl"]]} if x.get("searchProvider")=="Tavily" and safe_url(x.get("sourceUrl")) else x for x in items]
         model_ok=bool(row and (row.get("key") or row.get("allow_no_key")))
         picked=rank(row,state["brief"],items,liked,hidden) if items and model_ok and (charge is None or charge()) else None
         result={"items":picked if picked is not None else local_rank(state["brief"],items,liked,hidden),"selection":"ai" if picked is not None else "keywords","day":day,"fetched_at":time.time()}
