@@ -10,7 +10,7 @@ export function NoteSheet({owner,request,close,api,openNote}:Props){
  const key="may:private-notes:v1:"+owner;
  const privateMode=request.mode==="private";
  const [value,setValue]=useState(request.text);
- const [title,setTitle]=useState(privateMode?service(request.text):"");
+ const [title,setTitle]=useState(privateMode?(request.query||service(request.text)):"");
  const [query,setQuery]=useState(request.query);
  const [pass,setPass]=useState(""),[again,setAgain]=useState("");
  const [vault,setVault]=useState<Vault|null>(null);

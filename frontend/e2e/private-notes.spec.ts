@@ -114,3 +114,15 @@ test("private note entry is reachable from Memo",async({page})=>{
  await page.getByRole("button",{name:"私密便签",exact:true}).click();
  await expect(page.getByLabel("设置独立口令")).toBeVisible();
 });
+test("service name survives extraction of an ambiguous sk token",async({page})=>{
+ const {ask,calls}=await start(page);
+ const sample="sk-sampleForTestsOnly19876543210";
+ await ask("帮我记一下 DeepSeek API "+sample);
+ await page.getByLabel("设置独立口令").fill(pass);
+ await page.getByLabel("确认口令").fill(pass);
+ await page.getByText("继续",{exact:true}).click();
+ await expect(page.getByLabel("便签名称")).toHaveValue("DeepSeek");
+ await page.getByText("查看或编辑内容").click();
+ await expect(page.getByLabel("便签内容")).toHaveValue(sample);
+ expect(calls.join()).not.toContain(sample);
+});
