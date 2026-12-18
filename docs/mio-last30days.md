@@ -1,3 +1,7 @@
+# Current preferred deployment
+
+Set `MAY_LAST30DAYS_ENGINE=/opt/last30days/skills/last30days/scripts/last30days.py` in the existing backend environment. Optionally set `MAY_LAST30DAYS_DOMAIN` to a public research domain. The existing MIO worker refreshes the shared SQLite snapshot every six hours. Do not enable the legacy cron simultaneously. No separate database is needed. The worker may spend up to 240 seconds on discovery. The old snapshot configuration below is compatibility-only.
+
 # MIO research integration
 
 The existing public boards remain independent. Last30days discovery is an additional board, not a replacement for platform ranks. May can synthesize selected evidence into in-app articles.
