@@ -1,0 +1,10 @@
+dialog.may-notes{width:min(420px,94vw);margin:auto;padding:20px;max-height:88dvh;overflow:auto;border:1px solid var(--line);border-radius:22px;background:var(--surface,#fff);color:var(--text,#202124)}
+.may-notes::backdrop{background:#0006}
+.may-notes fieldset{padding:0;margin:0;border:0;min-width:0}
+.may-notes .mn-top{display:flex;align-items:center;justify-content:space-between}
+.may-notes p,.may-notes label{display:block;font-size:14px;line-height:1.6;margin:10px 0}
+.may-notes input,.may-notes textarea{margin:6px 0;width:100%;background:transparent;color:inherit;border:1px solid var(--line);padding:11px;font-size:16px;border-radius:12px}
+.may-notes button{min-height:44px;background:none;color:inherit;border:none;padding:6px;overflow-wrap:anywhere}
+.may-notes .mn-item{width:100%;text-align:left;border-bottom:1px solid var(--line)}
+.may-notes .mn-primary{display:block;width:100%;border-radius:22px;background:var(--accent);color:var(--on-accent,#fff);margin:10px 0}
+.may-notes [role=alert]{color:#cf5545}
