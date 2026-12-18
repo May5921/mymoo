@@ -1,0 +1,82 @@
+name: RSSHub and TrendRadar real source test
+on:
+  push:
+    branches: [test/mio-source-probe-20261214]
+    paths: ['.github/workflows/mio-rsshub-test.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Public feeds and TrendRadar actual fetcher
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import urllib.request as u, json, concurrent.futures, re, time
+          from xml.etree import ElementTree as E
+          from datetime import datetime, timezone
+          from email.utils import parsedate_to_datetime
+          routes={'github':'/github/trending/daily','bilibili':'/bilibili/ranking','zhihu':'/zhihu/hot','weibo':'/weibo/search/hot','x':'/twitter/user/OpenAI','sspai':'/sspai/index','nature':'/nature/research/nature','anthropic':'/anthropic/news','douban':'/douban/movie/weekly','smzdm':'/smzdm/haowen','youtube':'/youtube/channel/UCXZCJLdBC09xxGZ6gcdrc6A','telegram':'/telegram/channel/durov','ithome':'/ithome/ranking/24h','hackernews':'/hackernews','36kr':'/36kr/news/latest','hellogithub':'/hellogithub/volume'}
+          tasks=[('rsshub',k,'https://rsshub.app'+v) for k,v in routes.items()]
+          tasks += [('rsshub-alt',k,'https://rsshub.jamesflare.com'+routes[k]) for k in ['github','x','zhihu','bilibili','sspai','nature']]
+          tasks += [('trendradar',k,'https://newsnow.busiyi.world/api/s?id='+k+'&latest') for k in ['weibo','zhihu','baidu','toutiao','bilibili-hot-search','wallstreetcn-hot','thepaper','cls-hot','ifeng','tieba','douyin']]
+          tasks += [('reader','nasa','https://r.jina.ai/https://www.nasa.gov/'),('native-rss','hackernews','https://hnrss.org/frontpage')]
+          def probe(t):
+            group,name,url=t;out={'group':group,'source':name,'url':url};start=time.monotonic()
+            try:
+              req=u.Request(url,headers={'User-Agent':'Mozilla/5.0 (compatible; MIO feed evaluation)','Accept':'application/rss+xml,application/xml,application/json,text/plain,*/*'})
+              with u.urlopen(req,timeout=12) as r:raw=r.read(2500000);out.update(http=r.status,bytes=len(raw))
+              if group=='trendradar':
+                j=json.loads(raw); rows=j.get('items',[]);out.update(status=j.get('status'),count=len(rows),updated=j.get('updatedTime'),sample=[x.get('title') for x in rows[:2]])
+              elif group=='reader':
+                txt=raw.decode('utf8','replace');out.update(chars=len(txt),sample=txt[:180])
+              else:
+                root=E.fromstring(raw)
+                entries=root.findall('.//item') or root.findall('.//{http://www.w3.org/2005/Atom}entry')
+                def fields(e):return {x.tag.split('}')[-1]:''.join(x.itertext()) for x in e}
+                counts=[]; dates=[];images=0;samples=[]
+                for e in entries:
+                  f=fields(e);body=f.get('encoded') or f.get('content') or f.get('description') or f.get('summary') or ''
+                  plain=re.sub('<[^>]+>',' ',body);counts.append(len(plain.strip()))
+                  images+=int(bool(re.search(r'<img\b|<picture\b',body,re.I) or any(x.tag.split('}')[-1] in ('thumbnail','enclosure') for x in e)))
+                  dt=f.get('pubDate') or f.get('published') or f.get('updated')
+                  if dt:
+                    try:
+                      try:d=datetime.fromisoformat(dt.replace('Z','+00:00'))
+                      except ValueError:d=parsedate_to_datetime(dt)
+                      if d.tzinfo:dates.append(d.timestamp())
+                    except Exception:pass
+                  if len(samples)<2:samples.append({'title':f.get('title','')[:140],'link':f.get('link','')[:220],'body_chars':counts[-1]})
+                now=time.time()
+                out.update(count=len(entries),body_200=sum(x>=200 for x in counts),body_1000=sum(x>=1000 for x in counts),image_items=images,dated=len(dates),within24h=sum(0<=now-x<=86400 for x in dates),newest=datetime.fromtimestamp(max(dates),timezone.utc).isoformat() if dates else None,sample=samples)
+            except Exception as e:out['error']=str(e)
+            out['ms']=round((time.monotonic()-start)*1000);return out
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as ex:
+            for f in concurrent.futures.as_completed([ex.submit(probe,t) for t in tasks]):print(json.dumps(f.result(),ensure_ascii=False),flush=True)
+          PY
+  selfhost:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run RSSHub locally without credentials
+        run: |
+          docker run -d --name rsshub -p 127.0.0.1:1200:1200 -e CACHE_TYPE=memory ghcr.io/diygod/rsshub:latest
+          for n in $(seq 1 20); do curl -fsS --max-time 2 http://127.0.0.1:1200/healthz && break; sleep 2; done
+          python3 - <<'PY'
+          import urllib.request as u, json, concurrent.futures, re
+          from xml.etree import ElementTree as E
+          paths=['/github/trending/daily','/bilibili/ranking','/zhihu/hot','/weibo/search/hot','/twitter/user/OpenAI','/sspai/index','/nature/research/nature','/anthropic/news','/douban/movie/weekly','/smzdm/haowen','/telegram/channel/durov','/hackernews']
+          def test(p):
+            out={'local_route':p}
+            try:
+              with u.urlopen('http://127.0.0.1:1200'+p,timeout=20) as r:raw=r.read(2500000);out['http']=r.status
+              entries=E.fromstring(raw).findall('.//item')
+              out.update(count=len(entries),sample=[e.findtext('title') for e in entries[:2]],body_chars=[len(re.sub('<[^>]+>',' ',e.findtext('description') or '')) for e in entries[:3]],images=sum('<img' in (e.findtext('description') or '') for e in entries))
+            except Exception as e:out['error']=str(e)
+            return out
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+            for f in concurrent.futures.as_completed([ex.submit(test,p) for p in paths]):print(json.dumps(f.result(),ensure_ascii=False),flush=True)
+          PY
+          docker stats --no-stream rsshub
