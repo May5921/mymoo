@@ -36,7 +36,28 @@ def content_text(value):
         return "".join(x.get("text","") for x in value if isinstance(x,dict) and x.get("type") in ("text","output_text") and isinstance(x.get("text"),str))
     return ""
 
-def read_response(response):
+NATIVE_TOOL={"type":"function","function":{"name":"may_tool","description":"Call one May system tool listed in the system instructions. Arguments must be a JSON object matching that tool's documented fields.","parameters":{"type":"object","properties":{"name":{"type":"string"},"args":{"type":"object"}},"required":["name","args"],"additionalProperties":False}}}
+
+def native_delta(slots, fragments):
+    if not isinstance(fragments,list):raise ModelError("无效工具调用")
+    for fragment in fragments:
+        if not isinstance(fragment,dict):raise ModelError("无效工具调用")
+        index=fragment.get("index",0)
+        if type(index) is not int or not 0<=index<2:raise ModelError("工具调用超出上限")
+        target=slots.setdefault(index,{"id":"","type":"function","function":{"name":"","arguments":""}})
+        fn=fragment.get("function",{})
+        if not isinstance(fn,dict):raise ModelError("无效工具调用")
+        for obj,key,value in ((target,"id",fragment.get("id","")),(target["function"],"name",fn.get("name","")),(target["function"],"arguments",fn.get("arguments",""))):
+            if not isinstance(value,str):raise ModelError("无效工具调用")
+            obj[key]+=value
+            if len(obj[key])>16000:raise ModelError("工具参数过长")
+
+def native_event(slots,reasoning=""):
+    calls=[slots[i] for i in sorted(slots)]
+    if any(not c["id"] or c["function"]["name"]!="may_tool" for c in calls) or len({c["id"] for c in calls})!=len(calls):raise ModelError("无效原生工具调用")
+    return {"type":"native_calls","calls":calls,"reasoning":reasoning}
+
+def read_response(response, *, native=False):
     """Normalize OpenAI-compatible response text; keep reasoning fields out of the UI."""
     first=response.readline(2097153)
     while first and not first.strip(b"\xef\xbb\xbf \t\r\n"):
@@ -47,7 +68,7 @@ def read_response(response):
     if not prefix.startswith(b"{") and ("text/event-stream" in ctype or prefix.startswith((b"data:",b"event:",b":",b"id:"))):
         from itertools import chain
         yield {"type":"transport","mode":"sse"}
-        finished=False;total=0
+        finished=False;total=0;slots={};reasoning=""
         for line in chain((first,),iter(lambda:response.readline(2097153),b"")):
             if len(line)>2097152:raise ModelError("响应过长")
             line=line.lstrip(b"\xef\xbb\xbf \t\r\n")
@@ -65,6 +86,12 @@ def read_response(response):
             choice=choices[0];delta=choice.get("delta") or {}
             if not isinstance(delta,dict):raise ModelError("模型增量格式异常")
             reason=choice.get("finish_reason")
+            if native:
+                if delta.get("tool_calls") is not None:native_delta(slots,delta["tool_calls"])
+                fragment=delta.get("reasoning_content")
+                if isinstance(fragment,str):
+                    reasoning+=fragment
+                    if len(reasoning)>200000:raise ModelError("模型推理数据过长")
             if reason:finished=True
             chunk=content_text(delta.get("content"))
             if chunk:
@@ -74,6 +101,7 @@ def read_response(response):
             if reason=="length":raise ModelError("模型达到输出长度上限，已保留部分回复")
             if reason=="content_filter":raise ModelError("模型未能完整返回回复")
         if not finished:raise ModelError("模型连接提前结束")
+        if native and slots:yield native_event(slots,reasoning)
     else:
         yield {"type":"transport","mode":"json"}
         body=prefix+response.read(2097153-len(first))
@@ -82,23 +110,33 @@ def read_response(response):
             obj=json.loads(body)
             if obj.get("error"):raise ModelError("模型返回错误")
             choice=obj["choices"][0]
-            chunk=content_text(choice["message"]["content"])
+            message=choice["message"];chunk=content_text(message.get("content"))
             reason=choice.get("finish_reason")
         except (ValueError,KeyError,IndexError,TypeError,AttributeError):raise ModelError("模型响应格式异常") from None
-        if not chunk or len(chunk)>200000:raise ModelError("模型没有返回有效正文")
-        yield {"type":"delta","text":chunk}
+        slots={}
+        if native and message.get("tool_calls"):
+            calls=message["tool_calls"]
+            if not isinstance(calls,list):raise ModelError("无效工具调用")
+            native_delta(slots,[{**item,"index":i} for i,item in enumerate(calls) if isinstance(item,dict)])
+        if (not chunk and not slots) or len(chunk)>200000:raise ModelError("模型没有返回有效正文")
+        if chunk:yield {"type":"delta","text":chunk}
+        if slots and reason not in ("length","content_filter"):
+            reasoning=message.get("reasoning_content") or ""
+            if not isinstance(reasoning,str) or len(reasoning)>200000:raise ModelError("无效推理数据")
+            yield native_event(slots,reasoning)
         if reason=="length":raise ModelError("模型达到输出长度上限，已保留部分回复")
         if reason=="content_filter":raise ModelError("模型未能完整返回回复")
 
-def stream(row,messages):
+def stream(row,messages,*,native=False,allow_tools=True):
     if not row.get("key") and not row.get("allow_no_key"): raise ModelError("未配置模型 API Key")
     payload={"model":row["model"],"messages":messages,"stream":True}
+    if native:payload.update(tools=[NATIVE_TOOL],tool_choice="auto" if allow_tools else "none")
     headers={"Content-Type":"application/json","Accept":"text/event-stream","Accept-Encoding":"identity"}
     if row.get("key"): headers["Authorization"]="Bearer "+row["key"]
     req=urllib.request.Request(row["url"],data=json.dumps(payload,ensure_ascii=False).encode(),headers=headers,method="POST")
     try:
         with urllib.request.build_opener(NoRedirect()).open(req,timeout=90) as response:
-            yield from read_response(response)
+            yield from read_response(response,native=native)
     except urllib.error.HTTPError as exc:
         raise ModelError("模型请求失败（HTTP %s）"%exc.code) from None
     except OSError:
