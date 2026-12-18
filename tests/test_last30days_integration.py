@@ -30,5 +30,27 @@ class Last30daysIntegration(unittest.TestCase):
                 path.write_text("broken")
                 self.assertEqual(last30days_board()["status"],"unavailable")
 
+    def test_shared_database(self):
+        import sqlite3
+        from contextlib import contextmanager
+        from backend import research_service
+        class Store:
+            conn=sqlite3.connect(":memory:")
+            @contextmanager
+            def db(self):
+                with self.conn:
+                    yield self.conn
+        store=Store()
+        try:
+            data={"kind":"discovery","schema_version":"1.1","generated_at":datetime.now(timezone.utc).isoformat(),"outcome":"ok","results":[{"rank":1,"name":"Shared topic","why_spiking":"Evidence","evidence_urls":["https://example.org/a"]}]}
+            with store.db() as c:
+                research_service.tables(c)
+                c.execute("INSERT INTO research_snapshots VALUES(?,?,?,?)",("last30days",json.dumps(data),1,1))
+            with patch.dict(os.environ,{"MAY_LAST30DAYS_SNAPSHOT":""}):
+                self.assertEqual(last30days_board(store)["items"][0]["title"],"Shared topic")
+                self.assertEqual(research_service.snapshot(store),data)
+        finally:
+            store.conn.close()
+
 if __name__=="__main__":
     unittest.main()
