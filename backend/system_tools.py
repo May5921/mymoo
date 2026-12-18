@@ -80,12 +80,9 @@ def execute(store,uid,call,zone,row,charge,known,*,allow_write=False,observed=No
             data["说明"]="各榜单独立排名，不代表全网统一排名"
         if n=="mio.refresh":event={"target":"mio","label":"已刷新 MIO 信息流"}
     elif n=="research.recent":
-        from . import mio_public
-        board=mio_public.last30days_board(store)
-        words=mio.terms(a["query"])
-        matches=[x for x in (board or {}).get("items",[]) if words & mio.terms(x["title"]+" "+x["summary"])]
-        data={"status":(board or {}).get("status","unavailable"),"updated":(board or {}).get("updated",0),"items":[{**x,"key":mio.item_key(x)} for x in matches[:15]],"说明":"共享公共研究快照，非实时联网检索"}
-        if matches:
+        from . import research_service
+        data=research_service.lookup(store,a["query"])
+        if data["items"]:
             import json,time
             with store.db() as c:
                 c.executemany("INSERT OR IGNORE INTO mio_articles VALUES(?,?,?,?)",[(uid,x["key"],json.dumps(x,ensure_ascii=False),int(time.time()*1000)) for x in data["items"] if x["key"]])
