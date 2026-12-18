@@ -282,16 +282,20 @@ def editorial(store,page,row=None,nonblocking=False):
         rows=c.execute("SELECT body FROM mio_editorial ORDER BY day DESC,position LIMIT 20 OFFSET ?",((page-1)*20,)).fetchall()
     return {"contract":"mio-public-v1","items":[json.loads(x[0]) for x in rows],"total":total,"selection":"editorial"}
 
-def last30days_board():
+def last30days_board(store=None):
     """Read an operator-produced discovery snapshot; never run research in a request."""
     import os
     path=os.getenv("MAY_LAST30DAYS_SNAPSHOT","").strip()
-    if not path:return None
+    from . import research_service
+    data=research_service.snapshot(store) if store is not None else None
+    if data is None and not path and not os.getenv("MAY_LAST30DAYS_ENGINE"):return None
     board={"id":"last30days","title":"综合趋势 · Last30days","items":[],"updated":0,"status":"unavailable"}
     try:
-        with open(path,"rb") as f:raw=f.read(1024*1024+1)
-        if len(raw)>1024*1024:return board
-        data=json.loads(raw)
+        if data is None:
+            if not path:return board
+            with open(path,"rb") as f:raw=f.read(1024*1024+1)
+            if len(raw)>1024*1024:return board
+            data=json.loads(raw)
         if not isinstance(data,dict) or data.get("kind")!="discovery" or data.get("schema_version")!="1.1":return board
         stamp=datetime.fromisoformat(data["generated_at"].replace("Z","+00:00"))
         if stamp.tzinfo is None:return board
@@ -320,7 +324,7 @@ def last30days_board():
 def public_feed(store,uid,kind,page,row=None,refresh=False,nonblocking=False):
     if kind=="today":
         values=boards(store,refresh,nonblocking)
-        trend=last30days_board()
+        trend=last30days_board(store)
         if trend is not None:values=[*values,trend]
         data={"contract":"mio-public-v1","boards":values,"items":[x for b in values for x in b["items"]],"selection":"public","total":sum(len(b["items"]) for b in values),"updating":LOCK.locked()}
     else:
@@ -351,6 +355,8 @@ def run_worker(store,row):
             mio_live.collect()
             from . import mio_tavily
             mio_tavily.warm(store)
+            from . import research_service
+            research_service.refresh(store)
             from . import mio_market
             if mio_market.enabled():mio_market.collect(store)
             else:collect_editorial(store,row)
