@@ -35,7 +35,7 @@ def load(store,uid,kind,page,row=None,refresh=False,charge=None):
                     with store.db() as c:
                         tables(c)
                         c.execute("INSERT INTO mio_delivery VALUES(?,?,?,?,?,?) ON CONFLICT(uid,rev,page) DO UPDATE SET attempted=excluded.attempted",(*key,json.dumps(data,ensure_ascii=False),hit[1] if hit else 0,now))
-                    result=mio.personalized(store,uid,kind,page,None,refresh,charge)
+                    result=mio.personalized(store,uid,kind,page,row,refresh,charge)
                     if mio.preferences(store,uid)["revision"]!=rev:return
                     with store.db() as c:
                         c.execute("UPDATE mio_delivery SET body=?,updated=? WHERE uid=? AND rev=? AND page=?",(json.dumps(result,ensure_ascii=False),int(time.time()),*key))
