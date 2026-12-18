@@ -3,7 +3,7 @@ import re
 from . import mio,mio_delivery,records,memo_assistant,asset_search,artifacts,documents,memory
 from .storage import Conflict
 READ={"memo.read","memo.get","mio.read","mio.article","mio.preferences","assets.search","assets.read","review.list","memory.read"}
-WRITE={"memo.delete","mio.preferences.set","mio.feedback","mio.refresh","mio.save"}
+WRITE={"memo.delete","mio.preferences.set","mio.feedback","mio.refresh","mio.save","mio.plan"}
 PROMPT="""
 May 可以自主调用下列系统工具，不需要用户使用特定关键词。工具参数必须来自用户真实意图及已获取的数据。
 工具协议：<may-ui>{"type":"system.tool","name":"mio.read","args":{"stream":"today"}}</may-ui>
@@ -22,6 +22,7 @@ May 可以自主调用下列系统工具，不需要用户使用特定关键词�
 - mio.preferences.set {brief: 合并原兴趣后的完整描述,revision: 当前版本}：必须先读取偏好，保留用户没有要求改变的兴趣。不清空全部偏好。
 - mio.feedback {key: 真实文章key,vote: like/hide/clear}：仅操作实际文章。
 - mio.refresh {stream: today（公共榜单）、discover（个人推荐）或 featured（公共精选）}：重新生成所选信息流。
+- mio.plan {key: 真实文章key,title: 事项标题}：根据研究成果创建 Memo 计划，等待确认。
 - mio.save {key: 真实文章key}：保存文章及真实来源至 Memo。
 - memo.delete {id: 真实记录ID,revision: 当前版本}：先读取目标，等待用户确认删除。
 Memo 新建笔记可用 memo.capture；计划和记录修改使用 record 确认草稿。所有写入必须等待用户确认；批量清空、账户及部署设置不支持。不要擅自修改权限。
@@ -33,12 +34,12 @@ def validate(v):
     if name not in READ|WRITE or not isinstance(a,dict):raise ValueError("unknown tool")
     fields={
       "memo.read":{"query"},"memo.get":{"id"},"mio.read":{"stream"},"mio.article":{"key"},"mio.preferences":set(),"assets.search":{"query"},"assets.read":{"kind","id"},"review.list":set(),"memory.read":set(),
-      "memo.delete":{"id","revision"},"mio.preferences.set":{"brief","revision"},"mio.feedback":{"key","vote"},"mio.refresh":{"stream"},"mio.save":{"key"}
+      "memo.delete":{"id","revision"},"mio.preferences.set":{"brief","revision"},"mio.feedback":{"key","vote"},"mio.refresh":{"stream"},"mio.save":{"key"},"mio.plan":{"key","title"}
     }[name]
     if set(a)!=fields:raise ValueError("invalid tool arguments")
-    for k in ("query","id","brief","key","stream","kind","vote"):
+    for k in ("query","id","brief","key","stream","kind","vote","title"):
         if k not in a:continue
-        if not isinstance(a[k],str) or not a[k].strip() or len(a[k])>({"brief":1200,"query":300,"id":100}.get(k,64)):raise ValueError("invalid argument")
+        if not isinstance(a[k],str) or not a[k].strip() or len(a[k])>({"brief":1200,"query":300,"id":100,"title":160}.get(k,64)):raise ValueError("invalid argument")
     if "key" in a and not re.fullmatch(r"[a-f0-9]{64}",a["key"]):raise ValueError("invalid article key")
     if "stream" in a and a["stream"] not in ("today","discover","featured"):raise ValueError("invalid stream")
     if "vote" in a and a["vote"] not in ("like","hide","clear"):raise ValueError("invalid vote")
@@ -83,6 +84,13 @@ def execute(store,uid,call,zone,row,charge,known,*,allow_write=False,observed=No
         data={k:item.get(k) for k in ("key","title","summary","source","sourceUrl","evidenceUrls","readerMode")}
         if item.get("readerMode")=="may_research":
             data["researchBody"]=item.get("readerBody","")[:12000]
+    elif n=="mio.plan":
+        item=mio.get_article(store,uid,a["key"])
+        if not item:raise ValueError("资讯不存在")
+        body="研究来源："+item["title"]+"\n"+item["sourceUrl"]
+        saved,created=records.save(store,uid,{"kind":"task","title":a["title"],"body":body,"origin":"对话","operation":"mio-plan:"+a["key"]+":"+__import__("hashlib").sha256(a["title"].encode()).hexdigest()},with_created=True)
+        data={"id":saved["id"],"title":saved["title"],"created":created}
+        event={"target":"record","id":saved["id"],"label":"已保存研究事项 · "+saved["title"]}
     elif n in ("mio.feedback","mio.save"):
         item=mio.get_article(store,uid,a["key"])
         if not item:raise ValueError("资讯不存在，请先读取信息流")
