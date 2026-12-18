@@ -31,6 +31,7 @@ def tables(c):
     c.execute("CREATE TABLE IF NOT EXISTS mio_tavily_budget(day TEXT,kind TEXT,used INTEGER NOT NULL,PRIMARY KEY(day,kind))")
     c.execute("CREATE TABLE IF NOT EXISTS mio_tavily_cache(topic TEXT PRIMARY KEY,body TEXT NOT NULL,attempted INTEGER NOT NULL,updated INTEGER NOT NULL)")
 def reserve(c,kind,cap):
+    if cap is None:return True
     stamp=day()
     c.execute("DELETE FROM mio_tavily_budget WHERE day<?",(stamp,))
     c.execute("INSERT OR IGNORE INTO mio_tavily_budget VALUES(?,?,0)",(stamp,kind))
@@ -69,7 +70,7 @@ def topic_rows(store,topic):
     if not enabled():return []
     query=next((q for t,q,_ in TOPICS if t==topic),None)
     if not query:return []
-    now=int(time.time());cap=limit("MAY_MIO_TAVILY_SEARCH_DAILY",12,60)
+    now=int(time.time());cap=limit("MAY_MIO_TAVILY_SEARCH_DAILY",0,1000000) if os.getenv("MAY_MIO_TAVILY_SEARCH_DAILY") else None
     with store.db() as c:
         tables(c);c.execute("BEGIN IMMEDIATE")
         old=c.execute("SELECT body,attempted,updated FROM mio_tavily_cache WHERE topic=?",(topic,)).fetchone()
@@ -112,7 +113,7 @@ def extract(store,url):
     if not enabled() or research.public_url(url)!=url:return None
     with store.db() as c:
         tables(c);c.execute("BEGIN IMMEDIATE")
-        if not reserve(c,"extract",limit("MAY_MIO_TAVILY_EXTRACT_DAILY",10,50)):return None
+        if not reserve(c,"extract",limit("MAY_MIO_TAVILY_EXTRACT_DAILY",0,1000000) if os.getenv("MAY_MIO_TAVILY_EXTRACT_DAILY") else None):return None
     try:
         data=call("extract",{"urls":[url],"extract_depth":"basic","include_images":False})
         for x in data.get("results",[]):
