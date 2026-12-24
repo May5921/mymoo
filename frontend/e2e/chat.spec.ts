@@ -210,8 +210,8 @@ test("MIO interest description persists and article feedback hides a source",asy
  let brief="",hidden=false;const item={id:"one",key:"a".repeat(64),title:"开源资讯",summary:"真实摘要",sourceUrl:"https://example.org/article",source:"测试来源",publishedAt:"2026-12-14",category:"AI",cover:""};
  await page.route("**/api/mio/**",route=>{const path=new URL(route.request().url()).pathname;if(path.endsWith("/preferences")){if(route.request().method()==="POST")brief=route.request().postDataJSON().brief;return route.fulfill({json:{brief,revision:1,votes:{}}})}if(path.endsWith("/feedback")){hidden=route.request().postDataJSON().vote==="hide";return route.fulfill({json:{brief,revision:1,votes:{}}})}return route.fulfill({json:{total:hidden?0:1,items:hidden?[]:[item],selection:brief?"ai":"source"}})});
  await page.getByRole("navigation",{name:"主导航"}).getByRole("button",{name:"MIO",exact:true}).click();
- await page.getByRole("button",{name:"发现",exact:true}).click();await page.getByRole("button",{name:"定制兴趣",exact:true}).click();const input=page.getByRole("textbox",{name:"我的信息偏好"});await input.fill("喜欢开源项目");
- await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.locator(".mio-discover-toolbar")).toContainText("为你精选");
+ await page.getByRole("button",{name:"观察",exact:true}).click();await page.getByRole("button",{name:"定制兴趣",exact:true}).click();const input=page.getByRole("textbox",{name:"我的信息偏好"});await input.fill("喜欢开源项目");
+ await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.locator(".mio-discover-toolbar")).toContainText("May 观察");
  expect(brief).toBe("喜欢开源项目");await page.getByRole("button",{name:/开源资讯/}).click();
  await page.getByRole("button",{name:"不感兴趣",exact:true}).click();await expect(page.getByText("已减少类似内容",{exact:false})).toBeVisible();await expect(page.getByRole("button",{name:/开源资讯/})).toHaveCount(0);
  await page.getByRole("button",{name:"撤销",exact:true}).click();await expect(page.getByRole("button",{name:/开源资讯/})).toBeVisible();
@@ -434,9 +434,9 @@ test("Memo and MIO expose contextual tools inline without drawers or extra tabs"
  await page.getByRole("button",{name:"计划",exact:true}).click();
  await expect(memo.getByRole("button",{name:"导入笔记",exact:true})).toHaveCount(0);
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
- for(const name of ["趋势","发现"])await expect(page.getByRole("button",{name,exact:true})).toBeVisible();
+ for(const name of ["趋势","观察"])await expect(page.getByRole("button",{name,exact:true})).toBeVisible();
  await expect(page.locator(".mio-tabs button")).toHaveCount(2);
- await expect(page.getByRole("button",{name:"发现",exact:true})).toHaveAttribute("aria-pressed","true");
+ await expect(page.getByRole("button",{name:"观察",exact:true})).toHaveAttribute("aria-pressed","true");
  await expect(page.getByRole("button",{name:"推荐",exact:true})).toHaveCount(0);
  const mio=page.getByRole("region",{name:"MIO",exact:true});
  await expect(mio.getByRole("button",{name:"我的阅读",exact:true})).toBeVisible();

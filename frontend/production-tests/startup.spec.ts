@@ -155,7 +155,7 @@ test("all primary pages and personal space subpages render",async({page},testInf
  await memo.getByRole("button",{name:"日历",exact:true}).click();await expect(memo.locator(".record-calendar")).toBeVisible();await shot("audit-calendar");
  await memo.getByRole("button",{name:"回顾",exact:true}).click();await expect(memo.getByRole("region",{name:"对话时间线"})).toBeVisible();await shot("audit-review");
  const prefs=await page.request.post("http://127.0.0.1:4181/api/mio/preferences",{headers:{"X-May-Request":"1"},data:{brief:"开源项目",learnFromMay:false,learnFromMemo:false}});expect(prefs.ok()).toBeTruthy();
- await nav().getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:"发现",exact:true}).click();await page.getByRole("button",{name:/测试开源资讯/}).click();await shot("audit-article");
+ await nav().getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:"观察",exact:true}).click();await page.getByRole("button",{name:/测试开源资讯/}).click();await shot("audit-article");
  await page.getByRole("button",{name:"返回信息流"}).click();await shot("audit-feed");
  await page.getByRole("region",{name:"MIO",exact:true}).getByRole("button",{name:"搜索",exact:true}).click();await expect(page.getByRole("textbox",{name:"搜索互联网"})).toBeFocused();await shot("audit-search-expanded");await page.getByRole("button",{name:"关闭搜索",exact:true}).click();
  await page.getByRole("button",{name:"定制兴趣",exact:true}).click();await expect(page.getByRole("textbox",{name:"我的信息偏好"})).toBeVisible();await shot("audit-interest");await page.getByRole("region",{name:"定制兴趣",exact:true}).getByRole("button",{name:"取消",exact:true}).click();await expect(page.locator(".mio-interest-panel")).toHaveCount(0);
@@ -221,7 +221,7 @@ test("May controls MIO preferences through model-selected tools and updates the 
  await expect(page.locator(".memo-saved-inline").last()).toContainText("已更新 MIO 信息偏好");
  expect((await (await page.request.get(url)).json()).brief).toBe("关注开源项目和设计");
  await page.locator(".memo-saved-inline").last().getByRole("button",{name:"查看",exact:true}).click();
- await page.getByRole("button",{name:"发现",exact:true}).click();await page.getByRole("button",{name:"定制兴趣",exact:true}).click();
+ await page.getByRole("button",{name:"观察",exact:true}).click();await page.getByRole("button",{name:"定制兴趣",exact:true}).click();
  await expect(page.getByRole("textbox",{name:"我的信息偏好"})).toHaveValue("关注开源项目和设计");
 });
 
