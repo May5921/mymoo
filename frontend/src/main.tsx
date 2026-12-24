@@ -54,7 +54,7 @@ const empty=():Thread=>({id:uid(),title:"新对话",messages:[],updated:Date.now
 function load():Thread[]{
   try { const v=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(v)?v.filter(x=>x&&typeof x.id==="string"&&Array.isArray(x.messages)):[]; } catch{return []}
 }
-type User={id:string;username:string};
+type User={id:string;username:string;avatar?:string};
 type Snapshot={revision:number;threads:Thread[];threadRevs?:Record<string,number>;recovered?:boolean};
 async function requestApi(path:string,payload?:unknown,timeoutMs=0,account?:string){
  const controller=timeoutMs?new AbortController():undefined;
@@ -230,7 +230,38 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const [edit,setEdit]=useState<{index:number;text:string}|null>(null);
  const [drawer,setDrawer]=useState(false);
  function moveDrawer(open:boolean){if(drawer===open)return;sharedMotion(()=>setDrawer(open),[{name:"may-brand",from:()=>motionNode(open?".may-brand-menu .product-brand":"#may-sidebar .sidehead .product-brand"),to:()=>motionNode(open?"#may-sidebar .sidehead .product-brand":".may-brand-menu .product-brand")}])}
- function moveHub(open:boolean){if(settings===open)return;sharedMotion(()=>{if(open){setSettingsPage("home");setDrawer(false)}setSettings(open)},[{name:"may-hub",from:()=>motionNode(open?".hub-avatar":".settings-profile svg"),to:()=>motionNode(open?".settings-profile svg":".hub-avatar")}])}
+ const [avatar,setAvatar]=useState(user.avatar||""),[avatarBusy,setAvatarBusy]=useState(false);
+ const avatarInput=useRef<HTMLInputElement|null>(null);
+ async function cropAvatar(file:File):Promise<string>{
+  const url=URL.createObjectURL(file);
+  try{
+   const img=await new Promise<HTMLImageElement>((res,rej)=>{const el=new window.Image();el.onload=()=>res(el);el.onerror=()=>rej(Error("图片读取失败"));el.src=url});
+   const size=160,side=Math.min(img.naturalWidth,img.naturalHeight),sx=(img.naturalWidth-side)/2,sy=(img.naturalHeight-side)/2;
+   const c=document.createElement("canvas");c.width=size;c.height=size;
+   const ctx=c.getContext("2d");if(!ctx)throw Error("浏览器不支持裁剪头像");
+   ctx.drawImage(img,sx,sy,side,side,0,0,size,size);
+   let out=c.toDataURL("image/webp",0.84);
+   if(!out.startsWith("data:image/webp")||out.length>110000)out=c.toDataURL("image/jpeg",0.82);
+   if(out.length>118000)throw Error("图片过大，请换一张更小的图片");
+   return out;
+  }finally{URL.revokeObjectURL(url)}
+ }
+ async function uploadAvatar(file?:File){
+  if(!file||avatarBusy)return;
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type)){setNotice("仅支持 JPG、PNG 或 WebP 图片");return}
+  if(file.size>10*1024*1024){setNotice("图片不能超过 10 MB");return}
+  setAvatarBusy(true);
+  try{const dataUrl=await cropAvatar(file);const res=await api("account/avatar",{avatar:dataUrl});setAvatar(res.avatar||dataUrl);setNotice("头像已更新")}
+  catch(e){setNotice(e instanceof Error?e.message:"头像更新失败")}
+  finally{setAvatarBusy(false)}
+ }
+ async function clearAvatar(){
+  if(avatarBusy)return;setAvatarBusy(true);
+  try{await api("account/avatar",{avatar:""});setAvatar("");setNotice("已恢复默认头像")}
+  catch(e){setNotice(e instanceof Error?e.message:"恢复失败")}
+  finally{setAvatarBusy(false)}
+ }
+ function moveHub(open:boolean){if(settings===open)return;sharedMotion(()=>{if(open){setSettingsPage("home");setDrawer(false)}setSettings(open)},[{name:"may-hub",from:()=>motionNode(open?".hub-avatar":".settings-avatar-btn"),to:()=>motionNode(open?".settings-avatar-btn":".hub-avatar")}])}
  const [addOpen,setAddOpen]=useState(false);
  const [theme,setTheme]=useState<ThemeId>(readTheme),[themeOpen,setThemeOpen]=useState(false);
  useLayoutEffect(()=>{applyTheme(theme)},[theme]);
@@ -665,10 +696,10 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   {workspace&&<Workspace seed={workspace.seed} api={api} close={()=>setWorkspace(null)} useInChat={body=>{setInput(p=>p+(p?"\n\n":"")+body);setWorkspace(null);requestAnimationFrame(()=>textarea.current?.focus())}}/>}
   {mioVisited&&<div hidden={!mio}><Mio changeVersion={mioChange} focusVersion={mioFocusChange} visible={mio} close={()=>setMio(false)} api={api} nav={<PrimaryNav active="mio" onChange={navigate}/>} onHeaderState={onMioHeaderState} disabled={!model||uploading||listening||jobs.current.size>=2} ask={(body,item)=>askFromModule(item.key?"请分析这条 MIO 资讯的要点与价值，并区分事实和推断："+item.title:body,"MIO",item.key?{kind:"article",id:item.key,title:item.title}:undefined)} save={saveArticle} openSaved={seed=>{setMio(false);setRecords({seed,fromMio:true,existing:true})}}/></div>}
   {records&&<Records privateNotes={privateNotes} api={api} threads={threads} summaryReady={model&&!anyBusy&&syncStatus==="已同步"&&latest.current===saved.current} openConversation={openConversation} seed={records.seed} existing={records.existing} initialTab={memoTab} onTab={setMemoTab} operation={records.operation} onSaved={()=>{dismissShared(records.operation);setRecordChange(n=>n+1);if(records.returnAfterSave||records.fromMio){setRecords(null);if(records.fromMio)setMio(true);else setNotice("已保存到 Memo")}}} close={()=>{dismissShared(records.operation);setRecords(null);if(records.fromMio)setMio(true)}} ask={(body,record)=>askFromModule(record?.id?"帮我分析这条 Memo 记录："+record.title:"帮我分析这条 Memo 记录：\n"+body,"Memo",record?.id?{kind:"record",id:record.id,title:record.title}:undefined)} nav={<PrimaryNav active="records" onChange={navigate}/>} onHeaderState={onMemoHeaderState} useInChat={body=>{setInput(p=>p+(p?"\n\n":"")+body);setRecords(null);requestAnimationFrame(()=>textarea.current?.focus())}}/>}
-  <div className={"global-hub-anchor"+(hideGlobalHub?" is-hidden":"")} aria-hidden={hideGlobalHub} inert={hideGlobalHub}><HubAvatar label={singleUser?"May":user.username} unread={watchUnread+confirmations.length} onClick={()=>moveHub(true)}/></div>
+  <div className={"global-hub-anchor"+(hideGlobalHub?" is-hidden":"")} aria-hidden={hideGlobalHub} inert={hideGlobalHub}><HubAvatar label={singleUser?"May":user.username} avatar={avatar} unread={watchUnread+confirmations.length} onClick={()=>moveHub(true)}/></div>
   {library&&<Library key={library+":"+assetTarget} kind={library} initialId={assetTarget} api={api} threads={threads} close={()=>setLibrary(null)} vision={config.vision} disabled={busy||uploading||listening} openThread={id=>{if(uploading||listening)return;setActive(id);setLibrary(null);setNotice("")}} addFile={f=>{if(files.length>=4&&!files.some(x=>x.id===f.id)){setNotice("每条消息最多 4 个文件");setLibrary(null);return}setFiles(prev=>prev.some(x=>x.id===f.id)?prev:[...prev,f]);setLibrary(null)}} addImage={id=>{if(attachments.length>=4&&!attachments.includes(id)){setNotice("每条消息最多 4 张图片");setLibrary(null);return}setAttachments(prev=>prev.includes(id)?prev:[...prev,id]);setLibrary(null)}}/>}
   {settings&&<section className="settings-screen" aria-label="设置"><header><button className="icon" aria-label="返回" onClick={()=>settingsPage==="home"?moveHub(false):setSettingsPage("home")}><ArrowLeft size={23}/></button><b>{({home:"管理中心",reply:"回复方式",memory:"个性化与记忆",mcp:"外部 Agent（MCP）",account:"账号",data:"数据管理"})[settingsPage]}</b><span className="settings-header-spacer"/></header><div className="settings-content">
-  {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div>
+  {settingsPage==="home"?<><div className="settings-profile"><input ref={avatarInput} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const f=e.target.files?.[0];e.target.value="";void uploadAvatar(f)}}/><button type="button" className="settings-avatar-btn" aria-label="更换头像" disabled={avatarBusy} onClick={()=>avatarInput.current?.click()}>{avatar?<img className="hub-avatar-img" src={avatar} alt=""/>:<MayMark size={30}/>}</button><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p><div className="settings-profile-actions"><button type="button" className="text-link" disabled={avatarBusy} onClick={()=>avatarInput.current?.click()}>{avatarBusy?"保存中…":"更换头像"}</button>{avatar&&<button type="button" className="text-link" disabled={avatarBusy} onClick={()=>void clearAvatar()}>恢复默认</button>}</div></div></div>
   <p className="settings-group-label">Agent 与连接</p>
   <button className="settings-link" onClick={()=>{setSettings(false);setWatchOpen(true)}}><div><b>持续关注</b><small>公开主题监测与时间提醒</small></div><span className="hub-link-tail">{watchUnread>0&&<span className="hub-badge">{watchUnread}</span>}<ChevronRight size={19}/></span></button>
   <button className="settings-link" onClick={()=>setSettingsPage("mcp")}><div><b>外部 Agent（MCP）</b><small>连接 Muse 等 Agent 写日记</small></div><ChevronRight size={19}/></button>

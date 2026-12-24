@@ -113,6 +113,7 @@ class Store:
             c.execute("PRAGMA journal_mode=WAL")
             c.executescript("""
             CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, salt BLOB NOT NULL, digest BLOB NOT NULL);
+            CREATE TABLE IF NOT EXISTS avatars(uid TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, body TEXT NOT NULL, updated INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS sessions(digest TEXT PRIMARY KEY, uid TEXT NOT NULL REFERENCES accounts(id), expires INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS review_summaries(uid TEXT NOT NULL REFERENCES accounts(id), thread_id TEXT NOT NULL, fingerprint TEXT NOT NULL, summary TEXT NOT NULL, PRIMARY KEY(uid,thread_id));
             CREATE TABLE IF NOT EXISTS chat_checkpoints(uid TEXT NOT NULL REFERENCES accounts(id), tid TEXT NOT NULL, mid TEXT NOT NULL, text TEXT NOT NULL, status TEXT NOT NULL, updated INTEGER NOT NULL, expires INTEGER NOT NULL, PRIMARY KEY(uid,tid,mid));
@@ -215,6 +216,19 @@ class Store:
         return {"id":row[0],"username":row[1]} if row else None
     def revoke(self,token):
         with self.db() as c:c.execute("DELETE FROM sessions WHERE digest=?",(self.token_hash(token),))
+    def get_avatar(self,uid):
+        with self.db() as c:
+            row=c.execute("SELECT body FROM avatars WHERE uid=?",(uid,)).fetchone()
+        return row[0] if row else ""
+    def set_avatar(self,uid,avatar):
+        if avatar is None or avatar=="":
+            with self.db() as c:c.execute("DELETE FROM avatars WHERE uid=?",(uid,))
+            return ""
+        if not isinstance(avatar,str) or len(avatar)>120000 or not re.fullmatch(r"data:image/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+",avatar):
+            raise ValueError("头像格式无效或超过大小限制（仅支持 JPG/PNG/WebP）")
+        with self.db() as c:
+            c.execute("INSERT INTO avatars(uid,body,updated) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET body=excluded.body,updated=excluded.updated",(uid,avatar,int(time.time())))
+        return avatar
     def _ensure_migrated(self, c, uid):
         """Idempotently migrate legacy JSON-blob history rows into per-thread rows."""
         meta = c.execute("SELECT rev FROM thread_meta WHERE uid=?", (uid,)).fetchone()

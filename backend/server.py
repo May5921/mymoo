@@ -81,7 +81,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlsplit(self.path).path
         if path=="/api/auth":
-            return self.json(200,{"user":self.user(),"registration":bool(INVITE or OPEN_REGISTRATION) and not SINGLE_USER,"inviteRequired":not OPEN_REGISTRATION,"singleUser":SINGLE_USER})
+            u=self.user()
+            if u:
+                av=STORE.get_avatar(u["id"])
+                if av:u={**u,"avatar":av}
+            return self.json(200,{"user":u,"registration":bool(INVITE or OPEN_REGISTRATION) and not SINGLE_USER,"inviteRequired":not OPEN_REGISTRATION,"singleUser":SINGLE_USER})
         if path=="/api/mcp":
             return self.json(405,{"error":"Use POST with Authorization: Bearer <mcp-token>"})
         if path.startswith("/api/"):
@@ -109,7 +113,7 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/mio/read/"):
                 from . import mio_reader
                 try:
-                    data=mio_reader.read(STORE,user["id"],path.rsplit("/",1)[-1],private=SINGLE_USER)
+                    data=mio_reader.read(STORE,user["id"],path.rsplit("/",1)[-1],private=SINGLE_USER,model_row=DEFAULT_MODEL)
                     return self.json(200,data) if data is not None else self.json(404,{"error":"文章不存在"})
                 except ValueError as exc:return self.json(400,{"error":str(exc)})
             if path.startswith("/api/mio/"):
@@ -188,11 +192,19 @@ class Handler(BaseHTTPRequestHandler):
                     user=STORE.login(p.get("username"),p.get("password"))
                     if not user:return self.json(401,{"error":"用户名或密码错误"})
                 STORE.revoke(self.token())
-                return self.json(200,{"user":user},self.cookie(STORE.issue(user)))
+                av=STORE.get_avatar(user["id"])
+                out={**user,"avatar":av} if av else user
+                return self.json(200,{"user":out},self.cookie(STORE.issue(user)))
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         user=self.user()
         if not user:return self.json(401,{"error":"请先登录"})
         if not self.account_matches(user):return self.json(409,{"error":"登录账号已切换，请重新打开页面"})
+        if path=="/api/account/avatar":
+            try:
+                p=self.payload(150000)
+                av=STORE.set_avatar(user["id"],p.get("avatar"))
+                return self.json(200,{"avatar":av})
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path=="/api/account/password":
             if not self.auth_limit():return self.json(429,{"error":"尝试次数过多，请稍后再试"})
             try:
