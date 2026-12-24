@@ -52,5 +52,44 @@ class Last30daysIntegration(unittest.TestCase):
         finally:
             store.conn.close()
 
+    def test_multidomain_merge_and_bilingual_lookup(self):
+        import sqlite3
+        from contextlib import contextmanager
+        from backend import research_service
+        class Store:
+            conn=sqlite3.connect(":memory:")
+            @contextmanager
+            def db(self):
+                with self.conn:
+                    yield self.conn
+        store=Store()
+        try:
+            with patch.dict(os.environ, {"MAY_LAST30DAYS_DOMAINS": "AI agents, developer tools, AI agents", "MAY_LAST30DAYS_SNAPSHOT": ""}):
+                self.assertEqual(research_service.configured_domains(), ["AI agents", "developer tools"])
+                now_iso=datetime.now(timezone.utc).isoformat()
+                snap1={"kind":"discovery","schema_version":"1.1","domain":"AI agents","generated_at":now_iso,"outcome":"ok","results":[
+                    {"rank":1,"name":"智能体开发框架发布","why_spiking":"支持本地工具调用与记忆","evidence_urls":["https://example.org/agent"]},
+                    {"rank":2,"name":"Generic news","why_spiking":"unrelated mention of framework","evidence_urls":["https://example.org/generic"]},
+                ]}
+                snap2={"kind":"discovery","schema_version":"1.1","domain":"developer tools","generated_at":now_iso,"outcome":"ok","results":[
+                    {"rank":1,"name":"SQLite FTS5 indexing update","why_spiking":"Fast bilingual search for local-first apps","evidence_urls":["https://example.org/sqlite"]},
+                ]}
+                with store.db() as c:
+                    research_service.tables(c)
+                    c.execute("INSERT INTO research_snapshots VALUES(?,?,?,?)",("last30days",json.dumps(snap1),1,1))
+                    c.execute("INSERT INTO research_snapshots VALUES(?,?,?,?)",("last30days:devtools",json.dumps(snap2),1,1))
+                board=last30days_board(store)
+                self.assertEqual(board["domains"],["AI agents","developer tools"])
+                self.assertEqual(len(board["items"]),3)
+                zh=research_service.lookup(store,"智能体工具")
+                self.assertTrue(zh["items"])
+                self.assertEqual(zh["items"][0]["title"],"智能体开发框架发布")
+                self.assertGreater(zh["items"][0]["score"],0)
+                en=research_service.lookup(store,"sqlite search")
+                self.assertEqual(en["items"][0]["title"],"SQLite FTS5 indexing update")
+        finally:
+            store.conn.close()
+
 if __name__=="__main__":
     unittest.main()
+

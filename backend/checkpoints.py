@@ -50,10 +50,21 @@ def recover(store,uid,snapshot):
                 message.pop("processingSince",None)
     return snapshot
 
-def discard_saved(c,uid,threads):
+def discard_saved(c, uid, threads, thread_ids=None):
     """Do not resurrect deleted threads or messages; remove already synced copies."""
-    current={(t["id"],m["id"]):m["content"] for t in threads for m in t["messages"] if m["role"]=="assistant"}
-    for tid,mid,text in c.execute("SELECT tid,mid,text FROM chat_checkpoints WHERE uid=?",(uid,)).fetchall():
-        body=current.get((tid,mid))
+    current = {(t["id"], m["id"]): m["content"] for t in threads for m in t["messages"] if m["role"] == "assistant"}
+    if thread_ids is not None:
+        scope = set(thread_ids)
+        if not scope:
+            return
+        rows = [
+            row for row in c.execute("SELECT tid,mid,text FROM chat_checkpoints WHERE uid=?", (uid,)).fetchall()
+            if row[0] in scope
+        ]
+    else:
+        rows = c.execute("SELECT tid,mid,text FROM chat_checkpoints WHERE uid=?", (uid,)).fetchall()
+    for tid, mid, text in rows:
+        body = current.get((tid, mid))
         if body is None or body.startswith(text) or not text.startswith(body):
-            c.execute("DELETE FROM chat_checkpoints WHERE uid=? AND tid=? AND mid=?",(uid,tid,mid))
+            c.execute("DELETE FROM chat_checkpoints WHERE uid=? AND tid=? AND mid=?", (uid, tid, mid))
+

@@ -145,7 +145,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not row:return self.json(404,{"error":"图片不存在"})
                 return self.send_data(200,row[1],row[0])
             if path=="/api/threads":
-                return self.json(200,checkpoints.recover(STORE,user["id"],STORE.get(user["id"])))
+                return self.json(200,checkpoints.recover(STORE,user["id"],STORE.get_with_thread_revs(user["id"])))
             return self.json(404,{"error":"未找到接口"})
         file=(ROOT/(path.lstrip("/") or "index.html")).resolve()
         if not file.is_relative_to(ROOT.resolve()) or not file.is_file():
@@ -303,6 +303,22 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path in ("/api/models/save","/api/models/delete"):
             return self.json(403,{"error":"模型由部署者统一配置"})
+        if path=="/api/assets/cleanup":
+            try:
+                p=self.payload(65536)
+                keep_images=p.get("keepImages",[])
+                keep_files=p.get("keepFiles",[])
+                if not isinstance(keep_images,list) or not isinstance(keep_files,list) or len(keep_images)>400 or len(keep_files)>400:
+                    raise ValueError("无效保留列表")
+                return self.json(200,STORE.prune_unreferenced_assets(user["id"],keep_images,keep_files))
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
+        if path=="/api/threads/sync":
+            try:
+                p=self.payload(5*1024*1024)
+                result=STORE.sync_threads(user["id"],p.get("upserts",[]),p.get("deletes",[]),p.get("threadRevs"))
+                return self.json(200,result)
+            except Conflict as exc:return self.json(409,{"error":str(exc)})
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path=="/api/threads":
             try:
                 p=self.payload(5*1024*1024)

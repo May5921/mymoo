@@ -16,67 +16,94 @@ def credentials(username,password):
         raise ValueError("密码须为 8–128 位")
     return username.lower(),password
 
+def validate_thread(t):
+    if not isinstance(t, dict) or not isinstance(t.get("id"), str) or not 1 <= len(t["id"]) <= 100:
+        raise ValueError("无效的对话 ID")
+    if not isinstance(t.get("title"), str) or len(t["title"]) > 300 or not isinstance(t.get("updated"), (int, float)):
+        raise ValueError("无效的对话信息")
+    if not isinstance(t.get("messages"), list) or len(t["messages"]) > 300:
+        raise ValueError("无效的消息列表")
+    mids = set()
+    for m in t["messages"]:
+        if not isinstance(m, dict) or m.get("role") not in ("user", "assistant") or not isinstance(m.get("content"), str) or len(m["content"]) > 200000:
+            raise ValueError("无效的消息")
+        if not isinstance(m.get("id"), str) or not 1 <= len(m["id"]) <= 100 or m["id"] in mids:
+            raise ValueError("无效的消息 ID")
+        mids.add(m["id"])
+        if "sentAt" in m and (type(m["sentAt"]) not in (int, float) or not 0 < m["sentAt"] <= 8640000000000000):
+            raise ValueError("无效消息时间")
+        for k in ("model", "error"):
+            if k in m and (not isinstance(m[k], str) or len(m[k]) > 300):
+                raise ValueError("无效的消息属性")
+        if "steps" in m and (not isinstance(m["steps"], list) or len(m["steps"]) > 16 or any(not isinstance(x, str) or len(x) > 150 for x in m["steps"])):
+            raise ValueError("无效处理过程")
+        if "versions" in m:
+            versions = m["versions"]
+            if m["role"] != "assistant" or not isinstance(versions, list) or len(versions) > 4 or type(m.get("version")) is not int or not 0 <= m["version"] <= len(versions):
+                raise ValueError("无效回复版本")
+            for v in versions:
+                if not isinstance(v, dict) or not isinstance(v.get("content"), str) or len(v["content"]) > 200000:
+                    raise ValueError("无效回复版本内容")
+                if "components" in v:
+                    v["components"] = validate_many(v["components"])
+        if "components" in m:
+            if m["role"] != "assistant":
+                raise ValueError("无效交互组件")
+            m["components"] = validate_many(m["components"])
+        if "systemActions" in m:
+            xs = m["systemActions"]
+            if m["role"] != "assistant" or not isinstance(xs, list) or len(xs) > 6:
+                raise ValueError("无效操作回执")
+            for x in xs:
+                if not isinstance(x, dict) or x.get("target") not in ("mio", "record", "watch") or not isinstance(x.get("label"), str) or not 1 <= len(x["label"]) <= 200 or (x["target"] == "record" and (not isinstance(x.get("id"), str) or not re.fullmatch(r"[a-f0-9]{32}", x["id"]))):
+                    raise ValueError("无效操作回执")
+        if "memoSaved" in m:
+            x = m["memoSaved"]
+            if m["role"] != "assistant" or not isinstance(x, dict) or not isinstance(x.get("id"), str) or not re.fullmatch(r"[a-f0-9]{32}", x["id"]) or not isinstance(x.get("title"), str) or len(x["title"]) > 160 or type(x.get("revision")) is not int or x["revision"] < 0:
+                raise ValueError("无效笔记引用")
+        if "refs" in m:
+            from .tools import validate_refs
+            if m["role"] != "user":
+                raise ValueError("无效引用角色")
+            m["refs"] = validate_refs(m["refs"])
+        if "files" in m:
+            fs = m["files"]
+            if m["role"] != "user" or not isinstance(fs, list) or len(fs) > 4:
+                raise ValueError("无效文件")
+            for f in fs:
+                if not isinstance(f, dict) or not isinstance(f.get("id"), str) or not re.fullmatch(r"[a-f0-9]{64}", f["id"]) or not isinstance(f.get("name"), str) or len(f["name"]) > 150:
+                    raise ValueError("无效文件")
+        if "generatedImages" in m:
+            g = m["generatedImages"]
+            if m["role"] != "assistant" or not isinstance(g, list) or len(g) > 4 or any(not isinstance(x, str) or not re.fullmatch(r"[a-f0-9]{64}", x) for x in g):
+                raise ValueError("无效生成图片")
+        if "images" in m:
+            if not isinstance(m["images"], list) or len(m["images"]) > 4 or any(not isinstance(x, str) or not re.fullmatch(r"[a-f0-9]{64}", x) for x in m["images"]):
+                raise ValueError("无效图片")
+        if "sources" in m:
+            if not isinstance(m["sources"], list) or len(m["sources"]) > 10:
+                raise ValueError("无效的来源")
+            for s in m["sources"]:
+                if not isinstance(s, dict) or any(not isinstance(s.get(k), str) for k in ("id", "title", "url", "snippet")):
+                    raise ValueError("无效的来源")
+    return json.dumps(t, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+
+
 def validate_threads(threads):
-    if not isinstance(threads,list) or len(threads)>200:
+    if not isinstance(threads, list) or len(threads) > 200:
         raise ValueError("对话数量超过限制")
-    ids=set()
+    ids = set()
+    blobs = []
     for t in threads:
-        if not isinstance(t,dict) or not isinstance(t.get("id"),str) or not 1<=len(t["id"])<=100 or t["id"] in ids:
+        blob = validate_thread(t)
+        if t["id"] in ids:
             raise ValueError("无效的对话 ID")
         ids.add(t["id"])
-        if not isinstance(t.get("title"),str) or len(t["title"])>300 or not isinstance(t.get("updated"),(int,float)):
-            raise ValueError("无效的对话信息")
-        if not isinstance(t.get("messages"),list) or len(t["messages"])>300:
-            raise ValueError("无效的消息列表")
-        mids=set()
-        for m in t["messages"]:
-            if not isinstance(m,dict) or m.get("role") not in ("user","assistant") or not isinstance(m.get("content"),str) or len(m["content"])>200000:
-                raise ValueError("无效的消息")
-            if not isinstance(m.get("id"),str) or not 1<=len(m["id"])<=100 or m["id"] in mids:
-                raise ValueError("无效的消息 ID")
-            mids.add(m["id"])
-            if "sentAt" in m and (type(m["sentAt"]) not in (int,float) or not 0<m["sentAt"]<=8640000000000000):raise ValueError("无效消息时间")
-            for k in ("model","error"):
-                if k in m and (not isinstance(m[k],str) or len(m[k])>300): raise ValueError("无效的消息属性")
-            if "steps" in m and (not isinstance(m["steps"],list) or len(m["steps"])>16 or any(not isinstance(x,str) or len(x)>150 for x in m["steps"])):raise ValueError("无效处理过程")
-            if "versions" in m:
-                versions=m["versions"]
-                if m["role"]!="assistant" or not isinstance(versions,list) or len(versions)>4 or type(m.get("version")) is not int or not 0<=m["version"]<=len(versions):raise ValueError("无效回复版本")
-                for v in versions:
-                    if not isinstance(v,dict) or not isinstance(v.get("content"),str) or len(v["content"])>200000:raise ValueError("无效回复版本内容")
-                    if "components" in v:v["components"]=validate_many(v["components"])
-            if "components" in m:
-                if m["role"]!="assistant":raise ValueError("无效交互组件")
-                m["components"]=validate_many(m["components"])
-            if "systemActions" in m:
-                xs=m["systemActions"]
-                if m["role"]!="assistant" or not isinstance(xs,list) or len(xs)>6:raise ValueError("无效操作回执")
-                for x in xs:
-                    if not isinstance(x,dict) or x.get("target") not in ("mio","record","watch") or not isinstance(x.get("label"),str) or not 1<=len(x["label"])<=200 or (x["target"]=="record" and (not isinstance(x.get("id"),str) or not re.fullmatch(r"[a-f0-9]{32}",x["id"]))):raise ValueError("无效操作回执")
-            if "memoSaved" in m:
-                x=m["memoSaved"]
-                if m["role"]!="assistant" or not isinstance(x,dict) or not isinstance(x.get("id"),str) or not re.fullmatch(r"[a-f0-9]{32}",x["id"]) or not isinstance(x.get("title"),str) or len(x["title"])>160 or type(x.get("revision")) is not int or x["revision"]<0:raise ValueError("无效笔记引用")
-            if "refs" in m:
-                from .tools import validate_refs
-                if m["role"]!="user":raise ValueError("无效引用角色")
-                m["refs"]=validate_refs(m["refs"])
-            if "files" in m:
-                fs=m["files"]
-                if m["role"]!="user" or not isinstance(fs,list) or len(fs)>4:raise ValueError("无效文件")
-                for f in fs:
-                    if not isinstance(f,dict) or not isinstance(f.get("id"),str) or not re.fullmatch(r"[a-f0-9]{64}",f["id"]) or not isinstance(f.get("name"),str) or len(f["name"])>150:raise ValueError("无效文件")
-            if "generatedImages" in m:
-                g=m["generatedImages"]
-                if m["role"]!="assistant" or not isinstance(g,list) or len(g)>4 or any(not isinstance(x,str) or not re.fullmatch(r"[a-f0-9]{64}",x) for x in g):raise ValueError("无效生成图片")
-            if "images" in m:
-                if not isinstance(m["images"],list) or len(m["images"])>4 or any(not isinstance(x,str) or not re.fullmatch(r"[a-f0-9]{64}",x) for x in m["images"]):raise ValueError("无效图片")
-            if "sources" in m:
-                if not isinstance(m["sources"],list) or len(m["sources"])>10: raise ValueError("无效的来源")
-                for s in m["sources"]:
-                    if not isinstance(s,dict) or any(not isinstance(s.get(k),str) for k in ("id","title","url","snippet")): raise ValueError("无效的来源")
-    blob=json.dumps(threads,ensure_ascii=False,allow_nan=False,separators=(",",":"))
-    if len(blob.encode())>4*1024*1024: raise ValueError("历史记录超过 4 MB，请导出并清理")
-    return blob
+        blobs.append(blob)
+    total = "[" + ",".join(blobs) + "]"
+    if len(total.encode()) > 4 * 1024 * 1024:
+        raise ValueError("历史记录超过 4 MB，请导出并清理")
+    return total
 
 class Store:
     def __init__(self,path):
@@ -90,6 +117,9 @@ class Store:
             CREATE TABLE IF NOT EXISTS review_summaries(uid TEXT NOT NULL REFERENCES accounts(id), thread_id TEXT NOT NULL, fingerprint TEXT NOT NULL, summary TEXT NOT NULL, PRIMARY KEY(uid,thread_id));
             CREATE TABLE IF NOT EXISTS chat_checkpoints(uid TEXT NOT NULL REFERENCES accounts(id), tid TEXT NOT NULL, mid TEXT NOT NULL, text TEXT NOT NULL, status TEXT NOT NULL, updated INTEGER NOT NULL, expires INTEGER NOT NULL, PRIMARY KEY(uid,tid,mid));
             CREATE TABLE IF NOT EXISTS history(uid TEXT PRIMARY KEY REFERENCES accounts(id), rev INTEGER NOT NULL, body TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS thread_meta(uid TEXT PRIMARY KEY REFERENCES accounts(id), rev INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS threads(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, title TEXT NOT NULL, updated REAL NOT NULL, pinned INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 0, position INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL, PRIMARY KEY(uid,id));
+            CREATE INDEX IF NOT EXISTS threads_recent ON threads(uid,pinned DESC,updated DESC,position ASC);
             CREATE TABLE IF NOT EXISTS custom_models(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, name TEXT NOT NULL, endpoint TEXT NOT NULL, model TEXT NOT NULL, secret BLOB NOT NULL, vision INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(uid,id));
             CREATE TABLE IF NOT EXISTS images(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, mime TEXT NOT NULL, body BLOB NOT NULL, PRIMARY KEY(uid,id));
             CREATE TABLE IF NOT EXISTS exported_files(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL, body BLOB NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(uid,id));
@@ -132,6 +162,7 @@ class Store:
             with self.db() as c:
                 c.execute("INSERT INTO accounts VALUES(?,?,?,?)",(uid,username,salt,digest))
                 c.execute("INSERT INTO history VALUES(?,0,'[]')",(uid,))
+                c.execute("INSERT INTO thread_meta VALUES(?,0)",(uid,))
         except sqlite3.IntegrityError: raise ValueError("用户名已存在") from None
         return {"id":uid,"username":username}
     def bootstrap(self,password):
@@ -184,22 +215,232 @@ class Store:
         return {"id":row[0],"username":row[1]} if row else None
     def revoke(self,token):
         with self.db() as c:c.execute("DELETE FROM sessions WHERE digest=?",(self.token_hash(token),))
-    def get(self,uid):
-        with self.db() as c:row=c.execute("SELECT rev,body FROM history WHERE uid=?",(uid,)).fetchone()
-        if not row:raise ValueError("无效账号")
-        return {"revision":row[0],"threads":json.loads(row[1])}
-    def save(self,uid,revision,threads):
-        if type(revision) is not int or revision<0:raise ValueError("无效版本")
-        body=validate_threads(threads)
+    def _ensure_migrated(self, c, uid):
+        """Idempotently migrate legacy JSON-blob history rows into per-thread rows."""
+        meta = c.execute("SELECT rev FROM thread_meta WHERE uid=?", (uid,)).fetchone()
+        if meta is not None:
+            return meta[0]
+        legacy = c.execute("SELECT rev,body FROM history WHERE uid=?", (uid,)).fetchone()
+        if legacy is None:
+            raise ValueError("无效账号")
+        rev, body = legacy
+        rows = json.loads(body) if body else []
+        for pos, t in enumerate(rows):
+            if not isinstance(t, dict) or not isinstance(t.get("id"), str):
+                continue
+            blob = json.dumps(t, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+            c.execute(
+                "INSERT OR IGNORE INTO threads(uid,id,title,updated,pinned,archived,rev,position,body) VALUES(?,?,?,?,?,?,?,?,?)",
+                (
+                    uid,
+                    t["id"],
+                    str(t.get("title", ""))[:300],
+                    float(t.get("updated", 0)),
+                    int(bool(t.get("pinned"))),
+                    int(bool(t.get("archived"))),
+                    rev,
+                    pos,
+                    blob,
+                ),
+            )
+        c.execute("INSERT OR IGNORE INTO thread_meta(uid,rev) VALUES(?,?)", (uid, rev))
+        return rev
+    def get(self, uid):
         with self.db() as c:
-            r=c.execute("UPDATE history SET rev=rev+1,body=? WHERE uid=? AND rev=?",(body,uid,revision))
-            if r.rowcount!=1:raise Conflict("历史已被其他设备更新，请先导出本机记录再重新加载")
+            rev = self._ensure_migrated(c, uid)
+            rows = c.execute("SELECT body FROM threads WHERE uid=? ORDER BY position ASC, updated DESC", (uid,)).fetchall()
+        return {"revision": rev, "threads": [json.loads(r[0]) for r in rows]}
+    def get_with_thread_revs(self, uid):
+        with self.db() as c:
+            rev = self._ensure_migrated(c, uid)
+            rows = c.execute("SELECT id,rev,body FROM threads WHERE uid=? ORDER BY position ASC, updated DESC", (uid,)).fetchall()
+        return {
+            "revision": rev,
+            "threads": [json.loads(r[2]) for r in rows],
+            "threadRevs": {r[0]: r[1] for r in rows},
+        }
+    def get_thread(self, uid, tid):
+        if not isinstance(tid, str) or not 1 <= len(tid) <= 100:
+            return None
+        with self.db() as c:
+            self._ensure_migrated(c, uid)
+            row = c.execute("SELECT body FROM threads WHERE uid=? AND id=?", (uid, tid)).fetchone()
+        return json.loads(row[0]) if row else None
+    def save(self, uid, revision, threads):
+        if type(revision) is not int or revision < 0:
+            raise ValueError("无效版本")
+        validate_threads(threads)
+        with self.db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            current = self._ensure_migrated(c, uid)
+            if current != revision:
+                raise Conflict("历史已被其他设备更新，请先导出本机记录再重新加载")
+            existing = {
+                row[0]: (row[1], row[2])
+                for row in c.execute("SELECT id,rev,body FROM threads WHERE uid=?", (uid,)).fetchall()
+            }
+            keep = set()
+            for pos, t in enumerate(threads):
+                tid = t["id"]
+                keep.add(tid)
+                blob = json.dumps(t, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+                old = existing.get(tid)
+                if old is not None and old[1] == blob:
+                    c.execute("UPDATE threads SET position=? WHERE uid=? AND id=?", (pos, uid, tid))
+                else:
+                    next_rev = (old[0] + 1) if old is not None else 1
+                    c.execute(
+                        "INSERT INTO threads(uid,id,title,updated,pinned,archived,rev,position,body) VALUES(?,?,?,?,?,?,?,?,?) "
+                        "ON CONFLICT(uid,id) DO UPDATE SET title=excluded.title,updated=excluded.updated,pinned=excluded.pinned,"
+                        "archived=excluded.archived,rev=excluded.rev,position=excluded.position,body=excluded.body",
+                        (
+                            uid,
+                            tid,
+                            t["title"],
+                            float(t["updated"]),
+                            int(bool(t.get("pinned"))),
+                            int(bool(t.get("archived"))),
+                            next_rev,
+                            pos,
+                            blob,
+                        ),
+                    )
+            for old_id in set(existing) - keep:
+                c.execute("DELETE FROM threads WHERE uid=? AND id=?", (uid, old_id))
+                c.execute("DELETE FROM review_summaries WHERE uid=? AND thread_id=?", (uid, old_id))
+            c.execute("UPDATE thread_meta SET rev=rev+1 WHERE uid=?", (uid,))
             from .checkpoints import discard_saved
-            discard_saved(c,uid,threads)
-            keep={t["id"] for t in threads}
-            for (mid,) in c.execute("SELECT thread_id FROM review_summaries WHERE uid=?",(uid,)).fetchall():
-                if mid not in keep:c.execute("DELETE FROM review_summaries WHERE uid=? AND thread_id=?",(uid,mid))
-        return revision+1
+            discard_saved(c, uid, threads)
+        return revision + 1
+    def sync_threads(self, uid, upserts=(), deletes=(), thread_revs=None):
+        """Atomic per-thread incremental sync with optimistic per-thread conflict checks."""
+        if not isinstance(upserts, list) or not isinstance(deletes, list):
+            raise ValueError("无效同步参数")
+        if len(upserts) > 200 or len(deletes) > 200:
+            raise ValueError("单次同步数量超过限制")
+        revs_in = thread_revs if isinstance(thread_revs, dict) else {}
+        validated = []
+        seen_upserts = set()
+        for t in upserts:
+            blob = validate_thread(t)
+            tid = t["id"]
+            if tid in seen_upserts:
+                raise ValueError("重复的对话 ID")
+            seen_upserts.add(tid)
+            validated.append((t, blob))
+        delete_ids = []
+        for tid in deletes:
+            if not isinstance(tid, str) or not 1 <= len(tid) <= 100:
+                raise ValueError("无效的对话 ID")
+            if tid not in seen_upserts and tid not in delete_ids:
+                delete_ids.append(tid)
+        with self.db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            current_meta = self._ensure_migrated(c, uid)
+            existing = {
+                row[0]: (row[1], len(row[2].encode()), row[3])
+                for row in c.execute("SELECT id,rev,body,position FROM threads WHERE uid=?", (uid,)).fetchall()
+            }
+            conflicts = []
+            for t, _ in validated:
+                tid = t["id"]
+                expected = revs_in.get(tid)
+                old = existing.get(tid)
+                if expected is not None:
+                    if type(expected) is not int or expected < 0:
+                        raise ValueError("无效对话版本")
+                    if old is not None and old[0] != expected:
+                        conflicts.append(tid)
+                    elif old is None and expected > 0:
+                        conflicts.append(tid)
+            for tid in delete_ids:
+                expected = revs_in.get(tid)
+                old = existing.get(tid)
+                if old is not None and expected is not None:
+                    if type(expected) is not int or expected < 0:
+                        raise ValueError("无效对话版本")
+                    if old[0] != expected:
+                        conflicts.append(tid)
+            if conflicts:
+                raise Conflict("部分对话已在其他设备更新，请刷新后重试")
+            # Enforce account-level bounds (200 threads, 4 MB total).
+            projected_sizes = {tid: meta[1] for tid, meta in existing.items()}
+            for tid in delete_ids:
+                projected_sizes.pop(tid, None)
+            for t, blob in validated:
+                projected_sizes[t["id"]] = len(blob.encode())
+            if len(projected_sizes) > 200:
+                raise ValueError("对话数量超过限制")
+            if sum(projected_sizes.values()) + len(projected_sizes) > 4 * 1024 * 1024:
+                raise ValueError("历史记录超过 4 MB，请导出并清理")
+            if not validated and not delete_ids:
+                return {"revision": current_meta, "threadRevs": {}}
+            updated_revs = {}
+            min_pos = min((m[2] for m in existing.values()), default=0)
+            for tid in delete_ids:
+                c.execute("DELETE FROM threads WHERE uid=? AND id=?", (uid, tid))
+                c.execute("DELETE FROM review_summaries WHERE uid=? AND thread_id=?", (uid, tid))
+            for t, blob in validated:
+                tid = t["id"]
+                old = existing.get(tid)
+                next_rev = (old[0] + 1) if old is not None else 1
+                pos = old[2] if old is not None else (min_pos - 1)
+                if old is None:
+                    min_pos = pos
+                c.execute(
+                    "INSERT INTO threads(uid,id,title,updated,pinned,archived,rev,position,body) VALUES(?,?,?,?,?,?,?,?,?) "
+                    "ON CONFLICT(uid,id) DO UPDATE SET title=excluded.title,updated=excluded.updated,pinned=excluded.pinned,"
+                    "archived=excluded.archived,rev=excluded.rev,body=excluded.body",
+                    (
+                        uid,
+                        tid,
+                        t["title"],
+                        float(t["updated"]),
+                        int(bool(t.get("pinned"))),
+                        int(bool(t.get("archived"))),
+                        next_rev,
+                        pos,
+                        blob,
+                    ),
+                )
+                updated_revs[tid] = next_rev
+            c.execute("UPDATE thread_meta SET rev=rev+1 WHERE uid=?", (uid,))
+            from .checkpoints import discard_saved
+            affected = [t["id"] for t, _ in validated] + delete_ids
+            discard_saved(c, uid, [t for t, _ in validated], thread_ids=affected)
+            new_rev = current_meta + 1
+        return {"revision": new_rev, "threadRevs": updated_revs}
+    def prune_unreferenced_assets(self, uid, keep_images=(), keep_files=()):
+        """Remove uploaded images/documents not referenced by any saved thread or active draft."""
+        hex64 = re.compile(r"^[a-f0-9]{64}$")
+        ref_images = {x for x in keep_images if isinstance(x, str) and hex64.match(x)}
+        ref_files = {x for x in keep_files if isinstance(x, str) and hex64.match(x)}
+        with self.db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            self._ensure_migrated(c, uid)
+            for (body,) in c.execute("SELECT body FROM threads WHERE uid=?", (uid,)).fetchall():
+                t = json.loads(body)
+                for m in t.get("messages", []):
+                    for x in m.get("images") or ():
+                        if isinstance(x, str):
+                            ref_images.add(x)
+                    for x in m.get("generatedImages") or ():
+                        if isinstance(x, str):
+                            ref_images.add(x)
+                    for f in m.get("files") or ():
+                        if isinstance(f, dict) and isinstance(f.get("id"), str):
+                            ref_files.add(f["id"])
+            del_img = 0
+            for (mid,) in c.execute("SELECT id FROM images WHERE uid=?", (uid,)).fetchall():
+                if mid not in ref_images:
+                    c.execute("DELETE FROM images WHERE uid=? AND id=?", (uid, mid))
+                    del_img += 1
+            del_doc = 0
+            for (mid,) in c.execute("SELECT id FROM documents WHERE uid=?", (uid,)).fetchall():
+                if mid not in ref_files:
+                    c.execute("DELETE FROM documents WHERE uid=? AND id=?", (uid, mid))
+                    del_doc += 1
+        return {"deletedImages": del_img, "deletedFiles": del_doc}
     def charge(self,uid,limit):
         day=int(time.time())//86400
         with self.db() as c:

@@ -138,7 +138,7 @@ def execute(store,uid,call,zone,row,charge,known,*,allow_write=False,allow_focus
             if not item:raise ValueError("文件不存在")
             data={"id":item[0],"name":item[1],"text":item[3][:12000],"partial":bool(item[4]) or len(item[3])>12000}
         else:
-            item=next((t for t in store.get(uid)["threads"] if t["id"]==a["id"]),None)
+            item=store.get_thread(uid,a["id"])
             if not item:raise ValueError("对话不存在")
             data={"id":item["id"],"title":item["title"],"messages":[{"role":m["role"],"content":m["content"][:1200]} for m in item["messages"][-12:]],"partial":len(item["messages"])>12 or any(len(m["content"])>1200 for m in item["messages"])}
     elif n=="review.list":

@@ -149,3 +149,21 @@ class HTTPTest(unittest.TestCase):
             c.request("GET","/api/threads",headers={"Cookie":cookie,"X-May-Account":self.a["id"]})
             self.assertEqual(c.getresponse().status,409)
         finally:c.close()
+    def test_incremental_sync_and_asset_cleanup_http(self):
+        a=self.login("alice","longpassword")
+        first={"id":"inc1","title":"One","updated":1,"messages":[{"id":"m1","role":"user","content":"hi"}]}
+        status,body,_=self.request("/api/threads/sync",{"upserts":[first],"deletes":[],"threadRevs":{}},a)
+        self.assertEqual(status,200)
+        self.assertEqual(body["threadRevs"],{"inc1":1})
+        status,loaded,_=self.request("/api/threads",cookie=a)
+        self.assertEqual(status,200)
+        self.assertEqual(loaded["threadRevs"],{"inc1":1})
+        # Stale revision triggers 409 without overwriting.
+        status,_,_=self.request("/api/threads/sync",{"upserts":[{**first,"title":"Bad"}],"deletes":[],"threadRevs":{"inc1":0}},a)
+        self.assertEqual(status,409)
+        # Cleanup endpoint requires auth and validates keep lists.
+        self.assertEqual(self.request("/api/assets/cleanup",{"keepImages":[],"keepFiles":[]})[0],401)
+        status,cleaned,_=self.request("/api/assets/cleanup",{"keepImages":[],"keepFiles":[]},a)
+        self.assertEqual(status,200)
+        self.assertEqual(cleaned,{"deletedImages":0,"deletedFiles":0})
+

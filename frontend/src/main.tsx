@@ -54,7 +54,7 @@ function load():Thread[]{
   try { const v=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(v)?v.filter(x=>x&&typeof x.id==="string"&&Array.isArray(x.messages)):[]; } catch{return []}
 }
 type User={id:string;username:string};
-type Snapshot={revision:number;threads:Thread[];recovered?:boolean};
+type Snapshot={revision:number;threads:Thread[];threadRevs?:Record<string,number>;recovered?:boolean};
 async function requestApi(path:string,payload?:unknown,timeoutMs=0,account?:string){
  const controller=timeoutMs?new AbortController():undefined;
  const timer=controller?window.setTimeout(()=>controller.abort(),timeoutMs):undefined;
@@ -190,7 +190,11 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  }
  const openCode=useCallback((seed:WorkSeed)=>setWorkspace({seed}),[]);
  const revision=useRef(snapshot.revision);
+ const useIncremental=useRef(snapshot.threadRevs!==undefined);
+ const threadRevs=useRef<Record<string,number>>(snapshot.threadRevs?{...snapshot.threadRevs}:{});
+ const initialMap=useMemo(()=>{const m=new Map<string,string>();for(const t of snapshot.threads){if(t.messages.length)m.set(t.id,JSON.stringify(t))}return m},[snapshot]);
  const initialHistory=useMemo(()=>JSON.stringify(snapshot.threads.filter(t=>t.messages.length)),[snapshot]);
+ const savedMap=useRef<Map<string,string>>(snapshot.recovered?new Map():new Map(initialMap));
  const saved=useRef(snapshot.recovered?"":initialHistory);
  const saving=useRef(false);
  const blocked=useRef(false);
@@ -198,6 +202,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const [syncError,setSyncError]=useState("");
  const [syncStatus,setSyncStatus]=useState("已同步");
  const latest=useRef(saved.current);
+ const latestMap=useRef<Map<string,string>>(new Map(initialMap));
  const [config,setConfig]=useState<Config>({available:false,vision:false,search:false});
  const [imageAvailable,setImageAvailable]=useState(false);
  const [imageMode,setImageMode]=useState(false);
@@ -232,7 +237,9 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const serialized=useRef(new WeakMap<Thread,{normal?:string;interrupted?:string}>());
  // Unchanged conversations are never re-serialized when another one streams.
  const runningIds=Object.keys(running).sort().join(",");
- latest.current=useMemo(()=>{const parts:string[]=[];for(const t of threads){if(!t.messages.length)continue;const active=owns(running,t.id),mode=active?"interrupted":"normal";let memo=serialized.current.get(t);if(!memo){memo={};serialized.current.set(t,memo)}if(memo[mode]===undefined)memo[mode]=JSON.stringify(active?{...t,messages:t.messages.map((m,i)=>i===t.messages.length-1&&m.role==="assistant"?{...m,error:"页面恢复时回复尚未完成，可继续生成",stopped:undefined,processingSince:undefined}:m)}:t);parts.push(memo[mode]!)}return "["+parts.join(",")+"]"},[threads,runningIds]);
+ const serializedSnapshot=useMemo(()=>{const parts:string[]=[];const map=new Map<string,string>();for(const t of threads){if(!t.messages.length)continue;const isRunning=owns(running,t.id),mode=isRunning?"interrupted":"normal";let memo=serialized.current.get(t);if(!memo){memo={};serialized.current.set(t,memo)}if(memo[mode]===undefined)memo[mode]=JSON.stringify(isRunning?{...t,messages:t.messages.map((m,i)=>i===t.messages.length-1&&m.role==="assistant"?{...m,error:"页面恢复时回复尚未完成，可继续生成",stopped:undefined,processingSince:undefined}:m)}:t);const item=memo[mode]!;parts.push(item);map.set(t.id,item)}return{body:"["+parts.join(",")+"]",map}},[threads,runningIds]);
+ latest.current=serializedSnapshot.body;
+ latestMap.current=serializedSnapshot.map;
  const [notice,setNotice]=useState("");
  const [configError,setConfigError]=useState("");
  const [ready,setReady]=useState(false);
@@ -323,13 +330,43 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   if(saving.current||blocked.current||latest.current===saved.current)return;
   saving.current=true;
   const body=latest.current;
+  const nextMap=new Map(latestMap.current);
   setSyncStatus("同步中");setSyncError("");
   let succeeded=false;
   try{
-   const result=await api("threads",{revision:revision.current,threads:JSON.parse(body)});
-   revision.current=result.revision;saved.current=body;succeeded=true;setSyncStatus("已同步");
+   if(useIncremental.current){
+    const upserts:Thread[]=[];const deletes:string[]=[];const revs:Record<string,number>={};
+    for(const [id,str] of nextMap){
+     if(savedMap.current.get(id)!==str){upserts.push(JSON.parse(str));if(owns(threadRevs.current,id))revs[id]=threadRevs.current[id]}
+    }
+    for(const id of savedMap.current.keys()){
+     if(!nextMap.has(id)){deletes.push(id);if(owns(threadRevs.current,id))revs[id]=threadRevs.current[id]}
+    }
+    if(upserts.length||deletes.length){
+     const result=await api("threads/sync",{upserts,deletes,threadRevs:revs});
+     revision.current=result.revision;
+     if(result.threadRevs&&typeof result.threadRevs==="object"){
+      for(const [id,rev] of Object.entries(result.threadRevs)){if(typeof rev==="number")threadRevs.current[id]=rev}
+     }
+     for(const id of deletes)delete threadRevs.current[id];
+    }
+   }else{
+    const result=await api("threads",{revision:revision.current,threads:JSON.parse(body)});
+    revision.current=result.revision;
+   }
+   savedMap.current=nextMap;saved.current=body;succeeded=true;setSyncStatus("已同步");
   }catch(e){blocked.current=true;setSyncStatus("未同步");setSyncError(e instanceof Error?e.message:"同步失败")}
   finally{saving.current=false;if(succeeded&&latest.current!==saved.current)setSyncTick(v=>v+1)}
+ }
+ async function cleanupAssets(){
+  if(anyBusy||saving.current||latest.current!==saved.current){setNotice("请先完成对话同步再清理附件");return}
+  if(!confirm("清理所有未被已保存对话或当前草稿引用的上传图片和文档？此操作不可撤销。"))return;
+  const keepImages=new Set<string>(),keepFiles=new Set<string>();
+  for(const d of Object.values(drafts)){for(const x of d.attachments)keepImages.add(x);for(const f of d.files)keepFiles.add(f.id)}
+  try{
+   const res=await api("assets/cleanup",{keepImages:Array.from(keepImages),keepFiles:Array.from(keepFiles)});
+   setNotice(`已清理 ${res.deletedImages||0} 张图片、${res.deletedFiles||0} 份文档`);
+  }catch(e){setNotice(e instanceof Error?e.message:"清理失败")}
  }
  useEffect(()=>{
   if(anyBusy||blocked.current||saving.current||latest.current===saved.current)return;
@@ -602,7 +639,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   {records&&<Records privateNotes={privateNotes} api={api} threads={threads} summaryReady={model&&!anyBusy&&syncStatus==="已同步"&&latest.current===saved.current} openConversation={openConversation} seed={records.seed} existing={records.existing} initialTab={memoTab} onTab={setMemoTab} operation={records.operation} onSaved={()=>{dismissShared(records.operation);setRecordChange(n=>n+1);if(records.returnAfterSave||records.fromMio){setRecords(null);if(records.fromMio)setMio(true);else setNotice("已保存到 Memo")}}} close={()=>{dismissShared(records.operation);setRecords(null);if(records.fromMio)setMio(true)}} ask={(body,record)=>askFromModule(record?.id?"帮我分析这条 Memo 记录："+record.title:"帮我分析这条 Memo 记录：\n"+body,"Memo",record?.id?{kind:"record",id:record.id,title:record.title}:undefined)} nav={<PrimaryNav active="records" onChange={navigate}/>} useInChat={body=>{setInput(p=>p+(p?"\n\n":"")+body);setRecords(null);requestAnimationFrame(()=>textarea.current?.focus())}}/>}
   {library&&<Library key={library+":"+assetTarget} kind={library} initialId={assetTarget} api={api} threads={threads} close={()=>setLibrary(null)} vision={config.vision} disabled={busy||uploading||listening} openThread={id=>{if(uploading||listening)return;setActive(id);setLibrary(null);setNotice("")}} addFile={f=>{if(files.length>=4&&!files.some(x=>x.id===f.id)){setNotice("每条消息最多 4 个文件");setLibrary(null);return}setFiles(prev=>prev.some(x=>x.id===f.id)?prev:[...prev,f]);setLibrary(null)}} addImage={id=>{if(attachments.length>=4&&!attachments.includes(id)){setNotice("每条消息最多 4 张图片");setLibrary(null);return}setAttachments(prev=>prev.includes(id)?prev:[...prev,id]);setLibrary(null)}}/>}
   {settings&&<section className="settings-screen" aria-label="设置"><header><button className="icon" aria-label="返回" onClick={()=>settingsPage==="home"?setSettings(false):setSettingsPage("home")}><ArrowLeft size={23}/></button><b>{({home:"设置",reply:"回复方式",memory:"个性化与记忆",account:"账号",data:"数据管理"})[settingsPage]}</b><span className="settings-header-spacer"/></header><div className="settings-content">
-  {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.24.0</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="settings-link" disabled={busy||passwordBusy} onClick={()=>{setPasswordEditing(v=>!v);setCurrentPassword("");setNewPassword("");setConfirmPassword("");setPasswordError("")}}><div><b>修改密码</b></div><ChevronRight size={19}/></button>{passwordEditing&&<form className="account-password-form" onSubmit={changePassword}><label>当前密码<input type="password" autoComplete="current-password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} minLength={8} maxLength={128} required/></label><label>新密码<input type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} minLength={8} maxLength={128} required/></label><label>确认新密码<input type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={8} maxLength={128} required/></label><p className="muted">修改后需要重新登录，其他设备会退出。</p>{passwordError&&<p role="alert" className="error">{passwordError}</p>}<button className="auth-submit" disabled={passwordBusy||busy||latest.current!==saved.current}>确认修改</button></form>}<button className="outline" disabled={busy||passwordBusy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button></>}
+  {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div><p className="settings-group-label">May</p>{([["reply","回复方式","交互组件"],["memory","个性化与记忆","管理跨对话记忆"],["account","账号","登录与退出"],["data","数据管理","导入、导出和同步"]] as const).filter(([id])=>!singleUser||id!=="account").map(([id,title,description])=><button key={id} className="settings-link" onClick={()=>setSettingsPage(id)}><div><b>{title}</b><small>{description}</small></div><ChevronRight size={19}/></button>)}<p className="settings-version">May · 0.24.0</p></>:settingsPage==="reply"?<><label className="memory-toggle"><span>允许交互组件</span><input type="checkbox" checked={interactive} disabled={busy} onChange={e=>setInteractive(e.target.checked)}/></label><p className="muted">需要时由模型生成选择、表单、图表和文档。提交前由你确认。</p></>:settingsPage==="memory"?<MemorySettings api={api} disabled={busy} useMemory={useMemory} setUseMemory={setUseMemory}/>:settingsPage==="account"?<><h3>{user.username}</h3><p className="muted">账号已登录 · {syncStatus}</p><button className="settings-link" disabled={busy||passwordBusy} onClick={()=>{setPasswordEditing(v=>!v);setCurrentPassword("");setNewPassword("");setConfirmPassword("");setPasswordError("")}}><div><b>修改密码</b></div><ChevronRight size={19}/></button>{passwordEditing&&<form className="account-password-form" onSubmit={changePassword}><label>当前密码<input type="password" autoComplete="current-password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} minLength={8} maxLength={128} required/></label><label>新密码<input type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} minLength={8} maxLength={128} required/></label><label>确认新密码<input type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={8} maxLength={128} required/></label><p className="muted">修改后需要重新登录，其他设备会退出。</p>{passwordError&&<p role="alert" className="error">{passwordError}</p>}<button className="auth-submit" disabled={passwordBusy||busy||latest.current!==saved.current}>确认修改</button></form>}<button className="outline" disabled={busy||passwordBusy||latest.current!==saved.current} onClick={logout}>退出登录</button></>:<><h3>对话记录</h3><p className="muted">历史记录保存在服务器，可跨设备读取。JSON 导出不包含附件原始数据。</p><button className="settings-link" disabled={busy} onClick={importOld}><div><b>导入旧版浏览器记录</b></div><ChevronRight size={19}/></button><button className="settings-link" onClick={()=>{const b=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="may-history.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}><div><b>导出对话</b><small>JSON 文件</small></div><ChevronRight size={19}/></button><button className="settings-link" disabled={anyBusy} onClick={()=>void cleanupAssets()}><div><b>清理未引用附件</b><small>移除已删除对话不再使用的图片与文档</small></div><ChevronRight size={19}/></button></>}
   </div></section>}
 
   {watchOpen&&<Watch api={api} close={()=>setWatchOpen(false)} onData={updateWatch} ask={()=>{setWatchOpen(false);setInput(p=>p||"帮我持续关注 ");requestAnimationFrame(()=>textarea.current?.focus())}}/>}

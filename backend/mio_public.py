@@ -282,44 +282,105 @@ def editorial(store,page,row=None,nonblocking=False):
         rows=c.execute("SELECT body FROM mio_editorial ORDER BY day DESC,position LIMIT 20 OFFSET ?",((page-1)*20,)).fetchall()
     return {"contract":"mio-public-v1","items":[json.loads(x[0]) for x in rows],"total":total,"selection":"editorial"}
 
+def _parse_discovery_snapshot(data, domain=""):
+    if not isinstance(data, dict) or data.get("kind") != "discovery" or data.get("schema_version") != "1.1":
+        return 0, []
+    stamp = datetime.fromisoformat(data["generated_at"].replace("Z", "+00:00"))
+    if stamp.tzinfo is None:
+        return 0, []
+    updated = int(stamp.timestamp())
+    if updated > time.time() + 300:
+        return 0, []
+    if data.get("outcome") != "ok" or not isinstance(data.get("results"), list):
+        return updated, []
+    seen = set()
+    items = []
+    effective_domain = (domain or (data.get("domain") if isinstance(data.get("domain"), str) else "")).strip()[:80]
+    for topic in data["results"][:30]:
+        if not isinstance(topic, dict):
+            continue
+        rank = topic.get("rank")
+        name = topic.get("name")
+        urls = topic.get("evidence_urls")
+        if type(rank) is not int or rank < 1 or rank in seen or not isinstance(name, str) or not name.strip() or not isinstance(urls, list):
+            continue
+        url = next((mio.safe_url(u) for u in urls if mio.safe_url(u)), "")
+        if not url:
+            continue
+        summary = topic.get("why_spiking", "")
+        if not isinstance(summary, str):
+            summary = ""
+        seen.add(rank)
+        entry = {
+            "id": hashlib.sha256(("last30days:" + name + ":" + url).encode()).hexdigest(),
+            "title": name[:300],
+            "summary": summary[:3000],
+            "sourceUrl": url,
+            "source": "Last30days",
+            "publishedAt": "",
+            "category": "趋势",
+            "cover": "",
+            "rank": rank,
+            "evidenceUrls": list(dict.fromkeys(mio.safe_url(u) for u in urls if mio.safe_url(u)))[:12],
+        }
+        if effective_domain:
+            entry["domain"] = effective_domain
+        items.append(entry)
+    items.sort(key=lambda x: x["rank"])
+    return updated, items
+
+
 def last30days_board(store=None):
-    """Read an operator-produced discovery snapshot; never run research in a request."""
+    """Read operator-produced discovery snapshot(s); never run research in a request."""
     import os
-    path=os.getenv("MAY_LAST30DAYS_SNAPSHOT","").strip()
     from . import research_service
-    data=research_service.snapshot(store) if store is not None else None
-    if data is None and not path and not os.getenv("MAY_LAST30DAYS_ENGINE"):return None
-    board={"id":"last30days","title":"综合趋势 · Last30days","items":[],"updated":0,"status":"unavailable"}
+
+    path = os.getenv("MAY_LAST30DAYS_SNAPSHOT", "").strip()
+    db_snapshots = research_service.snapshots(store) if store is not None else []
+    if not db_snapshots and not path and not os.getenv("MAY_LAST30DAYS_ENGINE"):
+        return None
+    board = {"id": "last30days", "title": "综合趋势 · Last30days", "items": [], "updated": 0, "status": "unavailable"}
     try:
-        if data is None:
-            if not path:return board
-            with open(path,"rb") as f:raw=f.read(1024*1024+1)
-            if len(raw)>1024*1024:return board
-            data=json.loads(raw)
-        if not isinstance(data,dict) or data.get("kind")!="discovery" or data.get("schema_version")!="1.1":return board
-        stamp=datetime.fromisoformat(data["generated_at"].replace("Z","+00:00"))
-        if stamp.tzinfo is None:return board
-        updated=int(stamp.timestamp())
-        if updated>time.time()+300:return board
-        board["updated"]=updated
-        if data.get("outcome")!="ok" or not isinstance(data.get("results"),list):return board
-        seen=set()
-        for topic in data["results"][:30]:
-            if not isinstance(topic,dict):continue
-            rank=topic.get("rank")
-            name=topic.get("name")
-            urls=topic.get("evidence_urls")
-            if type(rank) is not int or rank<1 or rank in seen or not isinstance(name,str) or not name.strip() or not isinstance(urls,list):continue
-            url=next((mio.safe_url(u) for u in urls if mio.safe_url(u)),"")
-            if not url:continue
-            summary=topic.get("why_spiking","")
-            if not isinstance(summary,str):summary=""
-            seen.add(rank)
-            board["items"].append({"id":hashlib.sha256(("last30days:"+name+":"+url).encode()).hexdigest(),"title":name[:300],"summary":summary[:3000],"sourceUrl":url,"source":"Last30days","publishedAt":"","category":"趋势","cover":"","rank":rank,"evidenceUrls":list(dict.fromkeys(mio.safe_url(u) for u in urls if mio.safe_url(u)))[:12]})
-        board["items"].sort(key=lambda x:x["rank"])
-        if board["items"]:board["status"]="stale" if time.time()-updated>86400 else "live"
-    except (OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError):pass
+        merged = []
+        domains = []
+        latest_updated = 0
+        seen_ids = set()
+        if db_snapshots:
+            for snap in db_snapshots:
+                updated, items = _parse_discovery_snapshot(snap["data"], snap["domain"])
+                if updated > latest_updated:
+                    latest_updated = updated
+                if snap["domain"] and snap["domain"] not in domains:
+                    domains.append(snap["domain"])
+                for x in items:
+                    if x["id"] in seen_ids:
+                        continue
+                    seen_ids.add(x["id"])
+                    merged.append(x)
+            # Re-rank deterministically only when merging multiple domain snapshots.
+            if len(db_snapshots) > 1:
+                merged.sort(key=lambda x: x["rank"])
+                for idx, x in enumerate(merged[:40], 1):
+                    x["rank"] = idx
+                merged = merged[:40]
+        elif path:
+            with open(path, "rb") as f:
+                raw = f.read(1024 * 1024 + 1)
+            if len(raw) > 1024 * 1024:
+                return board
+            latest_updated, merged = _parse_discovery_snapshot(json.loads(raw))
+        else:
+            return board
+        board["updated"] = latest_updated
+        if domains:
+            board["domains"] = domains
+        board["items"] = merged
+        if merged:
+            board["status"] = "stale" if time.time() - latest_updated > 86400 else "live"
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        pass
     return board
+
 
 def public_feed(store,uid,kind,page,row=None,refresh=False,nonblocking=False):
     if kind=="today":
