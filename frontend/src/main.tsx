@@ -225,6 +225,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const [edit,setEdit]=useState<{index:number;text:string}|null>(null);
  const [drawer,setDrawer]=useState(false);
  function moveDrawer(open:boolean){if(drawer===open)return;sharedMotion(()=>setDrawer(open),[{name:"may-brand",from:()=>motionNode(open?".may-brand-menu .product-brand":"#may-sidebar .sidehead .product-brand"),to:()=>motionNode(open?"#may-sidebar .sidehead .product-brand":".may-brand-menu .product-brand")}])}
+ function moveHub(open:boolean){if(settings===open)return;sharedMotion(()=>{if(open){setSettingsPage("home");setDrawer(false)}setSettings(open)},[{name:"may-hub",from:()=>motionNode(open?".hub-avatar":".settings-profile svg"),to:()=>motionNode(open?".settings-profile svg":".hub-avatar")}])}
  const [addOpen,setAddOpen]=useState(false);
  const [theme,setTheme]=useState<ThemeId>(readTheme),[themeOpen,setThemeOpen]=useState(false);
  useLayoutEffect(()=>{applyTheme(theme)},[theme]);
@@ -280,7 +281,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
    if(watchOpen&&!confirmations.length){setWatchOpen(false);return}
    if(confirmations.length){if(!confirming)void resolveConfirmation(confirmations[0],"cancel");return}
    if(themeOpen){setThemeOpen(false);return}
-   if(settings){if(settingsPage!=="home")setSettingsPage("home");else setSettings(false);return}
+   if(settings){if(settingsPage!=="home")setSettingsPage("home");else moveHub(false);return}
    if(rename){setRename(null);return}
    if(historyAction){setHistoryAction(null);return}
    if(sourceDetail){setSourceDetail(null);return}
@@ -292,7 +293,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
    if(drawer){moveDrawer(false);setShowArchived(false);return}
    if(showArchived)setShowArchived(false);
  });
- useEffect(()=>{const esc=(e:KeyboardEvent)=>{if(e.key!=="Escape")return;if(watchOpen||workspace||records||library||assetSearch)return;if(mio)return;if(rename)setRename(null);else if(historyAction)setHistoryAction(null);else if(sourceDetail)setSourceDetail(null);else if(preview)setPreview(null);else if(more!==null)setMore(null);else if(edit)setEdit(null);else if(settings){if(settingsPage!=="home")setSettingsPage("home");else setSettings(false)}else if(addOpen)setAddOpen(false);else if(drawer)moveDrawer(false)};window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc)},[rename,historyAction,sourceDetail,preview,more,edit,settings,settingsPage,addOpen,drawer,workspace,library,records,mio,assetSearch,watchOpen]);
+ useEffect(()=>{const esc=(e:KeyboardEvent)=>{if(e.key!=="Escape")return;if(watchOpen||workspace||records||library||assetSearch)return;if(mio)return;if(rename)setRename(null);else if(historyAction)setHistoryAction(null);else if(sourceDetail)setSourceDetail(null);else if(preview)setPreview(null);else if(more!==null)setMore(null);else if(edit)setEdit(null);else if(settings){if(settingsPage!=="home")setSettingsPage("home");else moveHub(false)}else if(addOpen)setAddOpen(false);else if(drawer)moveDrawer(false)};window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc)},[rename,historyAction,sourceDetail,preview,more,edit,settings,settingsPage,addOpen,drawer,workspace,library,records,mio,assetSearch,watchOpen]);
  const currentModel=config;
  async function uploadFiles(files:FileList|null){
   if(!files||busy||uploading||!currentModel?.vision)return;
@@ -598,7 +599,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   setEdit(null);generate(t.id,history,t);
  }
  async function copy(value:string){try{await navigator.clipboard.writeText(value);setNotice("已复制");window.setTimeout(()=>setNotice(n=>n==="已复制"?"":n),1800)}catch{setNotice("复制失败，请手动选择文本")}}
- const hubButton=<HubAvatar label={singleUser?"May":user.username} unread={watchUnread+confirmations.length} onClick={()=>{setSettingsPage("home");setSettings(true);setDrawer(false)}}/>;
+ const hubButton=<HubAvatar label={singleUser?"May":user.username} unread={watchUnread+confirmations.length} onClick={()=>moveHub(true)}/>;
  return <div className="app">
   {noteSheet&&<NoteSheet owner={user.id} api={api} request={noteSheet} close={message=>{setNoteSheet(null);if(message){setNotice(message);setRecordChange(n=>n+1)}}} openNote={(id,title)=>{setNoteSheet(null);void openHit({kind:"record",id,title,excerpt:""}).catch(()=>setNotice("读取笔记失败"))}}/>}
   {drawer&&<button className="scrim" aria-label="关闭历史" onClick={()=>moveDrawer(false)}/>}
@@ -639,7 +640,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   {mioVisited&&<div hidden={!mio}><Mio changeVersion={mioChange} focusVersion={mioFocusChange} visible={mio} close={()=>setMio(false)} api={api} nav={<PrimaryNav active="mio" onChange={navigate}/>} hub={hubButton} disabled={!model||uploading||listening||jobs.current.size>=2} ask={(body,item)=>askFromModule(item.key?"请分析这条 MIO 资讯的要点与价值，并区分事实和推断："+item.title:body,"MIO",item.key?{kind:"article",id:item.key,title:item.title}:undefined)} save={saveArticle} openSaved={seed=>{setMio(false);setRecords({seed,fromMio:true,existing:true})}}/></div>}
   {records&&<Records privateNotes={privateNotes} api={api} threads={threads} summaryReady={model&&!anyBusy&&syncStatus==="已同步"&&latest.current===saved.current} openConversation={openConversation} seed={records.seed} existing={records.existing} initialTab={memoTab} onTab={setMemoTab} operation={records.operation} onSaved={()=>{dismissShared(records.operation);setRecordChange(n=>n+1);if(records.returnAfterSave||records.fromMio){setRecords(null);if(records.fromMio)setMio(true);else setNotice("已保存到 Memo")}}} close={()=>{dismissShared(records.operation);setRecords(null);if(records.fromMio)setMio(true)}} ask={(body,record)=>askFromModule(record?.id?"帮我分析这条 Memo 记录："+record.title:"帮我分析这条 Memo 记录：\n"+body,"Memo",record?.id?{kind:"record",id:record.id,title:record.title}:undefined)} nav={<PrimaryNav active="records" onChange={navigate}/>} hub={hubButton} useInChat={body=>{setInput(p=>p+(p?"\n\n":"")+body);setRecords(null);requestAnimationFrame(()=>textarea.current?.focus())}}/>}
   {library&&<Library key={library+":"+assetTarget} kind={library} initialId={assetTarget} api={api} threads={threads} close={()=>setLibrary(null)} vision={config.vision} disabled={busy||uploading||listening} openThread={id=>{if(uploading||listening)return;setActive(id);setLibrary(null);setNotice("")}} addFile={f=>{if(files.length>=4&&!files.some(x=>x.id===f.id)){setNotice("每条消息最多 4 个文件");setLibrary(null);return}setFiles(prev=>prev.some(x=>x.id===f.id)?prev:[...prev,f]);setLibrary(null)}} addImage={id=>{if(attachments.length>=4&&!attachments.includes(id)){setNotice("每条消息最多 4 张图片");setLibrary(null);return}setAttachments(prev=>prev.includes(id)?prev:[...prev,id]);setLibrary(null)}}/>}
-  {settings&&<section className="settings-screen" aria-label="设置"><header><button className="icon" aria-label="返回" onClick={()=>settingsPage==="home"?setSettings(false):setSettingsPage("home")}><ArrowLeft size={23}/></button><b>{({home:"管理中心",reply:"回复方式",memory:"个性化与记忆",mcp:"外部 Agent（MCP）",account:"账号",data:"数据管理"})[settingsPage]}</b><span className="settings-header-spacer"/></header><div className="settings-content">
+  {settings&&<section className="settings-screen" aria-label="设置"><header><button className="icon" aria-label="返回" onClick={()=>settingsPage==="home"?moveHub(false):setSettingsPage("home")}><ArrowLeft size={23}/></button><b>{({home:"管理中心",reply:"回复方式",memory:"个性化与记忆",mcp:"外部 Agent（MCP）",account:"账号",data:"数据管理"})[settingsPage]}</b><span className="settings-header-spacer"/></header><div className="settings-content">
   {settingsPage==="home"?<><div className="settings-profile"><MayMark size={37}/><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p></div></div>
   <p className="settings-group-label">Agent 与连接</p>
   <button className="settings-link" onClick={()=>{setSettings(false);setWatchOpen(true)}}><div><b>持续关注</b><small>公开主题监测与时间提醒</small></div><span className="hub-link-tail">{watchUnread>0&&<span className="hub-badge">{watchUnread}</span>}<ChevronRight size={19}/></span></button>
