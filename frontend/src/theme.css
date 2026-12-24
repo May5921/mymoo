@@ -249,3 +249,18 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 .mio-post-actions button:hover,.mio-post-actions button:active{color:var(--accent)}
 .mio-post-actions button:disabled{opacity:.45}
 
+/* Unified global management avatar across Memo, May, and MIO headers. */
+.hub-avatar{position:relative;flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;padding:0;margin-left:4px;background:var(--accent-container);color:var(--on-accent-container);font-size:13px;font-weight:650;line-height:1;transition:background-color .16s}
+.hub-avatar:hover,.hub-avatar:active{background:var(--accent-container-hover)}
+.hub-avatar i{position:absolute;right:0;top:0;width:8px;height:8px;border-radius:50%;background:var(--accent);border:1.5px solid var(--bg,#fff)}
+.memo-header-hub{flex:none;display:flex;align-items:center;margin-left:auto;transition:opacity .16s ease}
+.memo-header-morph.is-open .memo-header-hub{opacity:0;pointer-events:none}
+.memo-home-header .memo-morph-search:not(.is-open){margin-left:0}
+.mio-screen .mio-home-hub{display:flex;flex:none;align-items:center;opacity:1;transition:opacity .16s ease}
+.mio-screen .mio-header-morph:not(.is-open){padding-right:84px}
+.mio-screen .mio-header-morph:not(.is-open) .mio-morph-search{right:42px}
+.mio-screen .mio-header-morph.is-open .mio-home-hub{opacity:0;pointer-events:none}
+.hub-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:600;margin-right:6px}
+.hub-link-tail{margin-left:auto;display:flex;align-items:center;gap:4px}
+
+

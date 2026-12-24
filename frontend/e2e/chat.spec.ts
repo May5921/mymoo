@@ -233,6 +233,7 @@ test("theme selection persists and applies across May Memo and MIO",async({page}
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.route("**/api/records",r=>r.fulfill({json:{items:[]}}));
  await page.route("**/api/mio/**",r=>r.fulfill({json:{items:[],boards:[],total:0,brief:"",revision:0,votes:{}}}));
+ await page.getByRole("button",{name:"管理中心",exact:true}).click();
  const root=page.locator("html"),entry=page.getByRole("button",{name:"主题颜色",exact:true});
  await expect(root).toHaveAttribute("data-may-theme","mono");
  const show=async()=>{
@@ -314,7 +315,8 @@ test("watch inbox displays reminders and possible evidence separately",async({pa
  await page.route("**/api/watch",r=>r.fulfill({json:data()}));
  await page.route("**/api/watch/status",r=>r.fulfill({json:{unread}}));
  await page.route("**/api/watch/change",r=>{if(r.request().postDataJSON().action==="read_all"){unread=0;events.forEach(x=>x.read=true)}return r.fulfill({json:data()})});
- await page.getByRole("button",{name:"持续关注",exact:true}).click();
+ await page.getByRole("button",{name:"管理中心",exact:true}).click();
+ await page.getByRole("button",{name:/持续关注/}).click();
  const screen=page.getByRole("region",{name:"持续关注"});
  await expect(screen.getByText("提交报告 · 时间提醒")).toBeVisible();
  await expect(screen.getByText("版本发布 · 可能满足条件")).toBeVisible();

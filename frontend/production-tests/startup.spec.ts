@@ -163,8 +163,8 @@ test("all primary pages and personal space subpages render",async({page},testInf
  const menu=page.getByRole("button",{name:"历史对话",exact:true});const sidebar=async()=>{if(await menu.isVisible())await menu.click()};
  await sidebar();await shot("audit-sidebar");await page.getByRole("button",{name:"搜索个人空间",exact:true}).click();await shot("audit-global-search");await page.getByRole("region",{name:"搜索个人空间"}).getByRole("button",{name:"返回",exact:true}).click();
  for(const label of ["文件","图片","作品"]){await sidebar();await page.getByRole("region",{name:"个人空间"}).getByRole("button",{name:label,exact:true}).click();const region=page.getByRole("region",{name:label,exact:true});await expect(region).toBeVisible();await shot("audit-"+label);if(label==="作品"){await region.getByRole("button",{name:"新建文档"}).click();await shot("audit-editor");page.once("dialog",d=>d.accept());await region.getByRole("button",{name:"返回",exact:true}).click()}await region.getByRole("button",{name:label==="作品"?"返回":"返回对话",exact:true}).click()}
- await sidebar();await page.getByRole("button",{name:"设置",exact:true}).click();const settings=page.getByRole("region",{name:"设置"});await shot("audit-settings");
- for(const label of ["回复方式","个性化与记忆","数据管理"]){await settings.getByRole("button",{name:new RegExp(label)}).click();await shot("audit-"+label);await settings.getByRole("button",{name:"返回",exact:true}).click()}
+ await page.getByRole("button",{name:"管理中心",exact:true}).click();const settings=page.getByRole("region",{name:"设置"});await shot("audit-settings");
+ for(const label of ["回复方式","长期记忆","数据管理"]){await settings.getByRole("button",{name:new RegExp(label)}).click();await shot("audit-"+label);await settings.getByRole("button",{name:"返回",exact:true}).click()}
  expect(errors).toEqual([]);
 });
 

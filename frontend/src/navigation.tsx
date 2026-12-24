@@ -8,3 +8,8 @@ const items=[{id:"records",label:"Memo"},{id:"chat",label:"May"},{id:"mio",label
 export function PrimaryNav({active,onChange}:{active:Destination;onChange:(id:Destination)=>void}){
  return <nav className="primary-nav" aria-label="主导航">{items.map(({id,label})=><button key={id} type="button" aria-current={active===id?"page":undefined} aria-label={label} title={label} className={active===id?"current":""} onClick={e=>{if(active===id)return;const source=e.currentTarget.closest("nav")?.querySelector<HTMLElement>(".current .primary-nav-indicator");sharedMotion(()=>onChange(id),[{name:"may-nav",from:()=>source,to:()=>motionNode(`.primary-nav button[aria-label="${label}"][aria-current="page"] .primary-nav-indicator`)}])}}><span className="primary-nav-indicator" aria-hidden="true"/><span className="primary-nav-icon" aria-hidden="true">{id==="records"?<MemoMark size={29}/>:id==="chat"?<MayMark size={29}/>:<MioMark size={25}/>}</span></button>)}</nav>
 }
+export function HubAvatar({label,unread=0,onClick}:{label:string;unread?:number;onClick:()=>void}){
+ const ch=(label.trim()[0]||"M").toUpperCase();
+ return <button type="button" className="hub-avatar" aria-label="管理中心" title="管理中心" onClick={onClick}><span aria-hidden="true">{ch}</span>{unread>0&&<i aria-label={unread+"条未读"}/>}</button>
+}
+
