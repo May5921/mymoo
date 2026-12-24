@@ -426,7 +426,8 @@ test("Memo and MIO expose contextual tools inline without drawers or extra tabs"
  await page.route("**/api/records**",r=>r.fulfill({json:{items:[]}}));
  await page.route("**/api/mio/**",r=>r.fulfill({json:{items:[],boards:[],total:0,brief:"",votes:{}}}));
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();
- for(const name of ["日记","笔记","计划","回顾"])await expect(page.getByRole("button",{name,exact:true})).toBeVisible();
+ for(const name of ["日记","笔记","计划"])await expect(page.getByRole("button",{name,exact:true})).toBeVisible();
+ await expect(page.locator(".memo-tabs button")).toHaveCount(3);
  const memo=page.getByRole("region",{name:"Memo",exact:true});
  await page.getByRole("button",{name:"笔记",exact:true}).click();
  await expect(memo.getByRole("button",{name:"导入笔记",exact:true})).toBeVisible();
@@ -441,7 +442,6 @@ test("Memo and MIO expose contextual tools inline without drawers or extra tabs"
  await expect(page.getByRole("button",{name:"观察",exact:true})).toHaveAttribute("aria-pressed","true");
  await expect(page.getByRole("button",{name:"推荐",exact:true})).toHaveCount(0);
  const mio=page.getByRole("region",{name:"MIO",exact:true});
- await expect(mio.getByRole("button",{name:"我的阅读",exact:true})).toBeVisible();
  await expect(mio.getByRole("button",{name:"定制兴趣",exact:true})).toBeVisible();
  await expect(mio.getByRole("button",{name:"刷新信息流",exact:true})).toBeVisible();
  await expect(page.locator(".module-drawer")).toHaveCount(0);

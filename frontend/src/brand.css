@@ -181,10 +181,9 @@
 .primary-nav button{position:relative}
 .primary-nav-icon{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
 .memo-tabs,.mio-tabs{position:relative;gap:0;--tab-count:3;--tab-index:0}
-.memo-tabs{--tab-count:4}
+.memo-tabs{--tab-count:3}
 .memo-tabs.memo-tab-note{--tab-index:1}
 .memo-tabs.memo-tab-plan{--tab-index:2}
-.memo-tabs.memo-tab-review{--tab-index:3}
 /* Diary: one continuous timeline, date then brief summary; tap for detail. */
 .memo-diary-timeline{position:relative;padding:6px 4px 10px 28px}
 .memo-diary-timeline:before{content:"";position:absolute;left:9px;top:0;bottom:0;width:2px;background:var(--line,#e3e8eb)}
