@@ -14,11 +14,13 @@ def metadata_table(c):
     c.execute("CREATE TABLE IF NOT EXISTS record_versions(uid TEXT NOT NULL,id TEXT NOT NULL,rev INTEGER NOT NULL,body TEXT NOT NULL,updated INTEGER NOT NULL,PRIMARY KEY(uid,id,rev))")
     c.execute("CREATE INDEX IF NOT EXISTS record_versions_recent ON record_versions(uid,updated DESC)")
     c.execute("CREATE TABLE IF NOT EXISTS record_metadata(uid TEXT NOT NULL,id TEXT NOT NULL,pinned INTEGER NOT NULL DEFAULT 0,tags TEXT NOT NULL DEFAULT '[]',PRIMARY KEY(uid,id))")
+    c.execute("CREATE TABLE IF NOT EXISTS record_authors(uid TEXT NOT NULL,id TEXT NOT NULL,author TEXT NOT NULL,PRIMARY KEY(uid,id))")
 def metadata(c,uid):
     import json
     metadata_table(c)
     out={mid:{"pinned":bool(pin),"tags":json.loads(tags)} for mid,pin,tags in c.execute("SELECT id,pinned,tags FROM record_metadata WHERE uid=?",(uid,))}
     for mid,rule in c.execute("SELECT id,rule FROM record_repeat WHERE uid=?",(uid,)):out.setdefault(mid,{})["repeat"]=rule
+    for mid,author in c.execute("SELECT id,author FROM record_authors WHERE uid=?",(uid,)):out.setdefault(mid,{})["author"]=author
     return out
 def enrich(c,uid,result):
     return {**result,**metadata(c,uid).get(result["id"],{})}
@@ -167,7 +169,7 @@ def delete(store,uid,p):
     with store.db() as c:
         if not c.execute("DELETE FROM personal_records WHERE uid=? AND id=? AND rev=?",(uid,mid,rev)).rowcount:raise Conflict("记录已更改或不存在")
         metadata_table(c);c.execute("DELETE FROM record_metadata WHERE uid=? AND id=?",(uid,mid))
-        for table in ("record_repeat","record_versions","record_completions"):c.execute("DELETE FROM "+table+" WHERE uid=? AND id=?",(uid,mid))
+        for table in ("record_repeat","record_versions","record_completions","record_authors"):c.execute("DELETE FROM "+table+" WHERE uid=? AND id=?",(uid,mid))
 
 def get(store,uid,mid):
     with store.db() as c:

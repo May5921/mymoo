@@ -94,6 +94,7 @@ python3 scripts/check_deployment.py --port 8765
 - [MIO_DEPLOY.md](MIO_DEPLOY.md) / [MIO_SOURCES_DEPLOY.md](MIO_SOURCES_DEPLOY.md) — MIO 信息源、市场归档与 Tavily 配置
 - [docs/mio-last30days.md](docs/mio-last30days.md) — Last30days 共享研究快照集成
 - [PRIVATE_NOTES.md](PRIVATE_NOTES.md) — 本机加密私密便签说明
+- [docs/mcp.md](docs/mcp.md) — Memo MCP 接口（连接 Muse 等外部 Agent 写日记）
 - [design/BRAND.md](design/BRAND.md) — 品牌资产、导航规范与设计约束
 - [CHANGELOG.md](CHANGELOG.md) — 完整历史版本记录
 - [CONTRIBUTING.md](CONTRIBUTING.md) / [SECURITY.md](SECURITY.md) — 贡献指南与安全策略

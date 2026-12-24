@@ -1,10 +1,33 @@
 dialog.may-notes{width:min(420px,94vw);margin:auto;padding:20px;max-height:88dvh;overflow:auto;border:1px solid var(--line);border-radius:22px;background:var(--surface,#fff);color:var(--text,#202124)}
 .may-notes::backdrop{background:#0006}
 .may-notes fieldset{padding:0;margin:0;border:0;min-width:0}
-.may-notes .mn-top{display:flex;align-items:center;justify-content:space-between}
+.may-notes .mn-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.may-notes .mn-top-actions{display:flex;align-items:center;gap:4px}
+.may-notes .mn-hint{font-size:12px;color:var(--muted,#666)}
 .may-notes p,.may-notes label{display:block;font-size:14px;line-height:1.6;margin:10px 0}
 .may-notes input,.may-notes textarea{margin:6px 0;width:100%;background:transparent;color:inherit;border:1px solid var(--line);padding:11px;font-size:16px;border-radius:12px}
 .may-notes button{min-height:44px;background:none;color:inherit;border:none;padding:6px;overflow-wrap:anywhere}
+.may-notes .mn-item-row{display:flex;align-items:center;border-bottom:1px solid var(--line);gap:4px}
+.may-notes .mn-item-row .mn-item{flex:1;min-width:0;border-bottom:0}
+.may-notes .mn-copy{flex:none;font-size:13px;color:var(--accent,#202124);padding:6px 10px}
 .may-notes .mn-item{width:100%;text-align:left;border-bottom:1px solid var(--line)}
 .may-notes .mn-primary{display:block;width:100%;border-radius:22px;background:var(--accent);color:var(--on-accent,#fff);margin:10px 0}
 .may-notes [role=alert]{color:#cf5545}
+.memo-author-badge{display:inline-block;margin-left:8px;padding:1px 7px;font-size:11px;line-height:1.5;border-radius:999px;background:var(--accent-container,#e9e9e9);color:var(--on-accent-container,#202124);vertical-align:middle;font-weight:500}
+.composer-vault-hint{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted,#5f6368);padding:4px 10px;margin:0 0 6px;border-radius:999px;background:var(--accent-container,#f1f3f4)}
+.composer-vault-hint.private{color:#202124;font-weight:500}
+.mcp-settings h3{margin:0 0 8px}
+.mcp-settings code{font-size:12px;background:#f2f3f5;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.mcp-create{display:flex;gap:8px;margin:14px 0}
+.mcp-create input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;background:transparent;color:inherit}
+.mcp-create .auth-submit{display:inline-flex;align-items:center;gap:4px;padding:0 14px;border-radius:8px;white-space:nowrap}
+.mcp-secret{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;display:grid;gap:8px}
+.mcp-code{display:block;padding:8px;word-break:break-all;user-select:all}
+.mcp-actions{display:flex;gap:12px}
+.mcp-actions .text-link{display:inline-flex;align-items:center;gap:4px;font-size:13px}
+.mcp-snippet{margin:0;padding:10px;font-size:12px;background:#f5f6f7;border-radius:8px;overflow:auto;user-select:all}
+.mcp-list{margin-top:16px}
+.mcp-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.mcp-row>div{min-width:0;display:grid;gap:4px}
+.mcp-row small{font-size:12px;overflow-wrap:anywhere}
+

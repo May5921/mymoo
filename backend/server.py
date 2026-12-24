@@ -2,7 +2,7 @@
 import hmac, json, os, threading, mimetypes, logging, time, gzip, re
 from http.cookies import SimpleCookie, CookieError
 from .storage import Store, Conflict
-from . import mio_delivery, images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets, memo_assistant, tools, asset_search, review, system_tools, confirmations, agent_runtime, watch, generation, checkpoints
+from . import mio_delivery, images as im, memory, context, planner, ui, documents, artifacts, research, analytics, exports, imagegen, sandbox, records, mio, assets, memo_assistant, tools, asset_search, review, system_tools, confirmations, agent_runtime, watch, generation, checkpoints, mcp
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, quote
@@ -82,10 +82,14 @@ class Handler(BaseHTTPRequestHandler):
         path=urlsplit(self.path).path
         if path=="/api/auth":
             return self.json(200,{"user":self.user(),"registration":bool(INVITE or OPEN_REGISTRATION) and not SINGLE_USER,"inviteRequired":not OPEN_REGISTRATION,"singleUser":SINGLE_USER})
+        if path=="/api/mcp":
+            return self.json(405,{"error":"Use POST with Authorization: Bearer <mcp-token>"})
         if path.startswith("/api/"):
             user=self.user()
             if not user:return self.json(401,{"error":"请先登录"})
             if not self.account_matches(user):return self.json(409,{"error":"登录账号已切换，请重新打开页面"})
+            if path=="/api/mcp/tokens":
+                return self.json(200,{"items":mcp.list_tokens(STORE,user["id"])})
             if path=="/api/config":
                 return self.json(200,{"available":bool(DEFAULT_MODEL and (DEFAULT_MODEL.get("key") or DEFAULT_MODEL.get("allow_no_key"))),"vision":bool(DEFAULT_MODEL and DEFAULT_MODEL.get("vision") is True),"search":bool(search_ready() or research.search.TAVILY_KEY)})
             if path=="/api/sandbox":
@@ -154,6 +158,18 @@ class Handler(BaseHTTPRequestHandler):
         hashed=file.parent==ROOT.resolve()/"assets" and bool(re.search(r"-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$",file.name))
         self.send_data(200,file.read_bytes(),mime,cache="public, max-age=31536000, immutable" if hashed else "no-store")
     def do_POST(self):
+        if urlsplit(self.path).path=="/api/mcp":
+            auth=mcp.authenticate(STORE,self.headers.get("Authorization",""))
+            if not auth:
+                return self.json(401,{"jsonrpc":"2.0","id":None,"error":{"code":-32001,"message":"Invalid or missing MCP bearer token"}})
+            try:
+                body=self.payload(512*1024)
+            except (ValueError,TypeError):
+                return self.json(400,{"jsonrpc":"2.0","id":None,"error":{"code":-32700,"message":"Invalid JSON payload"}})
+            status,reply=mcp.handle_rpc(STORE,auth[0],auth[1],body)
+            if reply is None:
+                return self.send_data(status,b"","application/json; charset=utf-8")
+            return self.json(status,reply)
         if self.headers.get("X-May-Request")!="1" or not self.headers.get("Content-Type","").startswith("application/json"):
             return self.json(403,{"error":"无效请求来源"})
         path=self.path
@@ -189,6 +205,14 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/api/logout":
             STORE.revoke(self.token())
             return self.json(200,{"ok":True},self.cookie(""))
+        if path=="/api/mcp/tokens":
+            try:
+                p=self.payload(2048)
+                action=p.get("action")
+                if action=="create":return self.json(200,mcp.create_token(STORE,user["id"],p.get("label")))
+                if action=="revoke":return self.json(200,mcp.revoke_token(STORE,user["id"],p.get("id")))
+                raise ValueError("无效操作")
+            except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path=="/api/memory/compact":
             if not SLOTS.acquire(blocking=False):return self.json(429,{"error":"并发已满，请稍后再试"})
             try:return self.json(200,memory.propose_compaction(STORE,user["id"],DEFAULT_MODEL,lambda:STORE.charge(user["id"],DAILY_LIMIT)))

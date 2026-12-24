@@ -6,8 +6,8 @@ const privateTopic=/私密便签|密钥|密码|口令|账号|账户|api\s*key|�
 const saving=/帮我记|记下|记住|保存|存到|存入|存一下|替换|更新|修改|换成|新的/;
 const looking=/找|查|给我|哪|什么|多少|之前|以前|上次|列出|复制|看看|显示|打开|获取|拿到/;
 export function service(text:string){
- const brand=text.match(/deepseek|tavily|openai|github|google|gemini|anthropic|claude|阿里云|腾讯云|硅基流动|华为云|gmail|serper/i);
- return brand?.[0]||(/tvly-/i.test(text)?"Tavily":"");
+ const brand=text.match(/deepseek|tavily|openai|github|google|gemini|anthropic|claude|openrouter|groq|moonshot|kimi|zhipu|智谱|qwen|通义|nvidia|huggingface|cloudflare|vercel|supabase|stripe|notion|linear|discord|telegram|aws|azure|cursor|apple|steam|阿里云|腾讯云|硅基流动|华为云|gmail|serper/i);
+ return brand?.[0]||(/tvly-/i.test(text)?"Tavily":/gh[pousr]_|github_pat_/i.test(text)?"GitHub":/AIza/i.test(text)?"Google":/AKIA/i.test(text)?"AWS":"");
 }
 export function noteRequest(input:string):RequestNote|null{
  const t=input.trim(),name=service(t);
@@ -55,3 +55,17 @@ export async function persist(owner:string,v:Vault,items:PrivateNote[]):Promise<
  if(navigator.locks)await navigator.locks.request(owner,commit);else commit();
  return {...v,items,raw};
 }
+const VAULT_TTL_MS=300000;
+let cachedVault:{owner:string;vault:Vault;expires:number}|null=null;
+export function getCachedVault(owner:string,raw:string|null):Vault|null{
+ if(!cachedVault||cachedVault.owner!==owner)return null;
+ if(Date.now()>=cachedVault.expires||cachedVault.vault.raw!==raw){cachedVault=null;return null}
+ return cachedVault.vault;
+}
+export function setCachedVault(owner:string,vault:Vault){
+ cachedVault={owner,vault,expires:Date.now()+VAULT_TTL_MS};
+}
+export function lockVault(owner?:string){
+ if(!owner||cachedVault?.owner===owner)cachedVault=null;
+}
+
