@@ -10,11 +10,11 @@
 .primary-nav button.current{color:var(--on-accent-container)}
 .primary-nav button.current .primary-nav-indicator{background:var(--accent-container)}
 .primary-nav button.current:active .primary-nav-indicator{background:var(--accent-container-pressed)}
-.plan-view-switch button.current,.record-calendar button.selected{background:var(--accent-container);color:var(--on-accent-container)}
+
 .records-screen .memo-fab{background:var(--accent-container);color:var(--on-accent-container)}
 .records-screen .memo-fab:hover:not(:disabled){background:var(--accent-container-hover)}
 .records-screen .memo-fab:active:not(:disabled){background:var(--accent-container-pressed)}
-.records-screen .memo-fab-menu button:hover{background:var(--accent-container)}
+
 .mio-feedback button.liked svg{fill:var(--accent-container-hover)}
 .records-screen .note-paper .workspace-title,.mio-rank-number.top{color:#202124}
 .records-screen .note-paper .record-body::selection,.records-screen .note-paper .workspace-title::selection{background:var(--accent-container);color:var(--on-accent-container)}
@@ -32,9 +32,9 @@
 .theme-swatch>span{display:grid;place-items:center;width:28px;height:28px;max-width:80%;aspect-ratio:1;border-radius:50%;color:white}
 .theme-option:focus-visible{outline-offset:1px}
 @keyframes themeSheetIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-.send,.auth-submit,.gen-submit,.confirmation-accept,.record-check,.record-calendar button,.plan-view-switch button,.gen-option,.tool.on,.active-tool,.primary-nav button.current,.library-filters button.current{transition:background-color .2s,color .2s,border-color .2s}
+.send,.auth-submit,.gen-submit,.confirmation-accept,.record-check,.gen-option,.tool.on,.active-tool,.primary-nav button.current,.library-filters button.current{transition:background-color .2s,color .2s,border-color .2s}
 .memo-tabs:after,.mio-tabs:after{transition:transform .26s cubic-bezier(.2,0,0,1),background-color .2s}
-@media(prefers-reduced-motion:reduce){.theme-sheet{animation:none}.send,.auth-submit,.gen-submit,.confirmation-accept,.record-check,.record-calendar button,.plan-view-switch button,.gen-option,.tool.on,.active-tool,.primary-nav button.current,.library-filters button.current,.memo-tabs:after,.mio-tabs:after{transition:none}}
+@media(prefers-reduced-motion:reduce){.theme-sheet{animation:none}.send,.auth-submit,.gen-submit,.confirmation-accept,.record-check,.gen-option,.tool.on,.active-tool,.primary-nav button.current,.library-filters button.current,.memo-tabs:after,.mio-tabs:after{transition:none}}
 
 /* Native Android tap highlight is not an application selection state. */
 button,a,[role="button"],summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}

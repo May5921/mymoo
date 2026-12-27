@@ -151,6 +151,8 @@ class Store:
             initialize(c)
             from .mcp import tables as initialize_mcp
             initialize_mcp(c)
+            from .taskflows import initialize as initialize_tasks
+            initialize_tasks(c)
     @contextmanager
     def db(self):
         c=sqlite3.connect(self.path,timeout=15)
@@ -321,7 +323,9 @@ class Store:
                             blob,
                         ),
                     )
+            from .taskflows import discard_thread
             for old_id in set(existing) - keep:
+                discard_thread(c,uid,old_id)
                 c.execute("DELETE FROM threads WHERE uid=? AND id=?", (uid, old_id))
                 c.execute("DELETE FROM review_summaries WHERE uid=? AND thread_id=?", (uid, old_id))
             c.execute("UPDATE thread_meta SET rev=rev+1 WHERE uid=?", (uid,))
@@ -393,7 +397,9 @@ class Store:
                 return {"revision": current_meta, "threadRevs": {}}
             updated_revs = {}
             min_pos = min((m[2] for m in existing.values()), default=0)
+            from .taskflows import discard_thread
             for tid in delete_ids:
+                discard_thread(c,uid,tid)
                 c.execute("DELETE FROM threads WHERE uid=? AND id=?", (uid, tid))
                 c.execute("DELETE FROM review_summaries WHERE uid=? AND thread_id=?", (uid, tid))
             for t, blob in validated:

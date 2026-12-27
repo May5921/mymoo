@@ -3,17 +3,17 @@ import json,re
 from . import confirmations, memo_assistant, system_tools, search, planner
 
 class AgentRuntime:
-    def __init__(self,store,uid,zone,row,charge,known,*,allow_mutations=True,allow_focus=False,allow_memory=True,web_question=None,thread_id=None,message_id=None):
+    def __init__(self,store,uid,zone,row,charge,known,*,allow_mutations=True,allow_focus=False,allow_memory=True,web_question=None,thread_id=None,message_id=None,task=None):
         self.store=store;self.uid=uid;self.zone=zone;self.row=row;self.charge=charge
         self.known=known;self.observed={};self.seen=set()
         self.allow_mutations=allow_mutations;self.allow_focus=allow_focus and allow_mutations
-        self.thread_id=thread_id;self.message_id=message_id
+        self.thread_id=thread_id;self.message_id=message_id;self.task=task
         self.allow_memory=allow_memory
         self.web_question=web_question;self.web_used=False;self.focus_used=False
 
     def _propose(self,kind,payload):
         if not self.allow_mutations:raise ValueError("本轮禁止写入")
-        return confirmations.propose(self.store,self.uid,kind,payload,self.known,self.observed,thread_id=self.thread_id,message_id=self.message_id)
+        return confirmations.propose(self.store,self.uid,kind,payload,self.known,self.observed,thread_id=self.thread_id,message_id=self.message_id,task=self.task)
 
     def record(self,item):
         return self._propose("record",item)
@@ -26,6 +26,18 @@ class AgentRuntime:
 
     def invoke(self,call):
         call=system_tools.validate(call)
+        step=None
+        if self.task and call["name"] not in system_tools.WRITE:
+            step=self.task.begin_step(call["name"],automatic=call["name"] in system_tools.AUTO)
+        try:
+            outcome=self._invoke(call)
+        except Exception:
+            if step:self.task.finish_step(step,"failed")
+            raise
+        if step:self.task.finish_step(step,"completed",outcome[2])
+        return outcome
+
+    def _invoke(self,call):
         name=call["name"];args=call["args"]
         if name=="memory.read" and not self.allow_memory:raise ValueError("本轮记忆已关闭")
         if name=="web.search":

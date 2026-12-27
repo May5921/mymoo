@@ -123,8 +123,7 @@ def execute(store,uid,call,zone,row,charge,known,*,allow_write=False,allow_focus
             data={"title":item["title"],"vote":a["vote"]}
             event={"target":"mio","label":{"like":"已标记喜欢","hide":"已减少此类资讯","clear":"已取消反馈"}[a["vote"]]+" · "+item["title"][:80]}
         else:
-            body="\n\n".join(x for x in ((item.get("readerBody") if item.get("readerMode")=="may_research" else item.get("summary")),"\n".join(item.get("evidenceUrls") or []),"来源："+item.get("source",""),"发布时间："+item.get("publishedAt",""),item["sourceUrl"]) if x)
-            saved,created=records.save(store,uid,{"kind":"note","title":item["title"][:160],"body":body,"origin":"导入","operation":"mio:"+a["key"]},with_created=True)
+            saved,created=mio.save_to_memo(store,uid,a["key"])
             data={"id":saved["id"],"title":saved["title"],"created":created}
             event={"target":"record","id":saved["id"],"label":("已保存到 Memo" if created else "已在 Memo 中")+" · "+saved["title"][:80]}
     elif n=="assets.search":data=asset_search.search(store,uid,a["query"])

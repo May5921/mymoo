@@ -325,3 +325,16 @@ def get_article(store,uid,mid):
         mio_library.tables(c);mio_library.prune(c,uid,int(time.time()*1000))
         saved=c.execute("SELECT body FROM mio_shelf WHERE uid=? AND id=?",(uid,mid)).fetchone()
         return json.loads(saved[0]) if saved else None
+
+
+def save_to_memo(store,uid,key):
+    """One durable save operation for both an explicit MIO click and May's approved tool."""
+    import re
+    from . import records
+    if not isinstance(key,str) or not re.fullmatch(r"[a-f0-9]{64}",key):raise ValueError("无效资讯编号")
+    item=get_article(store,uid,key)
+    if not item:raise ValueError("资讯不存在，请刷新信息流")
+    content=item.get("readerBody") if item.get("readerMode")=="may_research" else item.get("summary")
+    parts=[content,"\n".join(item.get("evidenceUrls") or []),"来源："+item["source"] if item.get("source") else "","发布时间："+item["publishedAt"] if item.get("publishedAt") else "",item.get("sourceUrl")]
+    body="\n\n".join(x for x in parts if x) or item["title"]
+    return records.save(store,uid,{"kind":"note","title":item["title"][:160],"body":body,"origin":"导入","operation":"mio:"+key},with_created=True)
