@@ -147,6 +147,22 @@ class PersonalAgentCoreTests(unittest.TestCase):
         self.assertEqual(memory.distill_candidates(self.store, self.uid, {"model": "m"}, lambda: True, stream_fn=fake_stream, now=200000), [])
         self.assertEqual(len(calls), 1)
 
+    def test_user_context_brief_is_zero_cost_and_unifies_modules(self):
+        import json
+        records.save(self.store, self.uid, {"kind": "task", "title": "先做这个", "body": "", "date": "2026-12-27", "done": False})
+        records.save(self.store, self.uid, {"kind": "task", "title": "后做那个", "body": "", "date": "2026-12-30", "done": False})
+        records.save(self.store, self.uid, {"kind": "task", "title": "已完成的", "body": "", "date": "2026-12-26", "done": True})
+        d = records.save(self.store, self.uid, {"kind": "diary", "title": "Muse 晚间总结", "body": "内容", "date": "2026-12-27", "origin": "手动"})
+        with self.store.db() as c:
+            c.execute("INSERT OR REPLACE INTO record_authors(uid,id,author) VALUES(?,?,?)", (self.uid, d["id"], "Muse"))
+            c.execute("CREATE TABLE IF NOT EXISTS mio_public_boards(id TEXT PRIMARY KEY,body TEXT NOT NULL,updated INTEGER NOT NULL)")
+            c.execute("INSERT OR REPLACE INTO mio_public_boards VALUES(?,?,?)", ("b1", json.dumps({"title": "GitHub", "items": [{"id": "k1", "title": "New Agent Harness", "sourceUrl": "https://github.com/a/b"}]}, ensure_ascii=False), 1000))
+        b = user_context.brief(self.store, self.uid)
+        self.assertEqual([p["title"] for p in b["plans"]], ["先做这个", "后做那个"])
+        self.assertEqual(b["latestDiary"]["author"], "Muse")
+        self.assertEqual(b["signals"][0]["title"], "New Agent Harness")
+        self.assertEqual(b["signals"][0]["source"], "GitHub")
+
 
 if __name__ == "__main__":
     unittest.main()

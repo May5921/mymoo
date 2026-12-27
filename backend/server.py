@@ -138,6 +138,8 @@ class Handler(BaseHTTPRequestHandler):
                 })
             if path=="/api/starters":
                 return self.json(200,{"items":user_context.starters(STORE,user["id"])})
+            if path=="/api/brief":
+                return self.json(200,user_context.brief(STORE,user["id"]))
             if path=="/api/agent/tasks":
                 return self.json(200,{"items":taskflows.listing(STORE,user["id"])})
             if path=="/api/confirmations/pending":
