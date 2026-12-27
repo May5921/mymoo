@@ -18,6 +18,10 @@ def initialize(c):
 
 
 def fingerprint(kind,payload):
+    # Revision is a concurrency guard, not a new user intent. Re-reading an
+    # already changed preference must not authorize repeating the same write.
+    if kind=="system" and payload.get("name")=="mio.preferences.set":
+        payload={**payload,"args":{"brief":payload["args"]["brief"].strip()}}
     return hashlib.sha256(json.dumps([kind,payload],sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
 
 

@@ -17,7 +17,16 @@ class Upstream(BaseHTTPRequestHandler):
         self.send_header("Content-Type","text/event-stream")
         self.end_headers()
         question=data["messages"][-1]["content"]
-        if isinstance(question,str) and "CI_MIO_CONTROL" in question:
+        # Model sees the server-owned completed approval receipts when it resumes.
+        # A completed operation must yield a final answer, not another proposal.
+        system=data["messages"][0]["content"]
+        if isinstance(system,str) and "本轮在原任务内续接。" in system:
+            receipt=json.loads(system[system.rindex("\n{"):].strip())
+            receipts=receipt["previousApprovals"]
+            assert receipts and all(x["status"] in ("completed","denied","failed","expired") for x in receipts)
+            labels=[x.get("receipt",{}).get("label","") for x in receipts]
+            chunks=["已更新信息偏好。" if any("MIO" in label for label in labels) else "已处理确认操作。"]
+        elif isinstance(question,str) and "CI_MIO_CONTROL" in question:
             call={"type":"system.tool","name":"mio.preferences","args":{}}
             chunks=["<may-ui>"+json.dumps(call,ensure_ascii=False)+"</may-ui>"]
         elif isinstance(question,str) and question.startswith("服务端工具真实结果") and "mio.preferences" in question and "mio.preferences.set" not in question:

@@ -4,7 +4,7 @@ from datetime import datetime,timedelta,timezone
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
-from backend import confirmations, records, server, taskflows, watch
+from backend import confirmations, mio, records, server, taskflows, watch
 from backend.storage import Store,Conflict
 
 
@@ -50,6 +50,27 @@ class TaskFlowTests(unittest.TestCase):
         self.assertEqual((item["status"],item["result"],item["runs"]),("completed","两件已确认",3))
         self.assertEqual(len(watch.listing(self.store,self.uid)["tasks"]),2)
         self.assertFalse(item["canResume"])
+
+    def test_preference_revision_does_not_turn_same_intent_into_new_action(self):
+        run=taskflows.TaskRun(self.store,self.uid,"thread","m1","更新兴趣")
+        def call(brief,rev):
+            return {"type":"system.tool","name":"mio.preferences.set","args":{"brief":brief,"revision":rev}}
+        p=confirmations.propose(self.store,self.uid,"system",call("开源",0),observed={"mio_revision":0},task=run)
+        run.finish("awaiting_approval")
+        confirmations.resolve(self.store,self.uid,p["token"],"confirm",{},lambda:True)
+        resumed=taskflows.TaskRun.resume(self.store,self.uid,run.id,"thread","m2")
+        state=mio.preferences(self.store,self.uid)
+        with self.assertRaisesRegex(ValueError,"无需重复"):
+            confirmations.propose(self.store,self.uid,"system",call(" 开源 ",state["revision"]),observed={"mio_revision":state["revision"]},task=resumed)
+        # Even a newer externally edited value does not permit replay on this task.
+        state=mio.set_preferences(self.store,self.uid,{"brief":"设计"})
+        with self.assertRaisesRegex(ValueError,"不会重复"):
+            confirmations.propose(self.store,self.uid,"system",call("开源",state["revision"]),observed={"mio_revision":state["revision"]},task=resumed)
+        self.assertEqual(confirmations.pending(self.store,self.uid),[])
+        self.assertEqual(mio.preferences(self.store,self.uid)["brief"],"设计")
+        p2=confirmations.propose(self.store,self.uid,"system",call("设计与开源",state["revision"]),observed={"mio_revision":state["revision"]},task=resumed)
+        self.assertNotEqual(p["token"],p2["token"])
+        resumed.finish("awaiting_approval")
 
     def test_concurrent_resume_has_one_lease(self):
         run,p=self.run_first()

@@ -212,13 +212,18 @@ test("model can decline capture even for an apparent template and compose a note
 
 test("May controls MIO preferences through model-selected tools and updates the real page",async({page})=>{
  await page.goto("http://may.test:4182/may-ai/");const input=page.getByRole("textbox",{name:"消息",exact:true});await expect(input).toBeVisible();
- const url="http://127.0.0.1:4181/api/mio/preferences";const before=await (await page.request.get(url)).json();
+ const url="http://127.0.0.1:4181/api/mio/preferences";
+ const baseline=await page.request.post(url,{headers:{"X-May-Request":"1"},data:{brief:"原始兴趣 "+Date.now(),learnFromMay:false,learnFromMemo:false}});expect(baseline.ok()).toBeTruthy();
+ const before=await (await page.request.get(url)).json();
  await input.fill("CI_MIO_CONTROL");await page.getByRole("button",{name:"发送",exact:true}).click();
  const proposal=page.getByRole("dialog",{name:"确认操作"});await expect(proposal).toBeVisible();await expect(proposal).toContainText("关注开源项目和设计");
  expect((await (await page.request.get(url)).json()).revision).toBe(before.revision);
  await proposal.getByRole("button",{name:"确认",exact:true}).click();
  await expect(page.locator(".memo-saved-inline").last()).toContainText("已更新 MIO 信息偏好");
- expect((await (await page.request.get(url)).json()).brief).toBe("关注开源项目和设计");
+ const after=await (await page.request.get(url)).json();expect(after.brief).toBe("关注开源项目和设计");expect(after.revision).toBe(before.revision+1);
+ await expect(page.locator(".markdown").last()).toContainText("已更新信息偏好。");
+ await expect(page.getByRole("dialog",{name:"确认操作"})).toHaveCount(0);
+ expect((await (await page.request.get("http://127.0.0.1:4181/api/confirmations/pending")).json()).items).toEqual([]);
  await page.locator(".memo-saved-inline").last().getByRole("button",{name:"查看",exact:true}).click();
  await page.getByRole("button",{name:"观察",exact:true}).click();await page.getByRole("button",{name:"定制兴趣",exact:true}).click();
  await expect(page.getByRole("textbox",{name:"我的信息偏好"})).toHaveValue("关注开源项目和设计");

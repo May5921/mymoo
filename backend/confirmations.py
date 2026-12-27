@@ -37,6 +37,7 @@ def propose(store,uid,kind,payload,known=None,observed=None,*,thread_id=None,mes
         elif name=="mio.preferences.set":
             current=mio.preferences(store,uid)
             if observed.get("mio_revision")!=a["revision"] or current["revision"]!=a["revision"]:raise ValueError("请先读取最新兴趣偏好")
+            if current["brief"]==a["brief"].strip():raise ValueError("当前兴趣偏好已符合请求，无需重复确认或修改")
             label="修改 MIO 兴趣";preview={"修改前":current["brief"],"修改后":a["brief"]}
         elif name=="mio.plan":
             item=mio.get_article(store,uid,a["key"])
