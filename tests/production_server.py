@@ -1,7 +1,7 @@
 """CI only: production static server with a deterministic local SSE upstream.
 Never use real user data, credentials, or external model services.
 """
-import json,os,tempfile,threading
+import json,os,tempfile,threading,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 class Upstream(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -17,7 +17,21 @@ class Upstream(BaseHTTPRequestHandler):
         self.send_header("Content-Type","text/event-stream")
         self.end_headers()
         question=data["messages"][-1]["content"]
-        if isinstance(question,str) and "CI_MIO_CONTROL" in question:
+        # Model sees the server-owned completed approval receipts when it resumes.
+        # A completed operation must yield a final answer, not another proposal.
+        system=data["messages"][0]["content"]
+        if isinstance(system,str) and "本轮在原任务内续接。" in system:
+            receipt=json.loads(system[system.rindex("\n{"):].strip())
+            receipts=receipt["previousApprovals"]
+            assert receipts and all(x["status"] in ("completed","denied","failed","expired") for x in receipts)
+            labels=[x.get("receipt",{}).get("label","") for x in receipts]
+            chunks=["已更新信息偏好。" if any("MIO" in label for label in labels) else "已处理确认操作。"]
+        elif isinstance(question,str) and "CI_NATIVE_WEB" in question:
+            call={"type":"system.tool","name":"web.search","args":{"query":"Python 发布日期"}}
+            chunks=["<may-ui>"+json.dumps(call,ensure_ascii=False)+"</may-ui>"]
+        elif isinstance(question,str) and question.startswith("服务端工具真实结果") and "CI_SEARCH_SOURCE" in question:
+            chunks=["已找到测试公开资料 [1]。"]
+        elif isinstance(question,str) and "CI_MIO_CONTROL" in question:
             call={"type":"system.tool","name":"mio.preferences","args":{}}
             chunks=["<may-ui>"+json.dumps(call,ensure_ascii=False)+"</may-ui>"]
         elif isinstance(question,str) and question.startswith("服务端工具真实结果") and "mio.preferences" in question and "mio.preferences.set" not in question:
@@ -55,5 +69,11 @@ if __name__=="__main__":
             x=mio_public.item("测试公共热点","https://example.org/public",title,"公共榜单测试摘要")
             return {"id":key,"title":title,"items":[{**x,"rank":1}],"updated":1,"status":"live"}
         mio_public.read_board=fixture_board
-        from backend.server import main
-        main()
+        from backend import server,search
+        def fixture_search(queries, freshness=""):
+            assert queries==["Python 发布日期"],queries
+            time.sleep(.8)
+            return [{"id":"1","title":"CI_SEARCH_SOURCE","url":"https://example.org/python","snippet":"确定性公开证据","date":"2026-12-14","provider":"CI fixture"}]
+        server.search_ready=lambda:True
+        search.search_web_queries=fixture_search
+        server.main()

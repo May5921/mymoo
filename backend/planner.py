@@ -1,10 +1,27 @@
 """One bounded model decision. No private memory sent to search planner."""
-import json,re
+import json,re,unicodedata
 from .core import stream
 
 def forbidden(question):
     # Explicit user prohibitions take priority; conservative substring matching.
     return bool(re.search(r"不要.{0,5}(联网|搜索|上网|查网)|禁止.{0,5}(联网|搜索)|不.{0,3}(需要|用|必).{0,3}(联网|搜索)|离线回答|仅.{0,4}(根据|依据).{0,5}(原文|材料|文件)|\b(?:do not|don't|never|without)\s+(?:use\s+)?(?:web search|search(?: the web)?|browse|internet)\b",question,re.I))
+
+# Protect the entire turn, not just the model's proposed substring. A query
+# may only use words the user supplied in this current public question.
+PRIVATE=re.compile(r"密码|密钥|私钥|口令|令牌|身份证|银行卡|手机号|家庭住址|病历|个人账号|私人资料|聊天记录|私密|保险箱|(?:password|api[ _-]?key|access[ _-]?token|secret key|private key)\b|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\d{11,}|\bsk-[a-z0-9_-]{12,}|(?:authorization|bearer)\s*[:= ]|(?:token|secret)\s*[:=]",re.I)
+LOCAL=re.compile(r"我(?:之前|记得|存过|收藏过|的(?:个人资料|笔记|日记|计划|文件|对话|记忆|账号|手机|地址))|(?:my|our)\s+(?:private|notes|diary|files|password|address|account|conversation)\b",re.I)
+def public_turn(question):
+    if not isinstance(question,str) or not question.strip() or len(question)>4000 or forbidden(question) or PRIVATE.search(question) or LOCAL.search(question):return False
+    if re.fullmatch(r"\s*(?:你好|您好|哈喽|嗨|早上好|晚上好|谢谢|hello|hi|hey|thanks|thank you)[！!。.?？\s]*",question,re.I):return False
+    return True
+
+def public_query(question,query):
+    if not public_turn(question) or not isinstance(query,str) or not query.strip() or len(query)>300 or PRIVATE.search(query) or re.search(r"https?://|[\r\n]",query,re.I):return False
+    q=unicodedata.normalize("NFKC",question).casefold();terms=unicodedata.normalize("NFKC",query).casefold().strip()
+    if terms in q:return True
+    parts=terms.split()
+    return len(parts)>1 and all(part in q for part in parts)
+
 
 def parse(raw):
     raw=raw.strip()

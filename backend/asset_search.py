@@ -1,6 +1,5 @@
 """Local asset retrieval. FTS5 trigram when available, bounded substring fallback."""
 import re
-from .context import terms
 
 TABLES=(("record","personal_records","title","body"),("work","artifacts","title","body"),("file","documents","name","body"))
 def initialize(c):
@@ -17,12 +16,17 @@ def initialize(c):
         c.execute(f"INSERT INTO asset_fts SELECT uid,'{kind}',id,{title},substr({body},1,80000) FROM {table} t WHERE NOT EXISTS(SELECT 1 FROM asset_fts f WHERE f.uid=t.uid AND f.kind='{kind}' AND f.mid=t.id)")
 def search(store,uid,query,limit=15):
     if not isinstance(query,str) or not 1<=len(query.strip())<=300:raise ValueError("搜索词须为 1–300 字")
-    query=query.strip();q=query.lower();tokens=terms(q);hits={}
+    query=query.strip();q=query.lower();parts=re.findall(r"[a-z0-9_]+|[\u3400-\u9fff]+",q);hits={}
     def add(kind,mid,title,body):
-        body=body or "";title=title or "";s=title+" "+body
-        score=10*int(q in title.lower())+5*int(q in body.lower())+len(tokens&terms(s[:80000]))
-        if not score:return
-        i=body.lower().find(q);i=max(0,i-60) if i>=0 else 0
+        body=body or "";title=title or "";t=title.lower();b=body.lower()
+        # Precision first: phrase or every explicit term must match. A single
+        # common Chinese bigram is not evidence a long query matches this asset.
+        exact_title=q in t;exact_body=q in b
+        if not (exact_title or exact_body or (len(parts)>1 and all(part in t or part in b for part in parts))):return
+        score=100*int(exact_title)+50*int(exact_body)+sum(2 if part in t else 1 for part in parts if part in t or part in b)
+        i=b.find(q)
+        if i<0:i=next((b.find(part) for part in parts if part in b),-1)
+        i=max(0,i-60) if i>=0 else 0
         hits[(kind,mid)]={"kind":kind,"id":mid,"title":title,"excerpt":body[i:i+360],"score":score}
     with store.db() as c:
         has=c.execute("SELECT 1 FROM sqlite_master WHERE name='asset_fts'").fetchone()

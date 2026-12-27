@@ -29,3 +29,17 @@ class ReaderTests(unittest.TestCase):
             download.assert_not_called()
         with patch.object(mio_reader,"permitted",return_value=True),patch.object(mio_reader,"download",return_value=(b'<script>{"isAccessibleForFree":false}</script>',"text/html")):
             self.assertEqual(mio_reader.extract_page("https://www.chinanews.com.cn/a")["mode"],"unavailable")
+
+    def test_may_supplement_calls_real_stream_binding_and_reports_fallback(self):
+        from backend.core import stream,ModelError
+        self.assertIs(mio_reader.model_stream,stream)
+        article={"title":"测试文章","summary":"已有真实摘要","source":"示例"}
+        def fake(row,messages):
+            self.assertIn("已有真实摘要",messages[-1]["content"])
+            yield {"type":"delta","text":"站内补充结果"}
+        with patch("backend.search.search_ready",return_value=False),patch.object(mio_reader,"model_stream",side_effect=fake):
+            result=mio_reader.may_supplement(article,{"model":"test"})
+            self.assertEqual(result["mode"],"may_supplement")
+            self.assertEqual(result["body"],"站内补充结果")
+        with patch("backend.search.search_ready",return_value=False),patch.object(mio_reader,"model_stream",side_effect=ModelError("test")):
+            self.assertEqual(mio_reader.may_supplement(article,{"model":"test"})["body"],"已有真实摘要")

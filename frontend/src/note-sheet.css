@@ -18,9 +18,11 @@ dialog.may-notes{width:min(420px,94vw);margin:auto;padding:20px;max-height:88dvh
 .composer-vault-hint.private{color:#202124;font-weight:500}
 .mcp-settings h3{margin:0 0 8px}
 .mcp-settings code{font-size:12px;background:#f2f3f5;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
-.mcp-create{display:flex;gap:8px;margin:14px 0}
-.mcp-create input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;background:transparent;color:inherit}
-.mcp-create .auth-submit{display:inline-flex;align-items:center;gap:4px;padding:0 14px;border-radius:8px;white-space:nowrap}
+.mcp-create{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:14px 0}
+.mcp-create input:not([type=checkbox]){min-width:0;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;background:transparent;color:inherit}
+.mcp-create .mcp-scope{grid-column:1/-1;grid-row:2;display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.5}
+.mcp-create .mcp-scope input{flex:none;margin-top:3px}
+.mcp-create .auth-submit{grid-column:2;grid-row:1;display:inline-flex;align-items:center;gap:4px;padding:0 14px;border-radius:8px;white-space:nowrap}
 .mcp-secret{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;display:grid;gap:8px}
 .mcp-code{display:block;padding:8px;word-break:break-all;user-select:all}
 .mcp-actions{display:flex;gap:12px}
@@ -31,3 +33,8 @@ dialog.may-notes{width:min(420px,94vw);margin:auto;padding:20px;max-height:88dvh
 .mcp-row>div{min-width:0;display:grid;gap:4px}
 .mcp-row small{font-size:12px;overflow-wrap:anywhere}
 
+.agent-task-card{border-bottom:1px solid var(--line);padding:16px 0;display:grid;gap:8px}
+.agent-task-head{display:flex;gap:12px;align-items:baseline;justify-content:space-between}
+.agent-task-head b{overflow-wrap:anywhere}.agent-task-head small{flex:none;color:var(--muted)}
+.agent-task-card ol{margin:0;padding-left:20px;display:grid;gap:6px}.agent-task-card li{font-size:14px;overflow-wrap:anywhere}.agent-task-card li small{display:block;color:var(--muted)}
+.agent-task-actions{display:flex;gap:16px;flex-wrap:wrap}.agent-task-result{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}

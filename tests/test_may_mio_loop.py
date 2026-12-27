@@ -1,4 +1,7 @@
-import unittest
+import unittest,tempfile,json,time
+from pathlib import Path
+from backend.storage import Store
+from backend import mio,records
 from unittest.mock import patch
 from backend import system_tools
 
@@ -19,6 +22,18 @@ class MayMioLoop(unittest.TestCase):
             self.assertEqual(data["id"],"note1")
             self.assertIn("Full analysis",write.call_args.args[2]["body"])
             self.assertIn("https://example.org/b",write.call_args.args[2]["body"])
+
+    def test_direct_and_agent_save_share_one_record_and_full_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store=Store(Path(tmp)/"test.sqlite");uid=store.create("alice","longpassword")["id"];other=store.create("bob","otherpassword")["id"]
+            key="a"*64;article={"key":key,"title":"Research","summary":"Summary","source":"Last30days","sourceUrl":"https://example.org/a","evidenceUrls":["https://example.org/b"],"readerMode":"may_research","readerBody":"Full analysis"}
+            with store.db() as c:c.execute("INSERT INTO mio_articles VALUES(?,?,?,?)",(uid,key,json.dumps(article),int(time.time()*1000)))
+            direct,created=mio.save_to_memo(store,uid,key);self.assertTrue(created)
+            data,_=system_tools.execute(store,uid,{"type":"system.tool","name":"mio.save","args":{"key":key}},"UTC",None,None,{},allow_write=True)
+            self.assertEqual(data["id"],direct["id"]);self.assertFalse(data["created"])
+            self.assertEqual(len(records.listing(store,uid)),1)
+            self.assertIn("Full analysis",direct["body"]);self.assertIn("https://example.org/b",direct["body"])
+            with self.assertRaises(ValueError):mio.save_to_memo(store,other,key)
 
     def test_plan(self):
         key="b"*64

@@ -5,7 +5,7 @@ from .storage import Conflict
 
 TTL=600
 
-def propose(store,uid,kind,payload,known=None,observed=None,*,thread_id=None,message_id=None):
+def propose(store,uid,kind,payload,known=None,observed=None,*,thread_id=None,message_id=None,task=None):
     known=known or {};observed=observed or {}
     if kind=="record":
         proposal=memo_assistant.normalize(payload)
@@ -37,6 +37,7 @@ def propose(store,uid,kind,payload,known=None,observed=None,*,thread_id=None,mes
         elif name=="mio.preferences.set":
             current=mio.preferences(store,uid)
             if observed.get("mio_revision")!=a["revision"] or current["revision"]!=a["revision"]:raise ValueError("请先读取最新兴趣偏好")
+            if current["brief"]==a["brief"].strip():raise ValueError("当前兴趣偏好已符合请求，无需重复确认或修改")
             label="修改 MIO 兴趣";preview={"修改前":current["brief"],"修改后":a["brief"]}
         elif name=="mio.plan":
             item=mio.get_article(store,uid,a["key"])
@@ -56,12 +57,14 @@ def propose(store,uid,kind,payload,known=None,observed=None,*,thread_id=None,mes
     token=secrets.token_urlsafe(32);now=int(time.time())
     view={"token":token,"label":label,"preview":json.dumps(preview,ensure_ascii=False,indent=2)}
     if thread_id and message_id:view.update(tid=thread_id,mid=message_id,resume=kind in ("system","delete"))
+    if task and task.start():view.update(taskId=task.id,resume=True)
     entry={"kind":kind,"data":data,"observed":observed,"view":view}
     with store.db() as c:
         c.execute("BEGIN IMMEDIATE")
         c.execute("DELETE FROM agent_approvals WHERE expires<=? AND state!='executing'",(now,))
         if c.execute("SELECT count(*) FROM agent_approvals WHERE uid=? AND state='pending'",(uid,)).fetchone()[0]>=200:raise ValueError("待确认操作过多")
         c.execute("INSERT INTO agent_approvals VALUES(?,?,?,?,?)",(uid,token,"pending",now+TTL,json.dumps(entry,ensure_ascii=False)))
+        if task and task.id:task.approval(c,token,label,kind,data)
     return view
 
 def pending(store,uid):
@@ -77,6 +80,8 @@ def finish(store,uid,token,state,entry=None,receipt=None):
         data={"tid":view["tid"],"mid":view["mid"],"receipt":receipt or {"cancelled":state=="denied"}}
     with store.db() as c:
         c.execute("UPDATE agent_approvals SET state=?,body=?,expires=? WHERE uid=? AND token=? AND state='executing'",(state,json.dumps(data,ensure_ascii=False),int(time.time())+TTL,uid,token))
+        from .taskflows import approval_transition
+        approval_transition(c,uid,token,state,receipt or ({"cancelled":True} if state=="denied" else None))
 
 def resume_receipt(store,uid,token,tid,mid):
     if not isinstance(token,str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}",token):raise ValueError("无效续接凭证")
@@ -94,17 +99,21 @@ def resolve(store,uid,token,decision,row,charge):
         hit=c.execute("SELECT body FROM agent_approvals WHERE uid=? AND token=? AND state='pending' AND expires>?",(uid,token,int(time.time()))).fetchone()
         if not hit:raise Conflict("操作已失效或已处理，请重新发起")
         entry=json.loads(hit[0])
-        c.execute("UPDATE agent_approvals SET state='executing' WHERE uid=? AND token=?",(uid,token))
+        from .taskflows import assert_approval
+        assert_approval(c,uid,token)
+        c.execute("UPDATE agent_approvals SET state='executing',expires=? WHERE uid=? AND token=?",(int(time.time())+TTL,uid,token))
+        from .taskflows import approval_transition
+        approval_transition(c,uid,token,"executing")
     if decision=="cancel":
         finish(store,uid,token,"denied",entry)
-        return {"cancelled":True,**({"resume":True} if entry["view"].get("resume") else {})}
+        return {"cancelled":True,**({"resume":True} if entry["view"].get("resume") else {}),**({"taskId":entry["view"]["taskId"]} if entry["view"].get("taskId") else {})}
     try:
         receipt=execute_confirmed(store,uid,token,entry,row,charge)
     except Exception:
         finish(store,uid,token,"failed")
         raise
     finish(store,uid,token,"completed",entry,receipt)
-    return {**receipt,**({"resume":True} if entry["view"].get("resume") else {})}
+    return {**receipt,**({"resume":True} if entry["view"].get("resume") else {}),**({"taskId":entry["view"]["taskId"]} if entry["view"].get("taskId") else {})}
 
 def execute_confirmed(store,uid,token,entry,row,charge):
     kind,data=entry["kind"],entry["data"]

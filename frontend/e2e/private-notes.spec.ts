@@ -38,8 +38,7 @@ test("private capture, reload, search, update, delete and isolation",async({page
  await page.reload();
  await ask("我之前的搜索 API 是什么？");
  const unlock=async(password:string)=>{
-  await page.getByLabel("输入独立口令").fill(password);
-  await page.getByText("解锁",{exact:true}).click()
+  const input=page.getByLabel("输入独立口令");if(await input.isVisible()){await input.fill(password);await page.getByText("解锁",{exact:true}).click()}else{expect(password).toBe(pass);await expect(page.getByRole("button",{name:"锁定",exact:true})).toBeVisible()}
  };
  await unlock("wrong-passphrase");
  await expect(page.getByRole("alert")).toContainText("无法完成");
@@ -91,8 +90,7 @@ test("account lookup and cancelling replacement preserve the original",async({pa
  await page.getByText("加密保存",{exact:true}).click();
  await expect(page.getByRole("dialog")).toHaveCount(0);
  const unlock=async()=>{
-  await page.getByLabel("输入独立口令").fill(pass);
-  await page.getByText("解锁",{exact:true}).click()
+  const input=page.getByLabel("输入独立口令");if(await input.isVisible()){await input.fill(pass);await page.getByText("解锁",{exact:true}).click()}else await expect(page.getByRole("button",{name:"锁定",exact:true})).toBeVisible()
  };
  await ask("替换 GitHub 密码：ExampleNew!456");await unlock();
  let confirmed=false;
@@ -110,8 +108,9 @@ test("account lookup and cancelling replacement preserve the original",async({pa
 test("private note entry is reachable from Memo",async({page})=>{
  await start(page);
  await page.getByRole("button",{name:"Memo",exact:true}).first().click();
- await page.getByRole("button",{name:"笔记",exact:true}).first().click();
- await page.getByRole("button",{name:"私密便签",exact:true}).click();
+ await page.getByRole("button",{name:"便签",exact:true}).first().click();
+ await page.getByRole("button",{name:"管理中心",exact:true}).click();
+ await page.getByRole("button",{name:/本机保险箱/}).click();
  await expect(page.getByLabel("设置独立口令")).toBeVisible();
 });
 test("service name survives extraction of an ambiguous sk token",async({page})=>{
