@@ -138,6 +138,12 @@ test("Memo chat proposal is only persisted after confirmation dialog",async({pag
  await expect(proposal).toContainText("通过对话创建的测试记录");
  await page.screenshot({path:testInfo.outputPath("memo-proposal.png"),animations:"disabled"});
  expect((await (await page.request.get(url)).json()).items.length).toBe(before.items.length);
+ await proposal.getByRole("button",{name:"稍后处理",exact:true}).click();await expect(proposal).toHaveCount(0);
+ expect((await (await page.request.get(url)).json()).items.length).toBe(before.items.length);
+ expect((await (await page.request.get("http://127.0.0.1:4181/api/confirmations/pending")).json()).items).toHaveLength(1);
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();
+ await page.getByRole("region",{name:"Memo",exact:true}).getByRole("navigation",{name:"主导航"}).getByRole("button",{name:"May",exact:true}).click();
+ await page.getByRole("button",{name:/1 项操作待确认/}).click();await expect(proposal).toBeVisible();
  await proposal.getByRole("button",{name:"确认",exact:true}).click();
  await expect(page.locator(".memo-saved-inline").last()).toContainText("已保存到 Memo");
  expect((await (await page.request.get(url)).json()).items.length).toBe(before.items.length+1);
@@ -176,9 +182,9 @@ test("real personal search opens saved note and sends structured reference",asyn
  await page.goto("http://may.test:4182/may-ai/");await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
  const menu=page.getByRole("button",{name:"历史对话",exact:true});if(await menu.isVisible())await menu.click();
  await page.locator("#may-sidebar").getByRole("button",{name:"搜索",exact:true}).click();
- const search=page.getByRole("region",{name:"搜索个人空间"});await search.getByRole("textbox",{name:"搜索全部资料"}).fill(unique);await search.getByRole("button",{name:"搜索",exact:true}).click();
+ const search=page.getByRole("region",{name:"搜索个人空间"});await search.getByRole("textbox",{name:"搜索全部资料"}).fill("不存在的交互测试字串Q8V4XZ");await search.getByRole("button",{name:"搜索",exact:true}).click();await expect(search.getByText("没有匹配结果")).toBeVisible();await search.getByRole("textbox",{name:"搜索全部资料"}).fill(unique);await search.getByRole("button",{name:"搜索",exact:true}).click();
  await search.locator(".global-search-row").filter({hasText:unique}).filter({has:page.locator("small",{hasText:"Memo"})}).first().click();await expect(page.locator(".note-read-body")).toContainText("不复制正文的引用测试");
- const request=page.waitForRequest(r=>r.url().endsWith("/api/chat")&&r.method()==="POST");await page.getByRole("button",{name:"问 May",exact:true}).click();
+ await page.getByRole("button",{name:"问 May",exact:true}).click();await expect(page.getByLabel("待发送资料引用")).toContainText(unique);await expect(page.locator(".user-bubble")).toHaveCount(0);await page.screenshot({path:testInfo.outputPath("editable-reference.png"),animations:"disabled"});await page.getByRole("textbox",{name:"消息",exact:true}).fill("帮我总结这条记录");const request=page.waitForRequest(r=>r.url().endsWith("/api/chat")&&r.method()==="POST");await page.getByRole("button",{name:"发送",exact:true}).click();
  const data=(await request).postDataJSON();expect(data.messages.at(-1).refs).toEqual([{kind:"record",id:record.id,title:record.title}]);expect(data.messages.at(-1).content).not.toContain("不复制正文的引用测试");
  await expect(page.getByRole("button",{name:"返回 Memo",exact:true})).toBeVisible();await page.getByRole("button",{name:"返回 Memo",exact:true}).click();await expect(page.locator(".note-read-body")).toContainText("不复制正文的引用测试");
  await page.screenshot({path:testInfo.outputPath("linked-note-return.png"),animations:"disabled"});
@@ -229,7 +235,7 @@ test("May controls MIO preferences through model-selected tools and updates the 
  await expect(page.getByRole("textbox",{name:"我的信息偏好"})).toHaveValue("关注开源项目和设计");
 });
 
-test("Memo uses compact brand header and expandable search across tabs",async({page})=>{
+test("Memo uses compact brand header and expandable search across tabs",async({page},testInfo)=>{
  await page.goto("http://may.test:4182/may-ai/");
  await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();
@@ -258,10 +264,14 @@ test("Memo uses compact brand header and expandable search across tabs",async({p
  await memo.getByRole("button",{name:"计划",exact:true}).click();
  await memo.getByRole("button",{name:"新建计划",exact:true}).click();
  await expect(memo.getByRole("textbox",{name:"标题",exact:true})).toBeVisible();
+ await expect(memo.getByLabel("开始时间",{exact:true})).toHaveCount(0);await page.screenshot({path:testInfo.outputPath("quick-plan.png"),animations:"disabled"});
+ await memo.getByRole("button",{name:"添加时间、重复或备注"}).click();await expect(memo.getByLabel("开始时间",{exact:true})).toBeVisible();await page.screenshot({path:testInfo.outputPath("plan-optional.png"),animations:"disabled"});
  await expect(memo.getByRole("button",{name:"新建待办"})).toHaveCount(0);
  await expect(memo.getByRole("button",{name:"新建日程"})).toHaveCount(0);
  await memo.getByRole("button",{name:"返回",exact:true}).click();
- await expect(memo.getByRole("region",{name:"计划时间线"})).toBeVisible();
+ // Immediate next tap must never be swallowed by a view-transition overlay.
+ await memo.getByRole("button",{name:"便签",exact:true}).click();await expect(memo.getByRole("button",{name:"新建笔记",exact:true})).toBeVisible();
+ await memo.getByRole("button",{name:"计划",exact:true}).click();await expect(memo.getByRole("region",{name:"计划时间线"})).toBeVisible();
  await expect(memo.getByRole("button",{name:"回顾",exact:true})).toHaveCount(0);
 });
 

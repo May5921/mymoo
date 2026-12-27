@@ -113,7 +113,9 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/mio/read/"):
                 from . import mio_reader
                 try:
-                    data=mio_reader.read(STORE,user["id"],path.rsplit("/",1)[-1],private=SINGLE_USER,model_row=DEFAULT_MODEL)
+                    key=path.rsplit("/",1)[-1]
+                    data=mio_reader.read(STORE,user["id"],key,private=SINGLE_USER,model_row=DEFAULT_MODEL)
+                    if data is not None:mio_reader.remember_reference(STORE,user["id"],key,data)
                     return self.json(200,data) if data is not None else self.json(404,{"error":"文章不存在"})
                 except ValueError as exc:return self.json(400,{"error":str(exc)})
             if path.startswith("/api/mio/"):

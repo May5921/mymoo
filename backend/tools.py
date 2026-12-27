@@ -64,7 +64,16 @@ def collect(store,uid,question,messages,zone,row,charge,emit,*,model_directed=Fa
             obj=records.get(store,uid,ref["id"]) if ref["kind"]=="record" else mio.get_article(store,uid,ref["id"])
             if obj and ref["kind"]=="record":
                 original[obj["id"]]=obj
-                obj={**obj,"body":obj["body"][:1200],"partial":len(obj["body"])>1200}
+                limit=min(12000,20000//len(refs))
+                obj={**obj,"body":obj["body"][:limit],"partial":len(obj["body"])>limit}
+            elif obj:
+                # Reuse account-scoped text already retrieved by the reading
+                # screen. No external network or extra model call is started.
+                from . import mio_reader
+                text=mio_reader.reference_text(store,uid,ref["id"],obj)
+                limit=min(12000,20000//len(refs));body=text.get("body","")
+                obj={**obj,"readerBody":body[:limit],"readerMode":text["mode"],"partial":bool(text.get("truncated")) or len(body)>limit}
+                if text.get("reason"):obj["readerReason"]=text["reason"]
             resolved.append({"kind":ref["kind"],"id":ref["id"],"object":obj,"missing":obj is None})
         data["references"]=resolved
         if not model_directed and not domain and any(x["kind"]=="record" for x in refs) and re.search(r"改|更新|完成|推迟|提前",question):domain,mode="memo","write"

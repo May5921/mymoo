@@ -200,15 +200,6 @@
 .memo-tabs:after,.mio-tabs:after{content:"";position:absolute;bottom:0;left:0;width:calc(100% / var(--tab-count));height:2px;background:var(--blue);transform:translateX(calc(var(--tab-index) * 100%));transition:transform .26s cubic-bezier(.2,0,0,1);pointer-events:none}
 .memo-tab-content{min-width:0;animation:mayContentIn .16s ease-out both}
 @keyframes mayContentIn{from{opacity:.65}to{opacity:1}}
-/* Native snapshots match explicit elements only; underlying screens gently crossfade. */
-::view-transition-group(may-nav),::view-transition-group(may-brand),::view-transition-group(may-title),::view-transition-group(may-cover),::view-transition-group(may-container){animation-duration:.28s;animation-timing-function:cubic-bezier(.2,0,0,1)}
-::view-transition-group(root){animation-duration:.18s}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
-::view-transition-old(may-container),::view-transition-new(may-container){border-radius:16px;overflow:clip}
-::view-transition-new(may-container){animation-duration:.24s}
-.may-shared-motion .sidebar,.may-shared-motion .primary-nav-indicator{transition:none!important}
-.may-shared-motion .may-brand-menu .may-mark path{animation:none!important;stroke-dasharray:none!important}
-.may-shared-motion .record-editor,.may-shared-motion .memo-tab-content{animation:none!important}
 @media(prefers-reduced-motion:reduce){
  .memo-tabs:after,.mio-tabs:after,.records-screen .memo-tabs button,.mio-screen .mio-tabs button{transition:none}
  .memo-tab-content{animation:none}
@@ -287,3 +278,16 @@
 .mio-empty-actions{display:flex;justify-content:center;gap:14px}
 @keyframes mioReveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.mio-rank-expanded{animation:none}}
+
+/* A plan starts with an outcome and date; optional logistics do not crowd the editor. */
+.plan-details-toggle{display:flex;align-items:center;gap:8px;align-self:flex-start;padding:10px 0;color:var(--muted);font-size:13px}
+.plan-details-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+.mio-feed-loading{padding:12px 0;color:var(--muted);font-size:13px}.mio-feed-loading>span{display:block;margin-bottom:8px}
+.mio-loading-row{display:flex;gap:12px;padding:17px 0;border-bottom:1px solid var(--line);align-items:center}
+.mio-loading-row>i,.mio-loading-row b,.mio-loading-row small{display:block;background:var(--line);border-radius:4px}.mio-loading-row>i{width:22px;height:22px;border-radius:50%}.mio-loading-row>span{flex:1}.mio-loading-row b{height:12px;width:75%;max-width:440px}.mio-loading-row small{height:9px;width:30%;max-width:130px;margin-top:10px}
+
+.confirmation-heading-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.confirmation-heading-row .text-link{white-space:nowrap;flex-shrink:0;font-size:13px;color:var(--muted)}.approval-return{align-self:center;display:block;padding:9px 14px;margin:0 auto 7px;font-size:13px;color:var(--accent);background:var(--accent-container);border-radius:12px}
+
+.context-draft{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 8px}.context-draft>div{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:3px 4px 3px 9px;max-width:100%;color:var(--muted);font-size:13px}.context-draft>div span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.context-draft>div .icon{width:29px;height:29px;flex:none}
+
+.voice-feedback{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}.voice-input.listening{color:var(--accent);background:var(--accent-container);border-radius:50%}.mio-refresh-feedback{color:var(--muted);font-size:12px;margin:0 0 10px}

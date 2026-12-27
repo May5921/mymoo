@@ -100,6 +100,35 @@ def may_supplement(article,model_row):
         return {"mode":"may_supplement","body":"\n\n".join(parts)[:3000],"truncated":False,"sources":sources[:4]}
     return None
 
+def reference_text(store,uid,key,article):
+    body=article.get("readerBody")
+    if isinstance(body,str) and body.strip():
+        return {"mode":article.get("readerMode") or "article_snapshot","body":body}
+    with store.db() as c:
+        exists=c.execute("SELECT 1 FROM sqlite_master WHERE name='mio_reader_cache'").fetchone()
+        source=article.get("sourceUrl","");url=allowed_url(source,private=True) or source
+        row=c.execute("SELECT body FROM mio_reader_cache WHERE uid=? AND id=? AND url=?",(uid,key,url)).fetchone() if exists else None
+    if row:
+        try:
+            value=json.loads(row[0])
+            if isinstance(value.get("body"),str) and value["body"].strip():return value
+            if value.get("reason"):return {"mode":"summary_only","body":article.get("summary",""),"reason":value["reason"]}
+        except (ValueError,TypeError,AttributeError):pass
+    return {"mode":"summary_only","body":article.get("summary",""),"reason":"目前只获取到来源摘要，尚无站内正文；不得声称读到原文。"}
+
+def remember_reference(store,uid,key,data):
+    """Also retain early-return embed/supplement text already shown in reader."""
+    if not isinstance(data,dict) or not isinstance(data.get("body"),str) or not data["body"].strip():return
+    article=mio.get_article(store,uid,key)
+    if not article:return
+    source=article.get("sourceUrl","");url=allowed_url(source,private=True) or source
+    if not url:return
+    now=int(time.time());value=json.dumps({**data,"body":data["body"][:12000]},ensure_ascii=False)
+    with store.db() as c:
+        c.execute("CREATE TABLE IF NOT EXISTS mio_reader_cache(uid TEXT NOT NULL,id TEXT NOT NULL,url TEXT NOT NULL,body TEXT NOT NULL,updated INTEGER NOT NULL,PRIMARY KEY(uid,id))")
+        c.execute("INSERT INTO mio_reader_cache VALUES(?,?,?,?,?) ON CONFLICT(uid,id) DO UPDATE SET url=excluded.url,body=excluded.body,updated=excluded.updated WHERE url!=excluded.url OR body!=excluded.body",(uid,key,url,value,now))
+        c.execute("DELETE FROM mio_reader_cache WHERE uid=? AND (updated<? OR id NOT IN (SELECT id FROM mio_reader_cache WHERE uid=? ORDER BY updated DESC LIMIT 50))",(uid,now-86400,uid))
+
 def read(store,uid,key,private=False,model_row=None):
     if not isinstance(key,str) or not re.fullmatch(r"[a-f0-9]{64}",key):raise ValueError("无效文章编号")
     article=mio.get_article(store,uid,key)

@@ -85,7 +85,7 @@ def change(store,uid,p):
             if not source or len(source)>200:raise ValueError("无效来源")
             if not c.execute("SELECT 1 FROM mio_follows WHERE uid=? AND source=?",(uid,source)).fetchone() and c.execute("SELECT count(*) FROM mio_follows WHERE uid=?",(uid,)).fetchone()[0]>=30:raise ValueError("最多关注30个来源")
             c.execute("INSERT OR IGNORE INTO mio_follows VALUES(?,?,?,?)",(uid,source,source,now))
-            return {"sources":follows(c,uid)}
+            return {"sources":follows(c,uid),"followedSource":source}
         if action not in ("open","save","remove","forget"):raise ValueError("无效阅读操作")
         key=p.get("key")
         if not isinstance(key,str) or not re.fullmatch(r"[0-9a-f]{64}",key):raise ValueError("无效文章编号")

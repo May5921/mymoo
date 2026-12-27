@@ -106,8 +106,11 @@ def execute(store,uid,call,zone,row,charge,known,*,allow_write=False,allow_focus
         item=mio.get_article(store,uid,a["key"])
         if not item:raise ValueError("资讯不存在，请先读取信息流")
         data={k:item.get(k) for k in ("key","title","summary","source","sourceUrl","evidenceUrls","readerMode")}
-        if item.get("readerMode")=="may_research":
-            data["researchBody"]=item.get("readerBody","")[:12000]
+        from . import mio_reader
+        text=mio_reader.reference_text(store,uid,a["key"],item)
+        data.update(readerMode=text["mode"],readerBody=text.get("body","")[:12000],partial=bool(text.get("truncated")) or len(text.get("body",""))>12000)
+        if text.get("reason"):data["readerReason"]=text["reason"]
+        if item.get("readerMode")=="may_research":data["researchBody"]=data["readerBody"]
     elif n=="mio.plan":
         item=mio.get_article(store,uid,a["key"])
         if not item:raise ValueError("资讯不存在")

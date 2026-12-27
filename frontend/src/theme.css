@@ -305,3 +305,5 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 .mio-post-quote{width:100%;text-align:left;background:transparent}
 html.may-shared-motion ::view-transition-group(may-hub){animation-duration:.28s;animation-timing-function:cubic-bezier(.2,0,0,1)}
 @media(prefers-reduced-motion:reduce){.global-hub-anchor{transition:none}}
+
+.mio-screen .mio-header-morph:not(.is-open){padding-right:84px}.mio-screen .mio-home-reading{position:absolute;right:42px;top:50%;transform:translateY(-50%);width:40px;height:40px;color:var(--muted);z-index:1}
