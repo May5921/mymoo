@@ -294,3 +294,22 @@ test("Memo tabs divide the width equally and share a moving indicator",async({pa
  await expect(tabs).toBeVisible();
 });
 
+
+
+test("May discovers public search natively, streams progress and opens real source card",async({page})=>{
+ await page.goto("http://may.test:4182/may-ai/");
+ await page.getByRole("button",{name:"添加内容或工具"}).click();
+ await expect(page.getByRole("group",{name:"添加内容与工具"})).toBeVisible();
+ await expect(page.getByLabel("联网模式")).toHaveCount(0);
+ await page.getByRole("button",{name:"添加内容或工具"}).click();
+ await page.getByRole("textbox",{name:"消息",exact:true}).fill("CI_NATIVE_WEB 请核实 Python 发布日期");
+ const req=page.waitForRequest(r=>r.url().endsWith("/api/chat")&&r.method()==="POST");
+ await page.getByRole("button",{name:"发送",exact:true}).click();
+ expect((await req).postDataJSON().search).toBeUndefined();
+ await expect(page.getByRole("status").filter({hasText:"正在搜索公开资料"})).toBeVisible();
+ await expect(page.getByText("已找到测试公开资料",{exact:false})).toBeVisible();
+ await page.getByRole("button",{name:"查看来源 1"}).click();
+ const card=page.getByRole("dialog",{name:"来源详情"});
+ await expect(card).toContainText("确定性公开证据");
+ await expect(card.getByRole("link",{name:"打开原网页"})).toHaveAttribute("href","https://example.org/python");
+});

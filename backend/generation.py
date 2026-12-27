@@ -112,18 +112,20 @@ def run(row, system, upstream, runtime, memo_original, question, *, charge, emit
             if pending_count and call["name"] not in system_tools.WRITE:
                 outcomes.append({"tool":call["name"],"error":"正在等待审批，未执行后续动作"});continue
             progress=True
-            emit({"type":"status","text":"正在处理 "+("公开搜索" if call["name"]=="web.search" else "MIO" if call["name"].startswith("mio.") else "个人空间")})
+            emit({"type":"status","text":"正在搜索公开资料" if call["name"]=="web.search" else "正在读取网页正文" if call["name"]=="web.read" else "正在处理 "+("MIO" if call["name"].startswith("mio.") else "个人空间")})
             try:
                 data,proposal,receipt=runtime.invoke(call)
                 if proposal:
                     emit({"type":"confirmation_required","item":proposal});accepted+=1;pending_count+=1
-                if call["name"]=="web.search" and data:
+                if call["name"] in ("web.search","web.read") and data:
                     emit({"type":"sources","items":[{k:v for k,v in x.items() if k!="text"} for x in data]})
+                    emit({"type":"status","text":"找到 "+str(len(data))+" 条来源，正在整理回答"})
                 outcomes.append({"tool":call["name"],"result":data})
                 if receipt:
                     emit({"type":"system_action","item":receipt});accepted+=1
             except (ValueError,Conflict,mio.Unavailable,ModelError) as exc:
                 outcomes.append({"tool":call["name"],"error":str(exc)[:300]})
+                if call["name"] in ("web.search","web.read"):emit({"type":"warning","text":str(exc)[:300]})
         if reason!="completed" or pending_count:break
         if not progress:force_final=True
         # Provider-compatible continuation; results are explicitly untrusted data.

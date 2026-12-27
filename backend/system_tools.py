@@ -1,7 +1,7 @@
 """Bounded tools available to May; model chooses, service validates and executes."""
 import re
 from . import mio,mio_delivery,records,memo_assistant,asset_search,artifacts,documents,memory,watch
-READ={"watch.list","memo.read","memo.get","mio.read","mio.article","research.recent","mio.preferences","assets.search","assets.read","review.list","memory.read","web.search"}
+READ={"watch.list","memo.read","memo.get","mio.read","mio.article","research.recent","mio.preferences","assets.search","assets.read","review.list","memory.read","web.search","web.read"}
 AUTO={"mio.focus"}
 WRITE={"watch.remind","watch.condition","watch.create","memo.delete","mio.preferences.set","mio.feedback","mio.refresh","mio.save","mio.plan"}
 PROMPT="""
@@ -36,10 +36,12 @@ def validate(v):
     name=v.get("name");a=v.get("args",{})
     if name not in READ|WRITE|AUTO or not isinstance(a,dict):raise ValueError("unknown tool")
     fields={
-      "watch.list":set(),"watch.remind":{"title","due"},"watch.condition":{"title","query","criterion","interval"},"watch.create":{"title","query","interval"},"memo.read":{"query"},"memo.get":{"id"},"mio.read":{"stream"},"mio.article":{"key"},"research.recent":{"query"},"mio.preferences":set(),"assets.search":{"query"},"assets.read":{"kind","id"},"review.list":set(),"memory.read":set(),"web.search":{"query"},
+      "watch.list":set(),"watch.remind":{"title","due"},"watch.condition":{"title","query","criterion","interval"},"watch.create":{"title","query","interval"},"memo.read":{"query"},"memo.get":{"id"},"mio.read":{"stream"},"mio.article":{"key"},"research.recent":{"query"},"mio.preferences":set(),"assets.search":{"query"},"assets.read":{"kind","id"},"review.list":set(),"memory.read":set(),"web.search":{"query"},"web.read":{"urls"},
       "mio.focus":{"topic","action"},"memo.delete":{"id","revision"},"mio.preferences.set":{"brief","revision"},"mio.feedback":{"key","vote"},"mio.refresh":{"stream"},"mio.save":{"key"},"mio.plan":{"key","title"}
     }[name]
-    if set(a)!=fields:raise ValueError("invalid tool arguments")
+    if set(a)!=fields and not (name=="web.search" and set(a)=={"queries"}):raise ValueError("invalid tool arguments")
+    if name=="web.search" and "queries" in a and (not isinstance(a["queries"],list) or not 1<=len(a["queries"])<=2 or any(not isinstance(q,str) or not 1<=len(q.strip())<=300 for q in a["queries"])):raise ValueError("invalid search queries")
+    if name=="web.read" and (not isinstance(a["urls"],list) or not 1<=len(a["urls"])<=3 or any(not isinstance(u,str) or not 1<=len(u)<=1500 for u in a["urls"])):raise ValueError("invalid public URLs")
     if name in ("watch.create","watch.condition"):watch.validate(a)
     if name=="watch.remind":watch.validate_reminder(a)
     for k in ("query","id","brief","key","stream","kind","vote","title"):
@@ -54,7 +56,7 @@ def validate(v):
     return {"type":"system.tool","name":name,"args":a}
 def execute(store,uid,call,zone,row,charge,known,*,allow_write=False,allow_focus=False,observed=None):
     call=validate(call);n,a=call["name"],call["args"]
-    if n=="web.search":raise ValueError("联网搜索必须经过本轮授权")
+    if n in ("web.search","web.read"):raise ValueError("联网搜索必须经过本轮授权")
     if n=="memo.delete":raise ValueError("删除必须通过确认接口")
     if n in WRITE and not allow_write:raise ValueError("本轮不允许修改系统数据")
     if n in AUTO and not allow_focus:raise ValueError("本轮不允许自动调整近期关注")

@@ -15,7 +15,7 @@ class PrefixProxy(BaseHTTPRequestHandler):
                 if k.lower() not in ("connection","transfer-encoding","server","date"):self.send_header(k,v)
             self.end_headers()
             while True:
-                data=r.read(8192)
+                data=r.read1(8192)
                 if not data:break
                 self.wfile.write(data);self.wfile.flush()
         finally:conn.close()
