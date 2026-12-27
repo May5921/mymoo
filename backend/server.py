@@ -93,7 +93,7 @@ class Handler(BaseHTTPRequestHandler):
             if not user:return self.json(401,{"error":"请先登录"})
             if not self.account_matches(user):return self.json(409,{"error":"登录账号已切换，请重新打开页面"})
             if path=="/api/mcp/tokens":
-                return self.json(200,{"items":mcp.list_tokens(STORE,user["id"])})
+                return self.json(200,{"scopeVersion":1,"items":mcp.list_tokens(STORE,user["id"])})
             if path=="/api/config":
                 return self.json(200,{"available":bool(DEFAULT_MODEL and (DEFAULT_MODEL.get("key") or DEFAULT_MODEL.get("allow_no_key"))),"vision":bool(DEFAULT_MODEL and DEFAULT_MODEL.get("vision") is True),"search":bool(search_ready() or research.search.TAVILY_KEY)})
             if path=="/api/sandbox":
@@ -170,7 +170,7 @@ class Handler(BaseHTTPRequestHandler):
                 body=self.payload(512*1024)
             except (ValueError,TypeError):
                 return self.json(400,{"jsonrpc":"2.0","id":None,"error":{"code":-32700,"message":"Invalid JSON payload"}})
-            status,reply=mcp.handle_rpc(STORE,auth[0],auth[1],body)
+            status,reply=mcp.handle_rpc(STORE,auth[0],auth[1],body,diary_read=auth[2])
             if reply is None:
                 return self.send_data(status,b"","application/json; charset=utf-8")
             return self.json(status,reply)
@@ -221,8 +221,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 p=self.payload(2048)
                 action=p.get("action")
-                if action=="create":return self.json(200,mcp.create_token(STORE,user["id"],p.get("label")))
+                if action=="create":return self.json(200,mcp.create_token(STORE,user["id"],p.get("label"),p.get("diaryRead",False)))
                 if action=="revoke":return self.json(200,mcp.revoke_token(STORE,user["id"],p.get("id")))
+                if action=="restrict_diary_read":return self.json(200,mcp.restrict_diary_read(STORE,user["id"],p.get("id")))
                 raise ValueError("无效操作")
             except (ValueError,TypeError) as exc:return self.json(400,{"error":str(exc)[:200]})
         if path=="/api/memory/compact":
@@ -494,7 +495,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 runtime=agent_runtime.AgentRuntime(STORE,user["id"],p.get("timezone"),row,lambda:STORE.charge(user["id"],DAILY_LIMIT),memo_original,allow_mutations=capture_allowed,allow_focus=focus_allowed,allow_memory=memory_allowed,web_question=question if auto_web else None,thread_id=thread_id,message_id=message_id)
                 model_started=time.monotonic();timings["before_model_ms"]=round((model_started-request_started)*1000)
-                generation.run(row,system,upstream,runtime,memo_original,question,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT),emit=emit,interactive=interactive,capture_allowed=capture_allowed,stream_fn=stream)
+                generation.run(row,system,upstream,runtime,memo_original,question,charge=lambda:STORE.charge(user["id"],DAILY_LIMIT),emit=emit,interactive=interactive,capture_allowed=capture_allowed,stream_fn=stream,cancelled=disconnected.is_set)
             except ModelError as exc:
                 emit({"type":"error","text":str(exc)})
         except (BrokenPipeError,ConnectionResetError,TimeoutError):

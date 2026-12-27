@@ -1,6 +1,6 @@
 """Lightweight MCP (JSON-RPC 2.0) server for external agents (e.g. Muse).
 
-Exposes strictly three non-sensitive Memo tools scoped to an account bearer token:
+Exposes two write tools by default and an explicitly authorized diary read tool:
 - diary.write: write or append a daily diary entry tagged with the agent's label
 - diary.read: read recent diary entries (human and agent-authored)
 - note.capture: capture a non-sensitive Keep note
@@ -113,8 +113,14 @@ def tables(c):
         "digest TEXT UNIQUE NOT NULL, "
         "prefix TEXT NOT NULL, "
         "created INTEGER NOT NULL, "
-        "last_used INTEGER NOT NULL DEFAULT 0)"
+        "last_used INTEGER NOT NULL DEFAULT 0, "
+        "diary_read INTEGER NOT NULL DEFAULT 0 CHECK(diary_read IN (0,1)))"
     )
+    # Existing tokens historically included diary.read. Keep that explicit capability
+    # visible to owners instead of silently breaking existing integrations. New token
+    # INSERTs always store the requested scope (default false).
+    if "diary_read" not in {r[1] for r in c.execute("PRAGMA table_info(mcp_tokens)")}:
+        c.execute("ALTER TABLE mcp_tokens ADD COLUMN diary_read INTEGER NOT NULL DEFAULT 1 CHECK(diary_read IN (0,1))")
     c.execute(
         "CREATE TABLE IF NOT EXISTS record_authors("
         "uid TEXT NOT NULL, "
@@ -141,7 +147,7 @@ def list_tokens(store, uid):
     with store.db() as c:
         tables(c)
         rows = c.execute(
-            "SELECT id, label, prefix, created, last_used FROM mcp_tokens "
+            "SELECT id, label, prefix, created, last_used, diary_read FROM mcp_tokens "
             "WHERE uid=? ORDER BY created DESC",
             (uid,),
         ).fetchall()
@@ -152,12 +158,15 @@ def list_tokens(store, uid):
             "prefix": r[2],
             "created": r[3],
             "lastUsed": r[4],
+            "diaryRead": bool(r[5]),
         }
         for r in rows
     ]
 
 
-def create_token(store, uid, label):
+def create_token(store, uid, label, diary_read=False):
+    if type(diary_read) is not bool:
+        raise ValueError("读取日记权限必须明确选择")
     clean = _clean_label(label)
     token = TOKEN_PREFIX + secrets.token_urlsafe(32)
     tid = secrets.token_hex(12)
@@ -170,8 +179,8 @@ def create_token(store, uid, label):
         if count >= MAX_TOKENS_PER_ACCOUNT:
             raise ValueError(f"每个账号最多创建 {MAX_TOKENS_PER_ACCOUNT} 个 MCP 令牌")
         c.execute(
-            "INSERT INTO mcp_tokens(id, uid, label, digest, prefix, created, last_used) VALUES(?,?,?,?,?,?,0)",
-            (tid, uid, clean, _digest(token), prefix, now),
+            "INSERT INTO mcp_tokens(id, uid, label, digest, prefix, created, last_used, diary_read) VALUES(?,?,?,?,?,?,0,?)",
+            (tid, uid, clean, _digest(token), prefix, now, int(diary_read)),
         )
     return {
         "id": tid,
@@ -179,6 +188,7 @@ def create_token(store, uid, label):
         "prefix": prefix,
         "created": now,
         "lastUsed": 0,
+        "diaryRead": diary_read,
         "token": token,
     }
 
@@ -194,8 +204,20 @@ def revoke_token(store, uid, tid):
     return {"ok": True}
 
 
+def restrict_diary_read(store, uid, tid):
+    """Allow owners to remove read permission without rotating write tokens."""
+    if not isinstance(tid, str) or not re.fullmatch(r"[a-f0-9]{24}", tid):
+        raise ValueError("无效令牌 ID")
+    with store.db() as c:
+        tables(c)
+        changed = c.execute("UPDATE mcp_tokens SET diary_read=0 WHERE uid=? AND id=?", (uid, tid)).rowcount
+    if not changed:
+        raise ValueError("令牌不存在")
+    return {"ok": True}
+
+
 def authenticate(store, header):
-    """Resolve an Authorization Bearer MCP token to (uid, label) or None."""
+    """Resolve an Authorization Bearer token to (uid, label, diary_read) or None."""
     if not isinstance(header, str) or not header.startswith("Bearer "):
         return None
     token = header[7:].strip()
@@ -206,13 +228,13 @@ def authenticate(store, header):
     with store.db() as c:
         tables(c)
         row = c.execute(
-            "SELECT id, uid, label FROM mcp_tokens WHERE digest=?",
+            "SELECT id, uid, label, diary_read FROM mcp_tokens WHERE digest=?",
             (digest,),
         ).fetchone()
         if not row:
             return None
         c.execute("UPDATE mcp_tokens SET last_used=? WHERE id=?", (now, row[0]))
-    return row[1], row[2]
+    return row[1], row[2], bool(row[3])
 
 
 def _guard_no_secret(text):
@@ -226,7 +248,9 @@ def _set_author(store, uid, record_id, author):
         c.execute("INSERT OR REPLACE INTO record_authors(uid, id, author) VALUES(?,?,?)", (uid, record_id, author))
 
 
-def _call_tool(store, uid, agent_label, name, args):
+def _call_tool(store, uid, agent_label, name, args, *, diary_read=False):
+    if name == "diary.read" and not diary_read:
+        raise ValueError("此令牌未获读取日记权限")
     if not isinstance(args, dict):
         raise ValueError("工具参数必须是对象")
 
@@ -368,7 +392,7 @@ def _rpc_error(rpc_id, code, message):
     return {"jsonrpc": "2.0", "id": rpc_id, "error": {"code": code, "message": message}}
 
 
-def handle_rpc(store, uid, agent_label, payload):
+def handle_rpc(store, uid, agent_label, payload, *, diary_read=False):
     """Process one JSON-RPC 2.0 MCP message. Returns (status_code, dict | None)."""
     if not isinstance(payload, dict) or payload.get("jsonrpc") != "2.0":
         return 400, _rpc_error(None, -32600, "Invalid JSON-RPC 2.0 request")
@@ -395,12 +419,12 @@ def handle_rpc(store, uid, agent_label, payload):
     if method == "ping":
         return 200, {"jsonrpc": "2.0", "id": rpc_id, "result": {}}
     if method == "tools/list":
-        return 200, {"jsonrpc": "2.0", "id": rpc_id, "result": {"tools": TOOLS}}
+        return 200, {"jsonrpc": "2.0", "id": rpc_id, "result": {"tools": [tool for tool in TOOLS if diary_read or tool["name"] != "diary.read"]}}
     if method == "tools/call":
         if not isinstance(params, dict) or not isinstance(params.get("name"), str):
             return 200, _rpc_error(rpc_id, -32602, "Missing tool name")
         try:
-            result = _call_tool(store, uid, agent_label, params["name"], params.get("arguments", {}))
+            result = _call_tool(store, uid, agent_label, params["name"], params.get("arguments", {}), diary_read=diary_read)
             return 200, {
                 "jsonrpc": "2.0",
                 "id": rpc_id,

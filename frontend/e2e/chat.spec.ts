@@ -512,3 +512,29 @@ test("MIO inline preferences cancel without extra confirmation and keep a single
  await expect(panel.getByRole("textbox",{name:"我的信息偏好"})).toHaveValue("开源");
 });
 
+
+test("external agent diary read is opt-in and can be removed without revoking writes",async({page})=>{
+ const items:any[]=[{id:"legacy",label:"Old",prefix:"safe…",created:1,lastUsed:0,diaryRead:true}];
+ const created:unknown[]=[];
+ await page.route("**/api/mcp/tokens",async route=>{
+  if(route.request().method()==="GET")return route.fulfill({json:{scopeVersion:1,items}});
+  const data=route.request().postDataJSON();
+  if(data.action==="create"){created.push(data);const item={id:"new",label:data.label,prefix:"safe…",created:2,lastUsed:0,diaryRead:data.diaryRead};items.push(item);return route.fulfill({json:{...item,token:"mymoo_mcp_test"}})}
+  if(data.action==="restrict_diary_read"){items.find(x=>x.id===data.id).diaryRead=false;return route.fulfill({json:{ok:true}})}
+  return route.fulfill({status:400,json:{error:"unexpected"}});
+ });
+ await page.getByRole("button",{name:"管理中心",exact:true}).click();
+ await page.getByRole("button",{name:/外部 Agent（MCP）/}).click();
+ const opt=page.getByRole("checkbox",{name:/允许读取全部日记正文/});
+ await expect(opt).not.toBeChecked();
+ await page.getByRole("button",{name:"创建令牌"}).click();
+ await expect(page.locator(".mcp-secret")).toContainText("仅写入");
+ expect(created).toEqual([{action:"create",label:"Muse",diaryRead:false}]);
+ const old=page.locator(".mcp-row").filter({hasText:"Old"});
+ await expect(old).toContainText("可读全部日记正文及写入");
+ page.once("dialog",d=>d.accept());
+ await old.getByRole("button",{name:"取消读取"}).click();
+ await expect(old).toContainText("仅写入");
+ await expect(old.getByRole("button",{name:"撤销 Old"})).toBeVisible();
+ await expect(old.getByRole("button",{name:"取消读取"})).toHaveCount(0);
+});

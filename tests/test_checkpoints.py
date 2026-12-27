@@ -26,6 +26,13 @@ class CheckpointTests(unittest.TestCase):
         with self.store.db() as c:
             self.assertEqual(c.execute("SELECT count(*) FROM chat_checkpoints WHERE uid=?",(self.uid,)).fetchone()[0],0)
 
+    def test_incomplete_budget_end_keeps_partial_checkpoint(self):
+        cp=checkpoints.ReplyCheckpoint(self.store,self.uid,"thread","msg")
+        cp.observe({"type":"delta","text":"hello partial"})
+        cp.observe({"type":"done","reason":"tool_limit"})
+        result=checkpoints.recover(self.store,self.uid,self.store.get(self.uid))
+        self.assertTrue(result["threads"][0]["messages"][0]["stopped"])
+
     def test_completed_checkpoint_and_divergent_text(self):
         cp=checkpoints.ReplyCheckpoint(self.store,self.uid,"thread","msg")
         cp.observe({"type":"delta","text":"hello world"})

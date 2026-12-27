@@ -149,6 +149,8 @@ class Store:
             """)
             from .asset_search import initialize
             initialize(c)
+            from .mcp import tables as initialize_mcp
+            initialize_mcp(c)
     @contextmanager
     def db(self):
         c=sqlite3.connect(self.path,timeout=15)

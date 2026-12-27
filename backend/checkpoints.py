@@ -14,7 +14,7 @@ class ReplyCheckpoint:
         if kind=="delta" and isinstance(event.get("text"),str):
             self.text=(self.text+event["text"])[:200000];self.dirty=True
         elif kind=="done":
-            self.status="completed";self.dirty=True
+            self.status="completed" if event.get("reason","completed") in ("completed","awaiting_approval") else "partial";self.dirty=True
         elif kind=="error":
             self.status="partial";self.dirty=True
         if self.dirty and (kind in ("done","error") or time.monotonic()-self.last>=1):
