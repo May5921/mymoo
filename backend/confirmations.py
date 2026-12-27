@@ -52,6 +52,23 @@ def propose(store,uid,kind,payload,known=None,observed=None,*,thread_id=None,mes
             else:preview["操作"]={"like":"喜欢","hide":"减少此类内容","clear":"取消反馈"}[a["vote"]]
         elif name=="mio.refresh":
             label="刷新 MIO 信息流";preview={"信息流":{"today":"今日","discover":"发现","featured":"精选"}[a["stream"]]}
+        elif name=="watch.manage":
+            labels={"pause":"暂停关注","resume":"恢复关注","delete":"删除关注","read":"标为已读","read_all":"全部标为已读"}
+            label=labels[a["action"]];preview={"操作":labels[a["action"]],**({"目标编号":a["id"]} if a["id"] else {})}
+        elif name=="tasks.cancel":
+            label="停止任务";preview={"任务编号":a["id"],"说明":"将取消尚未确认的动作，已完成的写入不会撤销。"}
+        elif name=="memo.complete":
+            old=records.get(store,uid,a["id"])
+            if not old or old["revision"]!=a["revision"]:raise ValueError("请先读取最新记录及版本")
+            label="完成计划" if a["done"] else "重新打开计划";preview={"目标":old["title"],"变更为":"已完成" if a["done"] else "未完成"}
+        elif name=="mio.library.set":
+            labels={"save":"加入稍后阅读","remove":"移出稍后阅读","follow":"关注信息来源","unfollow":"取消关注来源"}
+            label=labels[a["action"]];preview={"操作":labels[a["action"]],"目标":a["target"]}
+        elif name=="memory.manage":
+            labels={"save":"保存记忆","delete":"删除记忆","accept_candidate":"记住候选","dismiss_candidate":"忽略候选"}
+            label=labels[a["action"]];preview={"操作":labels[a["action"]],"内容":a["value"]}
+        elif name=="work.save":
+            label="保存到作品区";preview={"标题":a["title"],"类型":a["language"],"长度":f"{len(a['body'])} 字"}
         else:raise ValueError("不支持的写入工具")
     else:raise ValueError("不支持的操作")
     token=secrets.token_urlsafe(32);now=int(time.time())

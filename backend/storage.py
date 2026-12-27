@@ -55,7 +55,7 @@ def validate_thread(t):
             if m["role"] != "assistant" or not isinstance(xs, list) or len(xs) > 6:
                 raise ValueError("无效操作回执")
             for x in xs:
-                if not isinstance(x, dict) or x.get("target") not in ("mio", "record", "watch") or not isinstance(x.get("label"), str) or not 1 <= len(x["label"]) <= 200 or (x["target"] == "record" and (not isinstance(x.get("id"), str) or not re.fullmatch(r"[a-f0-9]{32}", x["id"]))):
+                if not isinstance(x, dict) or x.get("target") not in ("mio", "record", "watch", "work", "memory", "task") or not isinstance(x.get("label"), str) or not 1 <= len(x["label"]) <= 200 or (x["target"] in ("record", "work") and x.get("id") is not None and (not isinstance(x.get("id"), str) or not re.fullmatch(r"[a-f0-9]{32}", x["id"]))):
                     raise ValueError("无效操作回执")
         if "memoSaved" in m:
             x = m["memoSaved"]

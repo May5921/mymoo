@@ -50,6 +50,7 @@ def snapshot(store,uid,question,zone):
     selected=[];original={};budget=32000
     for x in ranked[:60]:
         copy={k:x[k] for k in ("id","revision","kind","title","date","time","end_time","done")}
+        if x.get("author"):copy["author"]=x["author"]
         copy["body"]=x["body"][:1200];copy["partial"]=len(x["body"])>1200
         n=len(str(copy))
         if n>budget:continue
