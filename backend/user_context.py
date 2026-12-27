@@ -69,18 +69,18 @@ def starters(store, uid):
     items = []
     focus = _focus_topics(store, uid)
     if focus:
-        items.append(f"查一下「{focus[0][:18]}」最近有什么值得关注的变化，做好汇报我")
+        items.append(f"查一下「{focus[0][:12]}」最新变化")
     try:
         rows = records.listing(store, uid)
         plans = [r for r in rows if r.get("kind") in ("task", "event") and not r.get("done")]
         if plans:
-            items.append(f"帮我梳理接下来的计划，先从「{(plans[0].get('title') or '')[:16]}」开始")
+            items.append(f"梳理「{(plans[0].get('title') or '')[:10]}」的安排")
     except Exception:
         pass
     defaults = [
-        "研究一下最近 AI Agent 的新动向，整理要点放后台做好叫我",
-        "结合今天的热点，挑 3 条最值得我看的",
-        "每天帮我盯着一件公开的事，有新变化提醒我",
+        "看今天值得读的",
+        "梳理接下来的计划",
+        "帮我盯一件公开的事",
     ]
     for text in defaults:
         if len(items) >= 3:
