@@ -333,3 +333,11 @@ html.may-shared-motion ::view-transition-group(may-hub){animation-duration:.28s;
 @keyframes mayPulseText{0%,100%{opacity:1}50%{opacity:.45}}
 .may-breathing{animation:mayPulseText 1.6s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.may-breathing{animation:none}}
+.mio-reader-more{position:relative;display:inline-block}
+.mio-reader-more>summary{cursor:pointer;list-style:none;font-size:13.5px;color:var(--muted);padding:6px 8px;user-select:none}
+.mio-reader-more>summary::-webkit-details-marker{display:none}
+.mio-reader-more-actions{display:flex;flex-wrap:wrap;gap:12px;padding-top:8px;margin-top:6px;border-top:1px solid var(--line)}
+.mio-interest-more{margin:10px 0 4px}
+.mio-interest-more>summary{font-size:13px;color:var(--muted);cursor:pointer;user-select:none;padding:4px 0}
+.mio-post-cover{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-top:8px}
+.memo-tag-filter-solo{margin:4px 0 8px}

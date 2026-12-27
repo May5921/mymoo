@@ -213,6 +213,7 @@ test("MIO interest description persists and article feedback hides a source",asy
  await page.getByRole("button",{name:"观察",exact:true}).click();await page.getByRole("button",{name:"定制兴趣",exact:true}).click();const input=page.getByRole("textbox",{name:"我的信息偏好"});await input.fill("喜欢开源项目");
  await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.locator(".mio-discover-toolbar")).toContainText("May 观察");
  expect(brief).toBe("喜欢开源项目");await page.getByRole("button",{name:/开源资讯/}).click();
+ await page.locator(".mio-reader-more > summary").click();
  await page.getByRole("button",{name:"不感兴趣",exact:true}).click();await expect(page.getByText("已减少类似内容",{exact:false})).toBeVisible();await expect(page.getByRole("button",{name:/开源资讯/})).toHaveCount(0);
  await page.getByRole("button",{name:"撤销",exact:true}).click();await expect(page.getByRole("button",{name:/开源资讯/})).toBeVisible();
 });
@@ -367,6 +368,7 @@ test("MIO read later and history stay separate from Memo",async({page})=>{
  });
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
  await page.getByRole("button",{name:/值得稍后阅读/}).click();
+ await page.locator(".mio-reader-more > summary").click();
  await page.getByRole("button",{name:"稍后阅读",exact:true}).click();
  await expect(page.getByRole("button",{name:"取消稍后阅读",exact:true})).toHaveAttribute("aria-pressed","true");
  await page.getByRole("button",{name:"返回信息流",exact:true}).click();
@@ -411,12 +413,9 @@ test("Memo and MIO expose contextual tools inline without drawers or extra tabs"
  await expect(page.locator(".memo-tabs button")).toHaveCount(3);
  const memo=page.getByRole("region",{name:"Memo",exact:true});
  await page.getByRole("button",{name:"便签",exact:true}).click();
- await expect(memo.getByRole("button",{name:"导入笔记",exact:true})).toBeVisible();
- await expect(memo.getByRole("button",{name:"备份全部记录",exact:true})).toBeVisible();
- const rects=await memo.locator(".memo-list-toolbar").evaluate(e=>({width:e.clientWidth,scroll:e.scrollWidth,height:e.getBoundingClientRect().height}));
- expect(rects.scroll).toBeLessThanOrEqual(rects.width+1);expect(rects.height).toBeLessThan(55);
- await page.getByRole("button",{name:"计划",exact:true}).click();
  await expect(memo.getByRole("button",{name:"导入笔记",exact:true})).toHaveCount(0);
+ await expect(memo.getByRole("button",{name:"备份全部记录",exact:true})).toHaveCount(0);
+ await page.getByRole("button",{name:"计划",exact:true}).click();
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
  for(const name of ["趋势","观察"])await expect(page.getByRole("button",{name,exact:true})).toBeVisible();
  await expect(page.locator(".mio-tabs button")).toHaveCount(2);
@@ -562,7 +561,8 @@ test("MIO following shows durable toggle and reopens with current state",async({
  });
  await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"MIO",exact:true}).click();
  await page.getByRole("button",{name:/明确关注状态/}).click();
+ await page.locator(".mio-reader-more > summary").click();
  await page.getByRole("button",{name:"关注来源",exact:true}).click();await expect(page.getByRole("button",{name:"已关注来源 · 取消"})).toHaveAttribute("aria-pressed","true");
- await page.getByRole("button",{name:"返回信息流"}).click();await page.getByRole("button",{name:/明确关注状态/}).click();await expect(page.getByRole("button",{name:"已关注来源 · 取消"})).toBeVisible();
+ await page.getByRole("button",{name:"返回信息流"}).click();await page.getByRole("button",{name:/明确关注状态/}).click();await page.locator(".mio-reader-more > summary").click();await expect(page.getByRole("button",{name:"已关注来源 · 取消"})).toBeVisible();
  await page.getByRole("button",{name:"已关注来源 · 取消"}).click();await expect(page.getByRole("button",{name:"关注来源",exact:true})).toHaveAttribute("aria-pressed","false");
 });
