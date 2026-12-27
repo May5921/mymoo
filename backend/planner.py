@@ -47,3 +47,9 @@ def decide(row,question):
                 if len(out)>4000:return []
     finally:it.close()
     return parse(out)
+
+BACKGROUND=re.compile(r"(?:放到?|丢到?|交到?|转到?|在)后台.{0,12}(?:做|查|跑|研究|整理|分析|处理|弄)|(?:弄|查|研究|整理|分析|做)完.{0,6}(?:告诉我|叫我|通知我|汇报|发我|提醒我)|好了.{0,4}(?:告诉我|叫我|汇报)|(?:in the background|run in background|let me know when (?:it'?s|you'?re) done)",re.I)
+
+def wants_background(question):
+    """Conservative intent check for delegating work to the background runner."""
+    return isinstance(question,str) and 4<=len(question.strip())<=4000 and bool(BACKGROUND.search(question))

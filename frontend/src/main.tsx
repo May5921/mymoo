@@ -154,7 +154,41 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  function closeNoteSheet(message?:string){setNoteSheet(null);if(noteFromHub.current){noteFromHub.current=false;setSettingsPage("home");setSettings(true)}if(message){setNotice(message);setRecordChange(n=>n+1)}}
 
  const updateWatch=useCallback((x:WatchData)=>setWatchUnread(x.unread||0),[]);
- useEffect(()=>{let live=true;const read=()=>api("watch/status",undefined,8000).then(x=>{if(live)updateWatch(x)}).catch(()=>{});void read();const t=window.setInterval(read,60000);return()=>{live=false;window.clearInterval(t)}},[api,updateWatch]);
+ const [attentionReports,setAttentionReports]=useState<{taskId:string;threadId:string;messageId:string;title:string;status:string;summary:string;created:number}[]>([]);
+ const [memoryCandidates,setMemoryCandidates]=useState<{id:string;body:string;source:string;originRef:string;created:number}[]>([]);
+ const [starters,setStarters]=useState<string[]>([]);
+ const deliveredReports=useRef<Set<string>>(new Set());
+ useEffect(()=>{
+  let live=true;
+  const read=()=>api("attention",undefined,8000).then(x=>{
+   if(!live||!x||typeof x!=="object")return;
+   if(typeof x.watchUnread==="number")setWatchUnread(x.watchUnread);
+   const reps=Array.isArray(x.reports)?x.reports:[];
+   setAttentionReports(reps);
+   setMemoryCandidates(Array.isArray(x.memoryCandidates)?x.memoryCandidates:[]);
+   for(const r of reps){
+    if(r?.taskId&&r?.threadId&&r?.messageId&&r?.summary&&!deliveredReports.current.has(r.taskId)){
+     deliveredReports.current.add(r.taskId);
+     patch(r.threadId,r.messageId,m=>({...m,content:r.summary,stopped:false,error:undefined}));
+     setNotice(r.status==="waiting_approval"?"后台任务等待你确认":"后台任务已完成，结果已回到原对话");
+    }
+   }
+  }).catch(()=>api("watch/status",undefined,8000).then(x=>{if(live)updateWatch(x)}).catch(()=>{}));
+  void read();
+  const t=window.setInterval(()=>{if(document.visibilityState!=="hidden")void read()},15000);
+  return()=>{live=false;window.clearInterval(t)};
+ },[api,updateWatch]);
+ async function openReport(r:{taskId:string;threadId:string;messageId:string;summary:string;title:string}){
+  setSettings(false);setRecords(null);setMio(false);setWatchOpen(false);
+  setActive(r.threadId);
+  if(r.summary)patch(r.threadId,r.messageId,m=>({...m,content:r.summary,stopped:false,error:undefined}));
+  setAttentionReports(p=>p.filter(x=>x.taskId!==r.taskId));
+  await api("attention/seen",{taskId:r.taskId}).catch(()=>{});
+ }
+ async function resolveCandidate(id:string,decision:"accept"|"dismiss"){
+  try{await api("memory/candidates",{id,decision});setMemoryCandidates(p=>p.filter(x=>x.id!==id));setNotice(decision==="accept"?"已记住":"已忽略")}
+  catch(e){setNotice(e instanceof Error?e.message:"操作失败")}
+ }
  const [confirmations,setConfirmations]=useState<PendingConfirmation[]>([]);
  useEffect(()=>{let alive=true;api("confirmations/pending").then(result=>{if(!alive||!Array.isArray(result.items))return;const items:PendingConfirmation[]=result.items.filter((x:any)=>typeof x?.token==="string"&&typeof x?.label==="string"&&typeof x?.preview==="string"&&typeof x?.tid==="string"&&typeof x?.mid==="string");setConfirmations(old=>[...old,...items.filter(x=>!old.some(y=>y.token===x.token))])}).catch(()=>{});return()=>{alive=false}},[]);
  const [confirming,setConfirming]=useState(false),[approvalDeferred,setApprovalDeferred]=useState(false);
@@ -180,6 +214,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
  const [mioVisited,setMioVisited]=useState(false);
  const [mioChange,setMioChange]=useState(0);
  const [mioFocusChange,setMioFocusChange]=useState(0);
+ useEffect(()=>{let live=true;api("starters",undefined,8000).then(x=>{if(live&&Array.isArray(x?.items))setStarters(x.items.filter((s:unknown)=>typeof s==="string").slice(0,3))}).catch(()=>{});return()=>{live=false}},[api,recordChange,mioFocusChange]);
  const [memoTab,setMemoTab]=useState<MemoTab>("diary");
  const [memoOverlay,setMemoOverlay]=useState({hideHub:false,blockSwipe:false});
  const [mioOverlay,setMioOverlay]=useState({hideHub:false,blockSwipe:false});
@@ -529,6 +564,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
     else if(e.type==="memory")patch(tid,mid,m=>({...m,memoryCount:e.count}));
     else if(e.type==="warning")patch(tid,mid,m=>({...m,warning:e.text}));
     else if(e.type==="transport"&&e.mode==="json")startProcessing("正在处理");
+    else if(e.type==="delegated"&&typeof e.text==="string"){stopProcessing();componentsReceived++;reply=e.text;flush()}
     else if(e.type==="error")throw Error(e.text);
     else if(e.type==="done"){stopProcessing();done=true}
    }
@@ -696,7 +732,7 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   <main>
    <header className="may-home-header"><button type="button" className="mobile-only may-brand-menu" aria-label="历史对话" aria-expanded={drawer} aria-controls="may-sidebar" onClick={()=>moveDrawer(true)}><span className="product-brand"><MayMark key={active} size={24} motion="draw"/><b>May</b><span className="product-caption">智能助手</span></span><ChevronRight className="may-menu-glyph" size={16} aria-hidden="true"/></button><span className="desktop-thread-title" title={thread?.title}>{messages.length?thread?.title||"新对话":"May"}</span><div className="watch-header-actions"><button className="icon" aria-label="新对话" onClick={fresh} disabled={uploading||listening}><SquarePen size={22}/></button></div></header>
    <div className="conversation" ref={scroll} onScroll={onScroll}>
-    {!messages.length?<div ref={scrollContent} className="welcome feed-reveal" key={active}><MayMark size={42} motion="draw"/><h1>和 May 聊聊</h1>{configError?<p role="alert">{configError}</p>:ready&&!model?<p>服务暂未配置，请联系管理员。</p>:<p>提问、探索、创造。</p>}</div>:<div ref={scrollContent} className="messages">{messages.map((m,i)=><MessageBoundary key={active+":"+m.id+":"+(m.version??0)} message={m} retry={()=>retry(i)} canRetry={m.role==="assistant"&&!busy&&model&&!m.imageTask}><MessageContent render={()=><article data-message-id={m.id} className={"message "+m.role+(busy&&i===messages.length-1?" generating":"")}>
+    {!messages.length?<div ref={scrollContent} className="welcome feed-reveal" key={active}><MayMark size={42} motion="draw"/><h1>和 May 聊聊</h1>{configError?<p role="alert">{configError}</p>:ready&&!model?<p>服务暂未配置，请联系管理员。</p>:<><p>提问、探索、创造。</p>{!!starters.length&&<div className="welcome-starters">{starters.map((s,i)=><button key={i} type="button" className="welcome-starter" onClick={()=>{setInput(s);requestAnimationFrame(()=>textarea.current?.focus())}}>{s}</button>)}</div>}</>}</div>:<div ref={scrollContent} className="messages">{messages.map((m,i)=><MessageBoundary key={active+":"+m.id+":"+(m.version??0)} message={m} retry={()=>retry(i)} canRetry={m.role==="assistant"&&!busy&&model&&!m.imageTask}><MessageContent render={()=><article data-message-id={m.id} className={"message "+m.role+(busy&&i===messages.length-1?" generating":"")}>
       {m.role==="user"?<div className="user-message">{!!m.images?.length&&<div className="message-images">{m.images.map(id=><a key={id} href={apiUrl("images/"+id)} target="_blank" rel="noopener noreferrer"><img src={apiUrl("images/"+id)} alt="用户上传的图片" loading="lazy"/></a>)}</div>}{!!m.files?.length&&<div className="message-files">{m.files.map(f=><FileCard key={f.id} file={f} open={()=>void openFile(f)}/>)}</div>}{m.refs?.length?<div className="context-links">{m.refs.map(ref=><span key={ref.kind+ref.id}><FileText size={15}/>{ref.kind==="record"?"Memo":"MIO"} · {ref.title}</span>)}</div>:null}{m.content&&<div className="user-bubble" dir="auto">{m.content}</div>}<div className="actions user-actions"><button className="icon user-edit" aria-label="编辑消息并创建分支" disabled={busy||uploading} onClick={()=>setEdit({index:i,text:m.content})}><Pencil size={16}/></button><button className="icon" aria-label="更多消息操作" disabled={busy||uploading} onClick={()=>setMore(i)}><MoreHorizontal size={19}/></button></div></div>:<><AssistantHeading message={m} generating={busy&&i===messages.length-1} status={busy&&i===messages.length-1?status:""}/><div className="markdown"><RichText text={m.content} onOpenCode={openCode} sources={m.sources} onCitation={setSourceDetail}/>{!!m.generatedImages?.length&&<div className="generated-images">{m.generatedImages.map(id=><div key={id}><a href={apiUrl("images/"+id)} target="_blank" rel="noopener noreferrer"><img src={apiUrl("images/"+id)} alt="May 生成的图片" loading="lazy"/></a><button className="text-link" onClick={()=>{const link=document.createElement("a");link.href=apiUrl("images/"+id);link.download="may-image.jpg";link.click()}}>保存图片</button>{config.vision&&<button className="text-link" disabled={busy||uploading||attachments.length>=4} onClick={()=>setAttachments(p=>p.includes(id)?p:[...p,id])}>用于对话</button>}</div>)}</div>}</div>
       {m.systemActions?.map((a,i)=><div className="memo-saved-inline" key={i}><FileText size={17}/><span>{a.label}</span><button className="text-link" onClick={()=>{if(a.target==="mio")navigate("mio");else if(a.target==="watch"){watchFromHub.current=false;setWatchOpen(true)}else if(a.id&&!a.label.startsWith("已删除"))void openHit({kind:"record",id:a.id,title:a.label,excerpt:""}).catch(e=>setNotice(e.message));else navigate("records")}}>查看</button></div>)}
       {m.memoSaved&&<div className="memo-saved-inline"><FileText size={17}/><span>{m.memoSaved.created===false?"已在 Memo 中":"已保存到 Memo"} · {m.memoSaved.title}</span><button className="text-link" onClick={()=>void openHit({kind:"record",id:m.memoSaved!.id,title:m.memoSaved!.title,excerpt:""}).catch(e=>setNotice(e.message))}>查看</button>{m.memoSaved.created===false?null:<button className="text-link" disabled={busy} onClick={async()=>{try{if(!confirm("确认删除这条笔记？"))return;await api("records/delete",{id:m.memoSaved!.id,revision:m.memoSaved!.revision});patch(active,m.id,x=>{const {memoSaved,...rest}=x;return rest});setRecordChange(n=>n+1);setNotice("已撤销保存")}catch(e){setNotice(e instanceof Error?e.message:"撤销失败")}}}>撤销</button>}</div>}
@@ -720,11 +756,13 @@ function App({user,snapshot,singleUser}:{user:User;snapshot:Snapshot;singleUser:
   {workspace&&<Workspace seed={workspace.seed} api={api} close={()=>setWorkspace(null)} useInChat={body=>{setInput(p=>p+(p?"\n\n":"")+body);setWorkspace(null);requestAnimationFrame(()=>textarea.current?.focus())}}/>}
   {mioVisited&&<div hidden={!mio}><Mio changeVersion={mioChange} focusVersion={mioFocusChange} visible={mio} close={()=>setMio(false)} api={api} nav={<PrimaryNav active="mio" onChange={navigate}/>} onHeaderState={onMioHeaderState} disabled={!model||uploading||listening||jobs.current.size>=2} ask={(body,item)=>askFromModule(item.key?"请分析这条 MIO 资讯的要点与价值，并区分事实和推断："+item.title:body,"MIO",item.key?{kind:"article",id:item.key,title:item.title}:undefined)} save={saveArticle} openSaved={seed=>{setMio(false);setRecords({seed,fromMio:true,existing:true})}}/></div>}
   {records&&<Records privateNotes={privateNotes} api={api} threads={threads} summaryReady={model&&!anyBusy&&syncStatus==="已同步"&&latest.current===saved.current} openConversation={openConversation} seed={records.seed} existing={records.existing} initialTab={memoTab} onTab={setMemoTab} operation={records.operation} onSaved={()=>{dismissShared(records.operation);setRecordChange(n=>n+1);if(records.returnAfterSave||records.fromMio){setRecords(null);if(records.fromMio)setMio(true);else setNotice("已保存到 Memo")}}} close={()=>{dismissShared(records.operation);setRecords(null);if(records.fromMio)setMio(true)}} ask={(body,record)=>askFromModule(record?.id?"帮我分析这条 Memo 记录："+record.title:"帮我分析这条 Memo 记录：\n"+body,"Memo",record?.id?{kind:"record",id:record.id,title:record.title}:undefined)} nav={<PrimaryNav active="records" onChange={navigate}/>} onHeaderState={onMemoHeaderState} useInChat={body=>{setInput(p=>p+(p?"\n\n":"")+body);setRecords(null);requestAnimationFrame(()=>textarea.current?.focus())}}/>}
-  <div className={"global-hub-anchor"+(hideGlobalHub?" is-hidden":"")} aria-hidden={hideGlobalHub} inert={hideGlobalHub}><HubAvatar label={singleUser?"May":user.username} avatar={avatar} unread={watchUnread+confirmations.length} onClick={()=>moveHub(true)}/></div>
+  <div className={"global-hub-anchor"+(hideGlobalHub?" is-hidden":"")} aria-hidden={hideGlobalHub} inert={hideGlobalHub}><HubAvatar label={singleUser?"May":user.username} avatar={avatar} unread={watchUnread+confirmations.length+attentionReports.length+memoryCandidates.length} onClick={()=>moveHub(true)}/></div>
   {library&&<Library key={library+":"+assetTarget} kind={library} initialId={assetTarget} api={api} threads={threads} close={()=>setLibrary(null)} vision={config.vision} disabled={busy||uploading||listening} openThread={id=>{if(uploading||listening)return;setActive(id);setLibrary(null);setNotice("")}} addFile={f=>{if(files.length>=4&&!files.some(x=>x.id===f.id)){setNotice("每条消息最多 4 个文件");setLibrary(null);return}setFiles(prev=>prev.some(x=>x.id===f.id)?prev:[...prev,f]);setLibrary(null)}} addImage={id=>{if(attachments.length>=4&&!attachments.includes(id)){setNotice("每条消息最多 4 张图片");setLibrary(null);return}setAttachments(prev=>prev.includes(id)?prev:[...prev,id]);setLibrary(null)}}/>}
   {settings&&<section className="settings-screen" aria-label="设置"><header><button className="icon" aria-label="返回" onClick={()=>settingsPage==="home"?moveHub(false):setSettingsPage("home")}><ArrowLeft size={23}/></button><b>{({home:"管理中心",reply:"回复方式",memory:"个性化与记忆",mcp:"外部 Agent（MCP）",account:"账号",data:"数据管理"})[settingsPage]}</b><span className="settings-header-spacer"/></header><div className="settings-content">
   {settingsPage==="home"?<><div className="settings-profile"><input ref={avatarInput} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const f=e.target.files?.[0];e.target.value="";void uploadAvatar(f)}}/><button type="button" className="settings-avatar-btn" aria-label="更换头像" disabled={avatarBusy} onClick={()=>avatarInput.current?.click()}>{avatar?<img className="hub-avatar-img" src={avatar} alt=""/>:<MayMark size={30}/>}</button><div><b>{singleUser?"May":user.username}</b><p className="muted">{singleUser?"个人空间 · ":""}{syncStatus}</p><div className="settings-profile-actions"><button type="button" className="text-link" disabled={avatarBusy} onClick={()=>avatarInput.current?.click()}>{avatarBusy?"保存中…":"更换头像"}</button>{avatar&&<button type="button" className="text-link" disabled={avatarBusy} onClick={()=>void clearAvatar()}>恢复默认</button>}</div></div></div>
   <p className="settings-group-label">Agent 与连接</p>{approvalDeferred&&confirmations.length>0&&<button className="settings-link" onClick={()=>{setSettings(false);setApprovalDeferred(false)}}><div><b>{confirmations.length} 项待确认操作</b><small>稍后处理的操作尚未执行</small></div><ChevronRight size={19}/></button>}
+  {attentionReports.map(r=><button key={r.taskId} className="settings-link" onClick={()=>void openReport(r)}><div><b>后台汇报 · {r.title.slice(0,22)||"任务完成"}</b><small>{r.status==="waiting_approval"?"等待你确认操作":r.status==="failed"?"执行遇到问题，点开查看":"已完成，点开回到原对话"}</small></div><span className="hub-link-tail"><span className="hub-badge">新</span><ChevronRight size={19}/></span></button>)}
+  {!!memoryCandidates.length&&memoryCandidates.map(c=><div key={c.id} className="hub-candidate"><div className="hub-candidate-text">要记住吗：{c.body}</div><div className="hub-candidate-actions"><button type="button" className="text-link" onClick={()=>void resolveCandidate(c.id,"accept")}>记住</button><button type="button" className="text-link" onClick={()=>void resolveCandidate(c.id,"dismiss")}>忽略</button></div></div>)}
   <button className="settings-link" onClick={()=>{watchFromHub.current=true;setSettings(false);setWatchOpen(true)}}><div><b>任务与持续关注</b><small>执行进度、审批、时间提醒与公开监测</small></div><span className="hub-link-tail">{watchUnread>0&&<span className="hub-badge">{watchUnread}</span>}<ChevronRight size={19}/></span></button>
   <button className="settings-link" onClick={()=>setSettingsPage("mcp")}><div><b>外部 Agent（MCP）</b><small>连接 Muse 等 Agent 写日记</small></div><ChevronRight size={19}/></button>
   <p className="settings-group-label">记忆与隐私</p>

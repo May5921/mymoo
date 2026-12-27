@@ -153,6 +153,8 @@ class Store:
             initialize_mcp(c)
             from .taskflows import initialize as initialize_tasks
             initialize_tasks(c)
+            from .memory import initialize as initialize_memory
+            initialize_memory(c)
     @contextmanager
     def db(self):
         c=sqlite3.connect(self.path,timeout=15)

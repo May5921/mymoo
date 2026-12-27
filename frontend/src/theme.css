@@ -307,3 +307,9 @@ html.may-shared-motion ::view-transition-group(may-hub){animation-duration:.28s;
 @media(prefers-reduced-motion:reduce){.global-hub-anchor{transition:none}}
 
 .mio-screen .mio-header-morph:not(.is-open){padding-right:84px}.mio-screen .mio-home-reading{position:absolute;right:42px;top:50%;transform:translateY(-50%);width:40px;height:40px;color:var(--muted);z-index:1}
+.welcome-starters{margin-top:20px;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:420px;width:100%}
+.welcome-starter{background:transparent;border:0;padding:7px 12px;border-radius:10px;color:var(--muted);font:inherit;font-size:13.5px;line-height:1.45;text-align:center;cursor:pointer;transition:color .16s ease,background-color .16s ease}
+.welcome-starter:hover,.welcome-starter:focus-visible{color:var(--fg,#1f1f1f);background:rgba(0,0,0,.04)}
+.hub-candidate{padding:10px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.hub-candidate-text{font-size:13.5px;line-height:1.45}
+.hub-candidate-actions{display:flex;gap:14px;font-size:12.5px}

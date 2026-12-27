@@ -1,5 +1,5 @@
 """Account-bound, persistent agent tasks; no automatic replay of side effects."""
-import hashlib,json,re,secrets,time
+import hashlib,json,logging,os,re,secrets,threading,time
 from .storage import Conflict
 
 TTL=7*86400
@@ -7,14 +7,21 @@ LEASE=600
 MAX_RUNS=6
 MAX_TASKS=100
 TERMINAL={"completed","cancelled","expired","blocked"}
+BG_SLOTS=threading.BoundedSemaphore(2)
+
+
+def background_enabled():
+    return os.getenv("MAY_BACKGROUND_WORKER","1")=="1"
 
 
 def initialize(c):
     c.execute("""CREATE TABLE IF NOT EXISTS agent_tasks(uid TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, tid TEXT NOT NULL, origin_mid TEXT NOT NULL, mid TEXT NOT NULL, question TEXT NOT NULL, status TEXT NOT NULL, lease TEXT NOT NULL, lease_until INTEGER NOT NULL, runs INTEGER NOT NULL, updated INTEGER NOT NULL, expires INTEGER NOT NULL, result TEXT NOT NULL DEFAULT '', PRIMARY KEY(uid,id), UNIQUE(uid,tid,origin_mid))""")
     c.execute("""CREATE TABLE IF NOT EXISTS agent_task_steps(uid TEXT NOT NULL, task_id TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, status TEXT NOT NULL, receipt TEXT NOT NULL DEFAULT '', fingerprint TEXT NOT NULL DEFAULT '', approval TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL, PRIMARY KEY(uid,task_id,id), FOREIGN KEY(uid,task_id) REFERENCES agent_tasks(uid,id) ON DELETE CASCADE)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS agent_task_reports(uid TEXT NOT NULL, task_id TEXT NOT NULL, tid TEXT NOT NULL, mid TEXT NOT NULL, title TEXT NOT NULL, status TEXT NOT NULL, summary TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, PRIMARY KEY(uid,task_id), FOREIGN KEY(uid,task_id) REFERENCES agent_tasks(uid,id) ON DELETE CASCADE)""")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS task_action_fingerprint ON agent_task_steps(uid,task_id,fingerprint) WHERE fingerprint!=''")
     c.execute("CREATE INDEX IF NOT EXISTS task_by_account ON agent_tasks(uid,updated DESC)")
     c.execute("CREATE INDEX IF NOT EXISTS task_approval ON agent_task_steps(uid,approval) WHERE approval!=''")
+    c.execute("CREATE INDEX IF NOT EXISTS task_reports_unseen ON agent_task_reports(uid,seen,created DESC)")
 
 
 def fingerprint(kind,payload):
@@ -189,6 +196,7 @@ def discard_thread(c,uid,tid):
     # Removing the original conversation removes associated task data and rejects pending writes.
     # A confirmed operation already executing is not undone or replayed.
     c.execute("UPDATE agent_approvals SET state='denied',body='{}' WHERE uid=? AND state='pending' AND token IN (SELECT s.approval FROM agent_task_steps s JOIN agent_tasks t ON s.uid=t.uid AND s.task_id=t.id WHERE t.uid=? AND t.tid=?)",(uid,uid,tid))
+    c.execute("DELETE FROM agent_task_reports WHERE uid=? AND tid=?",(uid,tid))
     c.execute("DELETE FROM agent_tasks WHERE uid=? AND tid=?",(uid,tid))
 
 
@@ -196,3 +204,55 @@ def approval_transition(c,uid,token,state,receipt=None):
     c.execute("UPDATE agent_task_steps SET status=?,receipt=? WHERE uid=? AND approval=?",(state,json.dumps(receipt,ensure_ascii=False) if receipt else "",uid,token))
     row=c.execute("SELECT task_id FROM agent_task_steps WHERE uid=? AND approval=?",(uid,token)).fetchone()
     if row:_refresh(c,uid,row[0],int(time.time()))
+
+
+def save_report(store,uid,task_id,tid,mid,title,status,summary):
+    now=int(time.time())
+    with store.db() as c:
+        initialize(c)
+        if not c.execute("SELECT 1 FROM agent_tasks WHERE uid=? AND id=?",(uid,task_id)).fetchone():return
+        c.execute("INSERT OR REPLACE INTO agent_task_reports VALUES(?,?,?,?,?,?,?,0,?)",(uid,task_id,tid,mid,(title or "")[:120],status,(summary or "")[:4000],now))
+        c.execute("DELETE FROM agent_task_reports WHERE uid=? AND task_id NOT IN (SELECT task_id FROM agent_task_reports WHERE uid=? ORDER BY created DESC LIMIT 40)",(uid,uid))
+
+
+def unseen_reports(store,uid,limit=20):
+    with store.db() as c:
+        initialize(c)
+        rows=c.execute("SELECT task_id,tid,mid,title,status,summary,created FROM agent_task_reports WHERE uid=? AND seen=0 ORDER BY created DESC LIMIT ?",(uid,limit)).fetchall()
+    return [{"taskId":r[0],"threadId":r[1],"messageId":r[2],"title":r[3],"status":r[4],"summary":r[5],"created":r[6]} for r in rows]
+
+
+def mark_report_seen(store,uid,task_id=None):
+    with store.db() as c:
+        initialize(c)
+        if task_id:
+            task_id=_id(task_id)
+            c.execute("UPDATE agent_task_reports SET seen=1 WHERE uid=? AND task_id=?",(uid,task_id))
+        else:
+            c.execute("UPDATE agent_task_reports SET seen=1 WHERE uid=?",(uid,))
+
+
+def spawn_background(store,uid,task_run,worker):
+    """Run a delegated turn on an independent bounded daemon thread."""
+    if not background_enabled():raise ValueError("后台执行尚未开启")
+    if not BG_SLOTS.acquire(blocking=False):raise Conflict("后台任务已满，请稍后再试")
+    try:
+        tid=task_run.start()
+        if not tid:raise ValueError("后台执行需要有效的对话与消息编号")
+    except Exception:
+        BG_SLOTS.release()
+        raise
+    def _run():
+        try:
+            worker(task_run)
+        except Exception:
+            logging.exception("Background task failed")
+            try:task_run.finish("failed")
+            except Exception:pass
+            save_report(store,uid,task_run.id,task_run.tid,task_run.mid,task_run.question,"failed",task_run.result or "后台任务执行异常，请重试。")
+        finally:
+            try:task_run.finish("interrupted")
+            except Exception:pass
+            BG_SLOTS.release()
+    threading.Thread(target=_run,daemon=True,name="may-bg-"+tid[:8]).start()
+    return tid
