@@ -125,14 +125,14 @@ test("opens a fresh chat despite a malformed historical interactive message",asy
  await page.route("**/api/threads",route=>{if(route.request().method()==="POST"){writes.push(route.request().postDataJSON());return route.fulfill({json:{revision:2}})}return route.fulfill({json:{revision:1,threads:history}})});
  await page.reload();
  await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
- await expect(page.getByText("和 May 聊聊",{exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:/^(夜深了|早上好|下午好|晚上好)$/})).toBeVisible();
  const menu=page.getByRole("button",{name:"历史对话",exact:true});if(await menu.isVisible())await menu.click();
  await page.getByRole("button",{name:"历史记录",exact:true}).click();
  await expect(page.getByText("原有回复",{exact:true})).toBeVisible();
  await expect(page.getByText("这条消息的部分内容无法显示，原记录仍保留。",{exact:true})).toBeVisible();
  await expect(page.getByRole("textbox",{name:"消息",exact:true})).toBeVisible();
  await page.getByRole("button",{name:"新对话",exact:true}).last().click();
- await expect(page.getByText("和 May 聊聊",{exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:/^(夜深了|早上好|下午好|晚上好)$/})).toBeVisible();
  expect(writes).toEqual([]);
 });
 
@@ -170,7 +170,7 @@ test("primary destinations preserve draft and reuse a historical attachment",asy
 
 
 test("records supports notes and one plan timeline with direct editor",async({page})=>{
- let items:any[]=[];await page.route("**/api/records**",route=>{const path=new URL(route.request().url()).pathname;if(path.endsWith("/save")){const p=route.request().postDataJSON(),item={...p,id:p.id||String(items.length+1),revision:(p.revision??-1)+1,updated:Date.now()};items=[item,...items.filter(x=>x.id!==item.id)];return route.fulfill({json:item})}return route.fulfill({json:{items}})});
+ let items:any[]=[];await page.route("**/api/records**",route=>{const path=new URL(route.request().url()).pathname;if(path.endsWith("/save")){const p=route.request().postDataJSON(),item={...p,id:p.id||String(items.length+1),revision:(p.revision??-1)+1,updated:Date.now()};items=[item,...items.filter(x=>x.id!==item.id)];return route.fulfill({json:item})}if(path.endsWith("/complete")){const p=route.request().postDataJSON(),old=items.find(x=>x.id===p.id);expect(Object.keys(p).sort()).toEqual(["date","done","id","revision"]);expect(p.revision).toBe(old.revision);const item={...old,done:p.done,revision:old.revision+1};items=items.map(x=>x.id===item.id?item:x);return route.fulfill({json:item})}return route.fulfill({json:{items}})});
  await page.getByRole("navigation",{name:"主导航"}).getByRole("button",{name:"Memo",exact:true}).click();
  await page.getByRole("button",{name:"便签",exact:true}).click();
  await expect(page.getByText("还没有笔记",{exact:true})).toBeVisible();await page.getByRole("button",{name:"新建笔记"}).click();await page.getByRole("textbox",{name:"笔记正文"}).fill("测试笔记");await page.getByRole("textbox",{name:"标题"}).fill("笔记标题");await page.getByRole("button",{name:"保存",exact:true}).click();await expect(page.getByText("笔记标题",{exact:true})).toBeVisible();
@@ -187,7 +187,7 @@ test("three original brand destinations and MIO to May and Memo",async({page})=>
  await page.getByRole("textbox",{name:"消息",exact:true}).fill("原有草稿");
  await nav.getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:/测试资讯/}).click();await page.getByRole("button",{name:"问 May"}).click();await expect(page.getByLabel("待发送资料引用")).toContainText("测试资讯");await expect(page.locator(".user-bubble")).toHaveCount(0);await page.getByRole("textbox",{name:"消息",exact:true}).fill("这条测试资讯有什么价值？");const sent=page.waitForRequest(r=>r.url().endsWith("/api/chat")&&r.method()==="POST");await page.getByRole("button",{name:"发送",exact:true}).click();expect((await sent).postDataJSON().messages.at(-1).refs).toEqual([{kind:"article",id:item.key,title:item.title}]);await expect(page.locator(".user-bubble")).toContainText("测试资讯");
  await expect(page.getByRole("button",{name:"返回 MIO",exact:true})).toBeVisible();await page.getByRole("button",{name:"返回 MIO",exact:true}).click();
- await expect(page.getByRole("heading",{name:"测试资讯"})).toBeVisible();await page.getByRole("button",{name:"保存到 Memo"}).click();await expect(page.getByRole("button",{name:/已保存 · 查看笔记/})).toBeVisible();await page.getByRole("button",{name:/已保存 · 查看笔记/}).click();await expect(page.getByRole("button",{name:"编辑标题"})).toHaveText("测试资讯");await page.getByRole("button",{name:"编辑标题"}).click();await expect(page.getByRole("textbox",{name:"标题"})).toHaveValue("测试资讯");
+ await expect(page.getByRole("heading",{name:"测试资讯"})).toBeVisible();await page.getByRole("button",{name:"保存到 Memo"}).click();await expect(page.getByRole("button",{name:"已保存 · 查看",exact:true})).toBeVisible();await page.getByRole("button",{name:"已保存 · 查看",exact:true}).click();await expect(page.getByRole("button",{name:"编辑标题"})).toHaveText("测试资讯");await page.getByRole("button",{name:"编辑标题"}).click();await expect(page.getByRole("textbox",{name:"标题"})).toHaveValue("测试资讯");
 });
 
 
@@ -397,7 +397,7 @@ test("Memo pins and filters notes, imports text without AI",async({page})=>{
  await page.getByRole("button",{name:"学习",exact:true}).click();
  await expect(page.getByRole("button",{name:/旧笔记/})).toBeVisible();
  await page.getByRole("button",{name:"全部",exact:true}).click();
- await page.locator('.records-screen input[type="file"][accept*=".md"]').setInputFiles({name:"导入测试.md",mimeType:"text/markdown",buffer:Buffer.from("记录测试正文")});
+ await page.getByRole("button",{name:"新建笔记",exact:true}).click();const chooser=page.waitForEvent("filechooser");await page.getByRole("button",{name:"导入笔记",exact:true}).click();await (await chooser).setFiles({name:"导入测试.md",mimeType:"text/markdown",buffer:Buffer.from("记录测试正文")});
  await expect(page.getByRole("textbox",{name:"笔记正文"})).toHaveValue("记录测试正文");
  await page.getByRole("textbox",{name:"笔记标签"}).fill("工作、生活");
  await page.getByRole("button",{name:"保存",exact:true}).click();
@@ -565,4 +565,25 @@ test("MIO following shows durable toggle and reopens with current state",async({
  await page.getByRole("button",{name:"关注来源",exact:true}).click();await expect(page.getByRole("button",{name:"已关注来源 · 取消"})).toHaveAttribute("aria-pressed","true");
  await page.getByRole("button",{name:"返回信息流"}).click();await page.getByRole("button",{name:/明确关注状态/}).click();await page.locator(".mio-reader-more > summary").click();await expect(page.getByRole("button",{name:"已关注来源 · 取消"})).toBeVisible();
  await page.getByRole("button",{name:"已关注来源 · 取消"}).click();await expect(page.getByRole("button",{name:"关注来源",exact:true})).toHaveAttribute("aria-pressed","false");
+});
+
+
+test("Now signal expiry is visible and a slow link cannot hijack later navigation",async({page})=>{
+ const stale={key:"a".repeat(64),title:"缓存已过期资讯",source:"示例",sourceUrl:"https://example.org/stale"};
+ const slow={key:"b".repeat(64),title:"较慢资讯",source:"示例",sourceUrl:"https://example.org/slow"};
+ await page.route("**/api/brief",r=>r.fulfill({json:{plans:[],latestDiary:null,signals:[stale,slow],focus:[]}}));
+ await page.route("**/api/records",r=>r.fulfill({json:{items:[]}}));
+ await page.route("**/api/mio/article/"+stale.key,r=>r.fulfill({status:404,json:{error:"资讯已过期，请返回信息流刷新"}}));
+ let release:()=>void=()=>{};const gate=new Promise<void>(r=>release=r);
+ await page.route("**/api/mio/article/"+slow.key,async r=>{await gate;return r.fulfill({json:{...slow,id:"slow",summary:"摘要",publishedAt:"",category:"",cover:""}})});
+ await page.reload();const now=page.getByLabel("此刻");
+ await now.getByRole("button",{name:/缓存已过期资讯/}).click();
+ const failure=now.getByRole("alert");await expect(failure).toContainText("资讯已过期");
+ await expect(failure.getByRole("link",{name:"打开原文"})).toHaveAttribute("href",stale.sourceUrl);
+ await expect(failure.getByRole("button",{name:"查看信息流"})).toBeVisible();
+ await expect(page.getByRole("region",{name:"MIO",exact:true})).toHaveCount(0);
+ await now.getByRole("button",{name:/较慢资讯/}).click();
+ await page.getByRole("navigation",{name:"主导航"}).last().getByRole("button",{name:"Memo",exact:true}).click();
+ release();await expect(page.getByRole("region",{name:"Memo",exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:slow.title,exact:true})).toHaveCount(0);
 });

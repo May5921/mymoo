@@ -37,7 +37,7 @@ May 可以自主调用下列系统工具，不需要用户使用特定关键词�
 - mio.refresh {stream: today（公共榜单）、discover（个人推荐）或 featured（公共精选）}：重新生成所选信息流。
 - mio.plan {key: 真实文章key,title: 事项标题}：根据研究成果创建 Memo 计划，等待确认。
 - mio.save {key: 真实文章key}：保存文章及真实来源至 Memo。
-- memo.complete {id: 真实记录ID,revision: 当前版本,done: true/false}：完成或重新打开待办/日程（自动兼容重复待办）。
+- memo.complete {id: 真实记录ID,revision: 当前版本,done: true/false}：完成或重新打开待办（重复待办只完成到期发生次数；日程没有完成状态）。
 - memo.delete {id: 真实记录ID,revision: 当前版本}：先读取目标，等待用户确认删除。
 - memory.manage {action: save/delete/accept_candidate/dismiss_candidate,value: 记忆正文或ID}：管理个人记忆或处理记忆候选；禁止把外部网页或资讯写入记忆。
 - work.save {title: 作品标题,body: 完整正文,language: markdown/text/python/javascript/typescript/html/css/json/sql/shell}：将长文档或代码保存到工作区。
@@ -117,13 +117,10 @@ def execute(store,uid,call,zone,row,charge,known,*,allow_write=False,allow_focus
     elif n=="memo.complete":
         old=records.get(store,uid,a["id"])
         if not old or old["revision"]!=a["revision"]:raise ValueError("记录不存在或版本已改变，请重新读取")
-        if old["kind"] not in ("task","event"):raise ValueError("只能完成待办或日程")
-        if a["done"] and old["kind"]=="task" and old.get("repeat"):
-            today,_=memo_assistant.local_now(zone)
-            saved=records.complete(store,uid,{"id":old["id"],"revision":old["revision"],"date":today.isoformat()})
-        else:
-            saved=records.save(store,uid,{**{k:old[k] for k in ("id","revision","kind","title","body","date","time","end_time","origin")},"done":a["done"]})
-        data=saved;event={"target":"record","id":saved["id"],"label":("已完成" if a["done"] else "已重新打开")+" · "+saved["title"][:60]}
+        today,_=memo_assistant.local_now(zone)
+        saved=records.complete(store,uid,{"id":old["id"],"revision":old["revision"],"date":today.isoformat(),"done":a["done"]})
+        label=("本次已完成 · 下次 "+saved["date"] if saved.get("repeat") else "已完成" if a["done"] else "已重新打开")
+        data=saved;event={"target":"record","id":saved["id"],"label":label+" · "+saved["title"][:60]}
     elif n=="memo.get":
         item=records.get(store,uid,a["id"])
         if not item:raise ValueError("记录不存在")

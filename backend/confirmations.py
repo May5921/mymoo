@@ -60,7 +60,10 @@ def propose(store,uid,kind,payload,known=None,observed=None,*,thread_id=None,mes
         elif name=="memo.complete":
             old=records.get(store,uid,a["id"])
             if not old or old["revision"]!=a["revision"]:raise ValueError("请先读取最新记录及版本")
-            label="完成计划" if a["done"] else "重新打开计划";preview={"目标":old["title"],"变更为":"已完成" if a["done"] else "未完成"}
+            today,_=memo_assistant.local_now(observed.get("timezone"))
+            records.completion_eligible(old,a["done"],today)
+            label="完成本次重复计划" if old.get("repeat") else "完成计划" if a["done"] else "重新打开计划"
+            preview={"目标":old["title"],"变更为":"本次完成，保留下次计划" if old.get("repeat") else "已完成" if a["done"] else "未完成"}
         elif name=="mio.library.set":
             labels={"save":"加入稍后阅读","remove":"移出稍后阅读","follow":"关注信息来源","unfollow":"取消关注来源"}
             label=labels[a["action"]];preview={"操作":labels[a["action"]],"目标":a["target"]}
@@ -140,5 +143,5 @@ def execute_confirmed(store,uid,token,entry,row,charge):
     if kind=="delete":
         records.delete(store,uid,data)
         return {"target":"record","id":data["id"],"label":"已删除记录"}
-    _,receipt=system_tools.execute(store,uid,data,None,row,charge,{},allow_write=True,observed=entry["observed"])
+    _,receipt=system_tools.execute(store,uid,data,entry["observed"].get("timezone") if data.get("name")=="memo.complete" else None,row,charge,{},allow_write=True,observed=entry["observed"])
     return receipt

@@ -5,7 +5,7 @@ from . import confirmations, memo_assistant, system_tools, search, planner, rese
 class AgentRuntime:
     def __init__(self,store,uid,zone,row,charge,known,*,allow_mutations=True,allow_focus=False,allow_memory=True,web_question=None,web_search_available=True,web_read_available=False,thread_id=None,message_id=None,task=None):
         self.store=store;self.uid=uid;self.zone=zone;self.row=row;self.charge=charge
-        self.known=known;self.observed={};self.seen=set()
+        self.known=known;self.observed={"timezone":memo_assistant.local_now(zone)[1]};self.seen=set()
         self.allow_mutations=allow_mutations;self.allow_focus=allow_focus and allow_mutations
         self.thread_id=thread_id;self.message_id=message_id;self.task=task
         self.allow_memory=allow_memory

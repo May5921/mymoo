@@ -352,3 +352,7 @@ html.may-shared-motion ::view-transition-group(may-hub){animation-duration:.28s;
 .may-now-meta{flex:none;font-size:12px;color:var(--muted);white-space:nowrap}
 .may-now-author{display:inline-block;margin-left:6px;font-size:11px;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:var(--muted);vertical-align:middle}
 .may-now-actions{display:flex;align-items:center;gap:10px;flex:none;font-size:12.5px}
+
+.may-now-check:disabled{opacity:.4;cursor:default}.may-now-check[aria-busy="true"]{border-color:var(--accent);animation:mioRefresh .9s linear infinite;border-right-color:transparent}.may-now-event{flex:0 0 18px;width:18px;height:18px;color:var(--muted);display:grid;place-items:center}.may-now-signal-error{flex-basis:100%;font-size:12px;color:var(--muted);padding:4px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.may-now-signal-error .text-link,.may-now-signal-error a{color:var(--accent)}
+
+.may-now-row:has(.may-now-signal-error){flex-wrap:wrap}.memo-editor-import{display:flex;align-items:center;gap:6px;align-self:flex-start;color:var(--muted);font-size:13px;padding:6px 0}

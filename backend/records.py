@@ -101,27 +101,43 @@ def next_due(due,completed,rule,anchor):
         year,month=(year+1,1) if month==12 else (year,month+1)
         candidate=date(year,month,min(anchor,calendar.monthrange(year,month)[1]))
     return candidate
+def completion_eligible(record,done,completed):
+    """One policy for the UI, confirmed tools and the canonical mutation."""
+    if record["kind"]!="task":raise ValueError("日程和其他记录没有完成状态")
+    if type(done) is not bool:raise ValueError("无效完成状态")
+    if record.get("repeat"):
+        if not done:raise ValueError("重复计划不能取消已记录的发生次数")
+        if record["done"]:raise ValueError("不是待完成的计划")
+        if date.fromisoformat(record["date"])>completed:raise ValueError("还未到计划日期")
+
+
 def complete(store,uid,p):
     mid,rev,stamp=p.get("id"),p.get("revision"),p.get("date")
-    if not isinstance(mid,str) or type(rev) is not int or not isinstance(stamp,str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}",stamp):raise ValueError("无效完成请求")
+    done=p.get("done",True)
+    if not isinstance(mid,str) or type(rev) is not int or type(done) is not bool:raise ValueError("无效完成请求")
+    if not isinstance(stamp,str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}",stamp):raise ValueError("无效完成日期")
     completed=date.fromisoformat(stamp)
     if abs((completed-date.today()).days)>2:raise ValueError("完成日期与当前日期不符")
     with store.db() as c:
         metadata_table(c);c.execute("BEGIN IMMEDIATE")
         old=c.execute(SELECT+" WHERE uid=? AND id=?",(uid,mid)).fetchone()
         if not old:raise Conflict("记录不存在")
-        old=row(old)
+        old=enrich(c,uid,row(old))
         if old["revision"]!=rev:raise Conflict("记录已更改，请重新读取")
-        if old["kind"]!="task" or old["done"]:raise ValueError("不是待完成的待办")
+        completion_eligible(old,done,completed)
         schedule=c.execute("SELECT rule,anchor FROM record_repeat WHERE uid=? AND id=?",(uid,mid)).fetchone()
-        if not schedule:raise ValueError("不是重复待办")
-        due=date.fromisoformat(old["date"])
-        if due>completed:raise ValueError("还未到计划日期")
-        nxt=next_due(due,completed,*schedule)
-        c.execute("INSERT OR IGNORE INTO record_completions VALUES(?,?,?,?,?)",(uid,mid,due.isoformat(),stamp,old["title"]))
-        c.execute("UPDATE personal_records SET day=?,rev=rev+1,updated=? WHERE uid=? AND id=?",(nxt.isoformat(),int(time.time()*1000),uid,mid))
-        c.execute("DELETE FROM record_completions WHERE uid=? AND rowid NOT IN (SELECT rowid FROM record_completions WHERE uid=? ORDER BY completed DESC,due DESC LIMIT 300)",(uid,uid))
+        if not schedule:
+            # Never reconstruct the full record from a list or summary payload.
+            # An already-correct state is idempotent and does not bump the revision.
+            if old["done"]==done:return old
+            c.execute("UPDATE personal_records SET done=?,rev=rev+1,updated=? WHERE uid=? AND id=?",(int(done),int(time.time()*1000),uid,mid))
+        else:
+            due=date.fromisoformat(old["date"]);nxt=next_due(due,completed,*schedule)
+            c.execute("INSERT OR IGNORE INTO record_completions VALUES(?,?,?,?,?)",(uid,mid,due.isoformat(),stamp,old["title"]))
+            c.execute("UPDATE personal_records SET day=?,rev=rev+1,updated=? WHERE uid=? AND id=?",(nxt.isoformat(),int(time.time()*1000),uid,mid))
+            c.execute("DELETE FROM record_completions WHERE uid=? AND rowid NOT IN (SELECT rowid FROM record_completions WHERE uid=? ORDER BY completed DESC,due DESC LIMIT 300)",(uid,uid))
         return enrich(c,uid,row(c.execute(SELECT+" WHERE uid=? AND id=?",(uid,mid)).fetchone()))
+
 def save(store,uid,p,*,with_created=False):
     import json
     values=validate(p);pin,tags=validate_metadata(p);mid=p.get("id");rev=p.get("revision");now=int(time.time()*1000)

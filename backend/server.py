@@ -110,6 +110,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200,mio_library.listing(STORE,user["id"]))
             if path=="/api/mio/preferences":
                 return self.json(200,mio.preferences(STORE,user["id"]))
+            if path.startswith("/api/mio/article/"):
+                try:
+                    item=user_context.open_signal(STORE,user["id"],path.rsplit("/",1)[-1])
+                    return self.json(200,item) if item is not None else self.json(404,{"error":"资讯已过期，请返回信息流刷新"})
+                except ValueError as exc:return self.json(400,{"error":str(exc)})
             if path.startswith("/api/mio/read/"):
                 from . import mio_reader
                 try:

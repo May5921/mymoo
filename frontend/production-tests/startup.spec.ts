@@ -31,7 +31,7 @@ test("production subpath uses its own assets and API; capture real browser views
  const input=page.getByRole("textbox",{name:"消息",exact:true});
  await expect(input).toBeVisible();
  await page.getByRole("button",{name:"新对话",exact:true}).last().click();
- await expect(page.getByText("和 May 聊聊")).toBeVisible();
+ await expect(page.getByRole("heading",{name:/^(夜深了|早上好|下午好|晚上好)$/})).toBeVisible();
  await page.screenshot({path:testInfo.outputPath("home.png"),animations:"disabled"});
  await input.fill("请用自然的中文回答。\n保留输入格式。");
  await page.getByRole("button",{name:"发送",exact:true}).click();
@@ -135,7 +135,7 @@ test("Memo chat proposal is only persisted after confirmation dialog",async({pag
  await input.fill("帮我记下 Memo联动验收");await page.getByRole("button",{name:"发送",exact:true}).click();
  const proposal=page.getByRole("dialog",{name:"确认操作"});await expect(proposal).toBeVisible();
  const url="http://127.0.0.1:4181/api/records";const before=await (await page.request.get(url)).json();
- await expect(proposal).toContainText("通过对话创建的测试记录");
+ await proposal.getByText("查看详情",{exact:true}).click();await expect(proposal.getByText("通过对话创建的测试记录",{exact:true})).toBeVisible();
  await page.screenshot({path:testInfo.outputPath("memo-proposal.png"),animations:"disabled"});
  expect((await (await page.request.get(url)).json()).items.length).toBe(before.items.length);
  await proposal.getByRole("button",{name:"稍后处理",exact:true}).click();await expect(proposal).toHaveCount(0);
@@ -312,4 +312,46 @@ test("May discovers public search natively, streams progress and opens real sour
  const card=page.getByRole("dialog",{name:"来源详情"});
  await expect(card).toContainText("确定性公开证据");
  await expect(card.getByRole("link",{name:"打开原网页"})).toHaveAttribute("href","https://example.org/python");
+});
+
+
+test("Now completes only task state and opens both exact cached articles",async({page},testInfo)=>{
+ const base="http://127.0.0.1:4181/api/",headers={"X-May-Request":"1"};
+ const dateAt=(offset:number)=>{const d=new Date();d.setDate(d.getDate()+offset);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+ const today=dateAt(0),future=dateAt(3),tag=testInfo.project.name;
+ const created:any[]=[];const create=async(data:any)=>{const r=await page.request.post(base+"records/save",{headers,data});expect(r.ok()).toBeTruthy();const item=await r.json();created.push(item);return item};
+ const title=("长标题"+tag+"项").repeat(40).slice(0,160);
+ const long=await create({kind:"task",title,body:"不能丢失的正文 "+tag,date:today,time:"01:00",end_time:"01:30",origin:"对话"});
+ const event=await create({kind:"event",title:"日程 "+tag,date:today,time:"02:00"});
+ const due=await create({kind:"task",title:"当日重复 "+tag,date:today,time:"03:00",repeat:"daily",body:"重复正文"});
+ const later=await create({kind:"task",title:"未来重复 "+tag,date:future,repeat:"daily"});
+ const listing=async()=>(await (await page.request.get(base+"records")).json()).items;
+ try{
+  await page.goto("http://may.test:4182/may-ai/");
+  const now=page.getByLabel("此刻");await expect(now).toBeVisible();
+  await expect(now.getByRole("button",{name:"完成 "+event.title,exact:true})).toHaveCount(0);
+  await expect(now.getByRole("button",{name:event.title,exact:false})).toBeVisible();
+  const request=page.waitForRequest(r=>r.url().endsWith("/records/complete")&&r.method()==="POST");
+  await now.getByRole("button",{name:"完成 "+title,exact:true}).click();
+  expect(Object.keys((await request).postDataJSON()).sort()).toEqual(["date","done","id","revision"]);
+  await expect.poll(async()=> (await listing()).find((x:any)=>x.id===long.id)?.done).toBeTruthy();
+  const preserved=(await listing()).find((x:any)=>x.id===long.id);
+  for(const k of ["id","title","body","date","time","end_time","origin"])expect(preserved[k]).toEqual(long[k]);
+  await expect(now.getByRole("button",{name:"完成 "+later.title,exact:true})).toBeDisabled();
+  await now.getByRole("button",{name:"完成 "+due.title,exact:true}).click();
+  await expect.poll(async()=> (await listing()).find((x:any)=>x.id===due.id)?.date).toBe(dateAt(1));
+  await expect(now.getByRole("button",{name:"完成 "+due.title,exact:true})).toBeDisabled();
+  expect((await listing()).find((x:any)=>x.id===event.id).done).toBe(false);
+  for(const i of [1,2]){
+   await now.getByRole("button",{name:new RegExp("此刻真实资讯 "+i)}).click();
+   const mio=page.getByRole("region",{name:"MIO",exact:true});
+   await expect(mio.getByRole("heading",{name:"此刻真实资讯 "+i,exact:true})).toBeVisible();
+   await expect(mio.getByText("独立站内正文 "+i,{exact:true})).toBeVisible();
+   await mio.getByRole("button",{name:"返回 May",exact:true}).click();
+   await expect(now).toBeVisible();
+  }
+ }finally{
+  const remaining=await listing();
+  for(const old of created){const x=remaining.find((v:any)=>v.id===old.id);if(x)await page.request.post(base+"records/delete",{headers,data:{id:x.id,revision:x.revision}})}
+ }
 });

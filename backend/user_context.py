@@ -89,7 +89,7 @@ def starters(store, uid):
     return items[:3]
 
 
-def _cached_signals(store, uid, limit=3):
+def _cached_signal_items(store, uid, limit=3):
     """Read up to `limit` top signals strictly from local SQLite caches (zero LLM, zero network)."""
     import json
     hidden = set()
@@ -100,19 +100,16 @@ def _cached_signals(store, uid, limit=3):
         if len(out) >= limit or not isinstance(item, dict):
             return
         title = str(item.get("title") or "").strip()
-        key = str(item.get("key") or item.get("id") or "").strip()
-        if not title or key in hidden:
+        key = mio.item_key(item)
+        if not title or not key or key in hidden:
             return
         norm = title.lower()
-        if norm in seen:
+        if norm in seen or any(x["key"]==key for x in out):
             return
         seen.add(norm)
-        out.append({
-            "key": key,
-            "title": title[:120],
-            "source": str(item.get("source") or "")[:40],
-            "sourceUrl": str(item.get("sourceUrl") or "")[:500],
-        })
+        out.append({**item, "key": key, "id": str(item.get("id") or key),
+                    "title": title, "sourceUrl": mio.safe_url(item.get("sourceUrl")),
+                    **{k: str(item.get(k) or "") for k in ("summary","source","publishedAt","category","cover")}})
 
     try:
         with store.db() as c:
@@ -153,6 +150,24 @@ def _cached_signals(store, uid, limit=3):
     return out[:limit]
 
 
+def _cached_signals(store,uid,limit=3):
+    return [{"key":x["key"],"title":x["title"][:120],"source":x["source"][:40],"sourceUrl":x["sourceUrl"]} for x in _cached_signal_items(store,uid,limit)]
+
+
+def open_signal(store,uid,key):
+    """Resolve exact account/public-cached article, never trust a browser URL."""
+    import json,re,time
+    if not isinstance(key,str) or not re.fullmatch(r"[a-f0-9]{64}",key):raise ValueError("无效资讯编号")
+    known=mio.get_article(store,uid,key)
+    if known and mio.item_key(known)==key:return {**known,"key":key,"id":str(known.get("id") or key),"title":str(known.get("title") or "未命名资讯"),"sourceUrl":mio.safe_url(known.get("sourceUrl")),**{k:str(known.get(k) or "") for k in ("summary","source","publishedAt","category","cover")}}
+    item=next((x for x in _cached_signal_items(store,uid,100) if x["key"]==key),None)
+    if not item:return None
+    with store.db() as c:
+        c.execute("INSERT OR IGNORE INTO mio_articles VALUES(?,?,?,?)",(uid,key,json.dumps(item,ensure_ascii=False),int(time.time()*1000)))
+        c.execute("DELETE FROM mio_articles WHERE uid=? AND id NOT IN (SELECT id FROM mio_articles WHERE uid=? ORDER BY updated DESC LIMIT 1000)",(uid,uid))
+    return item
+
+
 def brief(store, uid):
     """Unified zero-cost Now brief rendered directly inside May's empty chat canvas."""
     plans = []
@@ -166,12 +181,9 @@ def brief(store, uid):
                 "id": r.get("id"),
                 "revision": r.get("revision"),
                 "kind": r.get("kind"),
-                "title": (r.get("title") or "")[:80],
-                "body": r.get("body") or "",
+                "title": r.get("title") or "",
                 "date": r.get("date") or "",
                 "time": r.get("time") or "",
-                "end_time": r.get("end_time") or "",
-                "origin": r.get("origin") or "手动",
                 "repeat": r.get("repeat") or "",
                 "done": False,
             })

@@ -69,7 +69,14 @@ if __name__=="__main__":
             x=mio_public.item("测试公共热点","https://example.org/public",title,"公共榜单测试摘要")
             return {"id":key,"title":title,"items":[{**x,"rank":1}],"updated":1,"status":"live"}
         mio_public.read_board=fixture_board
-        from backend import server,search
+        from backend import server,search,mio_delivery
+        from backend.storage import Store
+        # Explicit synthetic account cache, separate from the live discovery revision.
+        fixture=Store(os.environ["MAY_DB"]);owner=fixture.bootstrap_personal(server.PASSWORD)["id"]
+        fixture_articles=[{"id":f"now-{i}","title":f"此刻真实资讯 {i}","summary":f"摘要 {i}","source":"CI fixture","sourceUrl":f"https://example.org/now-{i}","readerMode":"authorized_feed","readerBody":f"独立站内正文 {i}","publishedAt":"2026-12-27","category":"测试","cover":""} for i in (1,2)]
+        with fixture.db() as c:
+            mio_delivery.tables(c)
+            c.execute("INSERT INTO mio_delivery VALUES(?,?,?,?,?,?)",(owner,-1,1,json.dumps({"items":fixture_articles},ensure_ascii=False),2**52,1))
         def fixture_search(queries, freshness=""):
             assert queries==["Python 发布日期"],queries
             time.sleep(.8)
