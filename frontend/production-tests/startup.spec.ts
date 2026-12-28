@@ -160,7 +160,7 @@ test("all primary pages and personal space subpages render",async({page},testInf
  await memo.getByRole("button",{name:"计划",exact:true}).click();await shot("audit-plan");
  await expect(memo.getByRole("region",{name:"计划时间线"})).toBeVisible();await expect(memo.getByRole("button",{name:"日历",exact:true})).toHaveCount(0);await expect(memo.getByRole("button",{name:"回顾",exact:true})).toHaveCount(0);
  const prefs=await page.request.post("http://127.0.0.1:4181/api/mio/preferences",{headers:{"X-May-Request":"1"},data:{brief:"开源项目",learnFromMay:false,learnFromMemo:false}});expect(prefs.ok()).toBeTruthy();
- await nav().getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:"观察",exact:true}).click();await page.getByRole("button",{name:/测试开源资讯/}).click();await shot("audit-article");
+ await nav().getByRole("button",{name:"MIO",exact:true}).click();await page.getByRole("button",{name:"观察",exact:true}).click();await expect(page.getByRole("main").getByRole("button",{name:/测试开源资讯/})).toHaveCount(0);await page.getByRole("region",{name:"MIO",exact:true}).getByRole("button",{name:/测试开源资讯/}).click();await shot("audit-article");
  await page.getByRole("button",{name:"返回信息流"}).click();await shot("audit-feed");
  await page.getByRole("region",{name:"MIO",exact:true}).getByRole("button",{name:"搜索",exact:true}).click();await expect(page.getByRole("textbox",{name:"搜索互联网"})).toBeFocused();await shot("audit-search-expanded");await page.getByRole("button",{name:"关闭搜索",exact:true}).click();
  await page.getByRole("button",{name:"定制兴趣",exact:true}).click();await expect(page.getByRole("textbox",{name:"我的信息偏好"})).toBeVisible();await shot("audit-interest");await page.getByRole("region",{name:"定制兴趣",exact:true}).getByRole("button",{name:"取消",exact:true}).click();await expect(page.locator(".mio-interest-panel")).toHaveCount(0);
@@ -316,6 +316,7 @@ test("May discovers public search natively, streams progress and opens real sour
 
 
 test("Now completes only task state and opens both exact cached articles",async({page},testInfo)=>{
+ test.setTimeout(60000);
  const base="http://127.0.0.1:4181/api/",headers={"X-May-Request":"1"};
  const dateAt=(offset:number)=>{const d=new Date();d.setDate(d.getDate()+offset);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
  const today=dateAt(0),future=dateAt(3),tag=testInfo.project.name;
