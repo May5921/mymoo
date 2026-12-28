@@ -587,3 +587,16 @@ test("Now signal expiry is visible and a slow link cannot hijack later navigatio
  release();await expect(page.getByRole("region",{name:"Memo",exact:true})).toBeVisible();
  await expect(page.getByRole("heading",{name:slow.title,exact:true})).toHaveCount(0);
 });
+
+
+test("ordinary approval is inline only while destructive action has exactly one modal",async({page})=>{
+ let index=0,cancelled=0;
+ await page.route("**/api/chat",r=>{const label=++index===1?"新建笔记":"删除记录";const body=[{type:"confirmation_required",item:{token:"token-"+index,label,preview:JSON.stringify({目标:"测试内容"})}},{type:"delta",text:"等待确认"},{type:"done",reason:"awaiting_approval"}].map(x=>JSON.stringify(x)).join("\n")+"\n";return r.fulfill({contentType:"application/x-ndjson",body})});
+ await page.route("**/api/confirmations/resolve",r=>{expect(r.request().postDataJSON().decision).toBe("cancel");cancelled++;return r.fulfill({json:{cancelled:true}})});
+ const input=page.getByRole("textbox",{name:"消息",exact:true}),dialog=page.getByRole("dialog",{name:"确认操作"});
+ await input.fill("第一项测试");await page.getByRole("button",{name:"发送",exact:true}).click();await expect(dialog).toHaveCount(1);await expect(dialog).toHaveClass(/confirmation-inline/);
+ await dialog.getByRole("button",{name:"稍后处理",exact:true}).click();await expect(dialog).toHaveCount(0);expect(cancelled).toBe(0);
+ await page.getByRole("button",{name:/1 项操作待确认/}).click();await expect(dialog).toHaveCount(1);await dialog.getByRole("button",{name:"取消",exact:true}).click();await expect(dialog).toHaveCount(0);expect(cancelled).toBe(1);
+ await input.fill("第二项测试");await page.getByRole("button",{name:"发送",exact:true}).click();await expect(dialog).toHaveCount(1);await expect(dialog).toHaveAttribute("aria-modal","true");
+ await dialog.getByRole("button",{name:"取消",exact:true}).click();await expect(dialog).toHaveCount(0);expect(cancelled).toBe(2);
+});
