@@ -1,0 +1,21 @@
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/lib/may-obscura/worker.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=null
+DynamicUser=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET
+RestrictNamespaces=yes
+InaccessiblePaths=-/opt -/srv -/var/lib -/run
+IPAddressDeny=localhost link-local multicast 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 172.16.0.0/12 192.168.0.0/16 192.0.0.0/24 198.18.0.0/15 240.0.0.0/4 ::/0
+MemoryMax=768M
+TasksMax=64
+RuntimeMaxSec=14
+TimeoutStopSec=1

@@ -1,7 +1,7 @@
 """Bounded public-web research. All extraction goes through a fixed provider, never local URL fetches."""
 import json,re,ipaddress,urllib.request
 from urllib.parse import urlsplit,urlunsplit
-from . import search,planner
+from . import search,planner,obscura
 from .core import stream,ModelError,NoRedirect
 
 def public_url(value):
@@ -21,8 +21,21 @@ def public_url(value):
 def links(question):
     return list(dict.fromkeys(u for v in re.findall(r"https?://[^\s<>\"'，。；]+",question) if (u:=public_url(v.rstrip(").,]")))))[:3]
 
+def read_ready():
+    return bool(search.TAVILY_KEY or obscura.ready())
+
 def extract(urls):
     urls=list(dict.fromkeys(u for v in urls if (u:=public_url(v))))[:3]
+    rendered=obscura.batch(urls)
+    if not rendered:return tavily_extract(urls)
+    pages={x["url"]:x for x in tavily_extract([u for u in urls if u not in rendered])}
+    for url,page in rendered.items():
+        if page.get("body"):
+            body=page["body"]
+            pages[url]={"title":urlsplit(url).hostname,"url":url,"snippet":body[:1000],"text":body[:10000],"provider":"Obscura","date":""}
+    return [pages[u] for u in urls if u in pages]
+
+def tavily_extract(urls):
     if not urls or not search.TAVILY_KEY:return []
     payload={"urls":urls,"extract_depth":"basic","include_images":False}
     req=urllib.request.Request("https://api.tavily.com/extract",data=json.dumps(payload).encode(),headers={"Authorization":"Bearer "+search.TAVILY_KEY,"Content-Type":"application/json"},method="POST")
@@ -86,11 +99,11 @@ def run(row,question,mode,charge,emit):
             if more:rows=merge(rows,search.search_web_queries(more))
         except (ModelError,ValueError,TypeError):emit({"type":"warning","text":"补充检索失败，使用已有资料"})
     if urls or (mode=="research" and rows):
-        if search.TAVILY_KEY:
+        if read_ready():
             emit({"type":"status","text":"正在读取网页正文"})
             targets=(urls+[x["url"] for x in rows])[:3]
             pages=extract(targets)
             if not pages:emit({"type":"warning","text":"网页正文提取失败；不会将搜索摘要冒充全文"})
             rows=merge(pages,rows)
-        elif urls:emit({"type":"warning","text":"网页正文读取需配置 Tavily Key"})
+        elif urls:emit({"type":"warning","text":"网页正文读取需配置 Obscura 或 Tavily Key"})
     return rows

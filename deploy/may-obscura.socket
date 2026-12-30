@@ -1,0 +1,9 @@
+[Socket]
+ListenStream=/run/may-obscura.sock
+SocketMode=0660
+SocketGroup=may
+Accept=yes
+MaxConnections=3
+
+[Install]
+WantedBy=sockets.target

@@ -158,3 +158,30 @@ Memo 一级内容切换改为笔记、计划、回顾。计划合并待办与日
 设置 MAY_WATCH_WORKER=1，配置可用的 Serper/Tavily 搜索密钥。通过 May 建立持续关注并确认，检查关注页首次结果和后续新链接；退出浏览器后由服务进程继续执行。验证暂停、恢复、删除、跨账号隔离及服务重启后继续检查。仅站内未读提示，暂无外部通知；无结果不得报告已验证无变化。
 
 新增验收：创建一分钟后的时间提醒（可不配置搜索），关闭页面后重开应出现一次未读；检查暂停/恢复、重启及跨账号。条件式关注使用内置模型和现有额度，测试不相关/匹配/模型失败三种情况。后台提醒约15秒轮询，服务停机期间不发送，恢复后补记。
+
+## Obscura 动态正文服务
+
+May 的 web.read 和研究模式优先使用 Obscura，缺失项交给已有 Tavily。MIO 仅在允许抓取、无访问限制且本地未提取到正文时尝试。搜索服务仍按原配置工作。无需前端开关。只开放公开网页读取，不开放 CDP 端口或账号操作。
+
+Linux systemd 主机安装步骤
+
+1. 从 https://github.com/h4ckf0r0day/obscura/releases/tag/v0.3.0 选择对应架构的官方渲染版，核验下载后将 obscura 安装到 /usr/local/bin/obscura。确认 fetch --help 支持 --dump html、--timeout 和 --quiet。May Python 环境需安装 trafilatura。
+2. 将 deploy/may-obscura.socket 的 SocketGroup 改成 May 服务专用组。要求 cgroup v2 和有效的 BPF IP 过滤，另用主机防火墙限制 worker 仅访问公网 HTTP(S) 和指定 DNS，禁止本机公网地址、云元数据及内网。使用可直连的公网 IPv4 DNS，不能依赖 127.0.0.53 或 /run 下的 resolv.conf 链接。未验证隔离前保持关闭。不要向 worker 提供 May 数据目录或环境文件。
+3. 在仓库根目录执行
+
+```sh
+sudo install -Dm644 scripts/obscura_worker.py /usr/local/lib/may-obscura/worker.py
+sudo install -m644 deploy/may-obscura* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now may-obscura.socket
+```
+
+4. 使用 May 运行账号及虚拟环境验收。把 URL 换成有权读取的、正文由 JS 写入的测试页，把 EXPECT 换成仅动态生成的正文片段。直接验收 worker 可避免 Tavily 回退掩盖错误。
+
+```sh
+export MAY_OBSCURA_SOCKET=/run/may-obscura.sock
+python -m unittest discover -s tests -p test_obscura.py
+python -c 'import sys; from backend import obscura; p=obscura.read(sys.argv[1]); assert p and p.get("provider")=="Obscura" and sys.argv[2] in p["body"]; print("OK")' "${URL:?}" "${EXPECT:?}"
+```
+
+5. 验收通过后将 MAY_OBSCURA_SOCKET=/run/may-obscura.sock 加入 May 服务环境并重启。确认 May 直接读链接显示 Obscura，MIO 使用未缓存的授权文章，关闭联网时不发请求。回滚时移除变量并重启 May，再执行 sudo systemctl disable --now may-obscura.socket。

@@ -47,6 +47,9 @@ def extract_page(url):
     if not permitted(url):return {"mode":"unavailable","reason":"来源不允许自动读取或规则暂不可用"}
     raw,mime=download(url,2*1024*1024,8)
     if mime not in ("text/html","application/xhtml+xml"):return {"mode":"unavailable","reason":"不是可提取的文章页面"}
+    return parse_article(url,raw)
+
+def parse_article(url,raw):
     from trafilatura import extract
     # Reject explicit structured paywall markers, never use alternate paywall endpoints.
     if re.search(br'"isAccessibleForFree"\s*:\s*(false|"false")',raw,re.I):
@@ -200,7 +203,8 @@ def read(store,uid,key,private=False,model_row=None,charge=None):
         # failed local extraction. Never use a third party to bypass access restrictions.
         if data.get("reason")=="未能识别有效文章正文":
             from . import mio_tavily
-            alternate=mio_tavily.extract(store,url)
+            from . import obscura
+            alternate=obscura.read(url) or mio_tavily.extract(store,url)
             if alternate:data=alternate
     finally:SLOTS.release()
     # Release reader SLOTS before running external search / LLM supplement.
