@@ -1,0 +1,57 @@
+/* One floating surface shared by the two navigation controls and composer. */
+.app .may-glass,.app .may-input .composebox{
+ background:rgba(255,255,255,.97);
+ border:1px solid rgba(22,27,35,.09);
+ box-shadow:0 1px 3px #15192303,0 3px 18px #15192309,0 -2px 12px #15192303;
+ border-radius:999px;
+ color:#141516;
+}
+.app>main>header.may-home-header{
+ padding:10px 18px 8px; height:68px; flex:none;
+ justify-content:space-between;align-items:center;gap:12px;
+}
+.app>main>header.may-home-header .may-brand-menu{
+ width:48px;height:48px;flex:none;justify-content:center;border-radius:50%;
+}
+.may-menu-lines{display:grid;gap:6px;width:19px}
+.may-menu-lines:before,.may-menu-lines:after{content:"";height:2px;border-radius:2px;background:currentColor}
+.may-menu-lines:after{width:13px}
+.may-capsule{display:flex;flex:none;padding:1px 5px;margin-left:auto}
+.may-capsule button{display:grid;place-items:center;width:46px;height:44px;position:relative;padding:0;border-radius:50%;color:inherit;background:none;border:none}
+.may-unread{position:absolute;right:9px;top:7px;background:var(--accent);width:6px;height:6px;border-radius:50%}
+.may-quick-layer{position:fixed;inset:0;z-index:60;background:transparent}
+.app .may-quick{position:absolute;right:18px;top:65px;display:grid;padding:6px;border-radius:21px;background:white}
+.may-quick button{display:flex;gap:12px;align-items:center;padding:0 16px;min-height:46px;border:0;background:none;border-radius:15px;font-size:15px}
+.may-quick button:hover,.may-capsule button:hover{background:#00000006}
+.may-quick button:active,.may-capsule button:active{background:#0000000c}
+.app>main>.composer-wrap{padding-bottom:max(14px,env(safe-area-inset-bottom))}
+.app .compose-line.may-input{position:relative;display:block}
+.app .compose-line.may-input .composebox{
+ display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;
+ min-height:92px;padding:7px 8px 6px 14px;gap:3px;border-radius:28px;
+}
+.app .may-input .composebox textarea{grid-column:1/-1;grid-row:1;width:100%;min-height:36px;padding:6px 3px;line-height:24px}
+.app .compose-line.may-input .may-add{position:absolute;bottom:6px;left:5px;margin:0;z-index:1;width:44px;height:44px;background:none}
+.app .may-input .may-reply{display:flex;align-items:center;gap:5px;margin-left:40px;padding:0 4px;height:44px;justify-self:start;grid-area:2/1;font-size:15px;background:none;border:0;color:inherit}
+.may-reply span{color:var(--muted);font-size:14px}
+.app .may-input .composebox .voice-input{grid-area:2/2;align-self:center;margin:0;width:42px}
+.app .may-input .composebox .send{grid-area:2/3;align-self:center;margin:0}
+.app .may-input .composebox:focus-within{border-color:#cfd1d5}
+.workspace-screen .module-back{flex:none;margin-left:-9px}
+.workspace-screen header:has(.is-open) .module-back{display:none}
+.records-screen .memo-header-morph,.mio-screen .mio-header-morph{flex:1}
+.app .workspace-screen:is(.records-screen,.mio-screen){padding-bottom:env(safe-area-inset-bottom)}
+@media(max-width:380px){
+ .workspace-screen .module-back+.memo-header-morph .product-caption,
+ .workspace-screen .module-back+.mio-header-morph .product-caption{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .app .may-quick{animation:may-quick-open .16s ease-out;transform-origin:top right}
+ @keyframes may-quick-open{from{transform:scale(.94);opacity:0}}
+}
+@media(prefers-reduced-motion:no-preference) and (max-width:700px){
+ .app .workspace-screen:is(.records-screen,.mio-screen){animation:may-module-open .24s cubic-bezier(.22,.8,.24,1)}
+ .app .records-screen{--module-x:calc(100% - 138px)}
+ .app .mio-screen{--module-x:calc(100% - 92px)}
+ @keyframes may-module-open{from{clip-path:circle(22px at var(--module-x) 34px)}to{clip-path:circle(150% at var(--module-x) 34px)}}
+}
